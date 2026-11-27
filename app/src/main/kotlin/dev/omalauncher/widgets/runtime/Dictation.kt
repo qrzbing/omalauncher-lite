@@ -29,7 +29,7 @@ class Dictation(
     private val speech = Speech(context)
 
     /**
-     * The widget listening, or that listened last; who [heard] and the source's text belong to. State, like the rest:
+     * The widget listening, or that listened last; who the source's text belongs to. State, like the rest:
      * the others' sources read nothing else of it, and must see it become theirs.
      */
     private var owner by mutableStateOf<Any?>(null)
@@ -40,8 +40,6 @@ class Dictation(
     /** Asks the activity in front for the microphone, then says whether it was granted; set as it resumes. */
     var askMic: ((granted: (Boolean) -> Unit) -> Unit)? = null
 
-    /** What [owner]'s last dictation heard, once it ended; what lets its `on said.final` type it, see WidgetInstance. */
-    fun heard(owner: Any) = final.takeIf { this.owner === owner && it.isNotEmpty() }
 
     /** android.speech for [owner]; when it stops reading, its dictation stops too. */
     fun updates(owner: Any): Flow<Value> {

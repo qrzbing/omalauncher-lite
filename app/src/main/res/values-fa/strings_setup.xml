@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">\u200fomarchy روی صفحه اصلی شما</string>
+    <string name="linux_welcome_body">پوسته‌ها و پس‌زمینه‌های Omarchy، برنامه‌های Android شما و ابزارک‌های صفحه اصلی.</string>
+    <string name="linux_welcome_start">شروع</string>
+    <string name="linux_welcome_start_hint">تصویر پس‌زمینه این پوسته همین حالا بارگیری می‌شود و بقیه پوسته‌های Omarchy (حدود 70 MB) بعد از آن، پشت صحنه.</string>
+    <string name="linux_welcome_getting">در حال دریافت ⁨%1$s⁩</string>
+    <string name="linux_welcome_theme_failed">پوسته بارگیری نشد</string>
+    <string name="linux_welcome_wallpaper">بارگیری پس‌زمینه آن</string>
+    <string name="linux_welcome_skip">ادامه بدون پس‌زمینه</string>
+    <string name="linux_welcome_skip_hint">رنگ‌های پوسته در هر حال اعمال می‌شوند. لانچر بعداً دوباره تلاش می‌کند، یا خودتان از تنظیمات › ظاهر بارگیری کنید.</string>
+
+    <string name="linux_theme_label">پوسته</string>
+    <string name="linux_more_themes">پوسته‌های بیشتر ›</string>
+
+    <string name="linux_try_again">تلاش دوباره</string>
+
+    <string name="linux_gpu_turn_off">خاموش کردن</string>
+    <string name="linux_gpu_turn_on">روشن کردن</string>
+
+    <string name="licenses_title">پروانه‌ها</string>
+    <string name="licenses_header">\u200fOmalauncher ⁨%1$s⁩ · © 2026 Simon Schubert\n\nاین برنامه نرم‌افزارهای متن‌باز زیر را در خود دارد.</string>
+    <string name="licenses_website">وب‌سایت</string>
+    <string name="licenses_use_omarchy">رنگ‌های پوسته برای اولین اجرا</string>
+    <string name="licenses_use_nerd_fonts">فونت نمادها</string>
+    <string name="licenses_use_weather_icons">نمادهای آب‌وهوا در فونت نمادها</string>
+    <string name="licenses_use_mdi">نمادهایی در فونت نمادها</string>
+    <string name="licenses_use_compose">رابط کاربری</string>
+    <string name="licenses_use_jetpack">\u200factivity، Compose و دیگر کتابخانه‌های AndroidX</string>
+    <string name="licenses_use_kotlin">محیط اجرای زبان</string>
+    <string name="licenses_use_commons_compress">فایل‌های بارگیری‌شده را استخراج می‌کند</string>
+    <string name="licenses_use_androidsvg">نمادهای SVG را رسم می‌کند</string>
+    <string name="licenses_use_zxing">کدهای QR هم‌رسانی ابزارک‌ها را رسم می‌کند</string>
+    <string name="licenses_use_json">\u200fJSON را می‌خواند و می‌نویسد</string>
+</resources>

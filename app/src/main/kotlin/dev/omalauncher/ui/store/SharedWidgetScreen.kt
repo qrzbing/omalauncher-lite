@@ -1,12 +1,10 @@
 package dev.omalauncher.ui.store
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -43,8 +41,8 @@ import dev.omalauncher.ui.TextSize
 
 /**
  * A widget someone shared as a link or QR code (widgets/market/Share.kt). Nobody reviewed it, so this is
- * the store's widget page with that said first: what it is, what it installs, every command it runs and
- * what in them looks risky, the whole file a tap away, and an agent to read it for you. Only "add to page" puts it on the home screen
+ * the store's widget page with static checks and the whole source a tap away.
+ * Only "add to page" puts it on the home screen
  * (for an app, "add to app drawer" puts it in the drawer).
  */
 @Composable
@@ -52,7 +50,6 @@ fun SharedWidgetScreen(
     engine: WidgetEngine,
     link: String,
     page: Int,
-    onReview: (path: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -89,17 +86,12 @@ fun SharedWidgetScreen(
                 if (shared.description.isNotEmpty()) BasicText(shared.description, style = Mono.copy(fontSize = TextSize.Body))
             }
             Spacer(Modifier.height(4.dp))
-            BasicText(
-                stringResource(R.string.store_shared_warning),
-                Modifier.fillMaxWidth().background(Palette.red.copy(alpha = 0.12f)).padding(8.dp),
-                style = Mono.copy(color = Palette.red, fontSize = TextSize.Small),
-            )
-
             when {
                 shared.error != null -> BasicText(shared.error.orEmpty(), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
                 p != null && p.level > Compiler.LEVEL ->
                     BasicText(stringResource(R.string.store_shared_needs_newer, p.level), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
                 else -> {
+                    BasicText(stringResource(R.string.store_shared_import), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
                     val same = engine.sharedWidgetIsSame(shared)
                     when (same) {
                         true -> AddedMark(kind)
@@ -117,7 +109,7 @@ fun SharedWidgetScreen(
                                     OwlKind.Face -> stringResource(R.string.store_add_as_face)
                                     OwlKind.Widget -> stringResource(R.string.store_add_to_page, page)
                                     OwlKind.Panel -> stringResource(R.string.store_add_to_panels)
-                                    OwlKind.Keybar, OwlKind.Strip -> stringResource(R.string.store_add_to_widgets_folder)
+                                    OwlKind.Strip -> stringResource(R.string.store_add_to_widgets_folder)
                                 },
                                 Palette.accent,
                             ) {
@@ -127,14 +119,12 @@ fun SharedWidgetScreen(
                                 }
                             }
                     }
-                    if (!engine.linux && p?.needsLinux == true) NeedsLinuxNote(app)
                 }
             }
 
             if (p != null) {
                 Spacer(Modifier.height(4.dp))
                 for (risk in shared.risks) BasicText("⚠ $risk", style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
-                InstallDisclosure(shared.requires, shared.commands)
             }
 
             Spacer(Modifier.height(4.dp))
@@ -146,11 +136,7 @@ fun SharedWidgetScreen(
             if (showSource) {
                 CodeBlock(shared.text)
             }
-            BasicText(
-                stringResource(R.string.store_review_with_agent),
-                Modifier.clickable { scope.launch { onReview(engine.saveForReview(shared)) } }.padding(vertical = 6.dp),
-                style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small),
-            )
+
         }
     }
 }

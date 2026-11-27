@@ -16,13 +16,13 @@ rm -rf "$out" && mkdir -p "$out"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 curl -fsSL "https://codeload.github.com/omacom/omarchy/tar.gz/$ref" | tar xz -C "$tmp"
-# What the launcher keeps: themes, config templates and app configs, without the lock-screen
-# images and the boot intro videos (4.5), which it doesn't use (~20 MB and ~100 MB).
+# The launcher downloads theme palettes, previews and wallpapers.
 {
   echo "# The files the launcher downloads from Omarchy, by scripts/fetch-theme-colors.sh: size and path."
   echo "ref $ref"
-  (cd "$tmp"/*/ && find themes default/themed default/bash config/btop config/starship.toml config/lazygit \
-    config/tmux etc/fastfetch icon.txt -type f ! -name '*unlock.png' ! -path '*/backgrounds/intros/*' | LC_ALL=C sort |
+  (cd "$tmp"/*/ && find themes -type f \( -name colors.toml -o -name preview.png \
+    -o \( -path '*/backgrounds/*' ! -path '*/backgrounds/*/*' \
+      \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \) \) | LC_ALL=C sort |
     while IFS= read -r f; do echo "$(wc -c < "$f" | tr -d ' ') $f"; done)
 } > "$files"
 : > "$backgrounds"

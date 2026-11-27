@@ -23,9 +23,9 @@ interface Host {
      * The tile's size: cols and rows in grid cells, tileWidth and tileHeight in dp; null until it's laid out.
      * Also screenWidth and screenHeight (its screen's size), screenInset (how much of its bottom the
      * navigation bar covers, for an app with `edge` and a face, or the keyboard while a face's field has it), screenTop (how
-     * much of an app's top a camera cutout covers, with `statusBar: false`), linux: whether Linux is installed and running,
+     * much of an app's top a camera cutout covers, with `statusBar: false`),
      * corners: the launcher's corner style as a radius scale, 0 (edge), 0.5 (soft) or 1 (round), and gapsIn, gapsOut and
-     * borderWidth: its widgets' gaps and border width in dp, in a keybar the extra keys' own gapsOut and borderWidth, and
+     * borderWidth: its widgets' gaps and border width in dp, and
      * tileOpacity and tileFrost: how much its widgets cover the wallpaper, 0 to 1, and how much they blur it in dp, 0 without frost.
      */
     fun tile(name: String): Value = Null
@@ -34,12 +34,6 @@ interface Host {
         name: String,
         args: List<Value>,
     )
-
-    /** `x = run("...")` in a handler: runs [command] and writes its output to [slot] when it finishes. */
-    fun runInto(
-        command: String,
-        slot: Int,
-    ) {}
 
     /** `s = shortcuts(key)` in a handler: the app's shortcuts, as its long-press menu offers them, go into [slot] when they've loaded. */
     fun shortcutsInto(
@@ -291,12 +285,10 @@ sealed interface Global {
         val every: Double,
         val json: Boolean,
         val timeout: Int,
-        /** cmd(...) status: {out, err, code, ok}, and failures aren't reported. */
+        /** HTTP status: {out, err, code, ok}, and failures aren't reported. */
         val status: Boolean = false,
         /** http(url, headers): the request headers, a map. */
         val headers: Ev? = null,
-        /** cmd, stream or file that runs only while Linux is installed, and stays null until then. */
-        val optional: Boolean = false,
         /** http(..., pin: "…") or ws(..., pin: "…"): the SHA-256 of the only certificate the server may show. */
         val pin: Ev? = null,
     ) : Global
@@ -367,11 +359,6 @@ class Trigger(
     /** `on x first`: also for x's first value, with `old` null. */
     val first: Boolean = false,
     /**
-     * `on said.final` for a `source said = android.speech`: runs as a dictation ends, with what was heard, and may
-     * type it with typeText and pressKey, which other triggers can't (see WidgetInstance).
-     */
-    val dictation: Boolean = false,
-    /**
      * `on feed each { }`: the slot of the ws(...) source whose every message runs it, in the order they came,
      * repeats too, with `value` the message; it watches nothing else (see WidgetInstance).
      */
@@ -425,24 +412,12 @@ class Program(
     val keyboard: Boolean = true,
     val onTap: Action? = null,
     val triggers: List<Trigger>,
-    /** Shell commands this widget can run, known without running it; for reviewing shared widgets. */
+    /** Data and actions this widget can use, known without running it; for reviewing shared widgets. */
     val commands: List<String>,
     /** Each `secret` state's servers, sorted: its sealed value is kept only while these stay the same. */
     val secretHosts: Map<String, List<String>> = emptyMap(),
-    /** Declared dependencies: package manager -> package names, e.g. pacman -> [jq, curl]. */
-    val requires: Map<String, List<String>>,
-    /**
-     * Runs commands in the guest or declares packages, so it can't work without Linux.
-     * `optional` sources and terminal(...) or app(...) taps don't count: without Linux
-     * the sources wait and a tap offers to install it.
-     */
-    val needsLinux: Boolean,
-    /** Programs the widget's fixed commands appear to run (a heuristic), to catch undeclared dependencies. */
-    val programs: Set<String>,
     /** Reads `time`, so it needs a frame clock while visible. */
     val animated: Boolean,
-    /** Has a Terminal node. */
-    val terminal: Boolean = false,
     /** Has a Browser node: a web view in the tile, which keeps running while the widget shows. */
     val browser: Boolean = false,
     /** Each text a Shader's code can be (see Compiler's shaderTexts), null for one worked out while the widget runs: what the store checks the GPU work of. */

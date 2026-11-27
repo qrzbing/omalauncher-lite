@@ -11,9 +11,9 @@ import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.settings.SettingsPages
 
 /**
- * The launcher's settings and the screens they open (style, agents, store, Linux, …):
- * their own task and Recents card, so going home or to a terminal and back finds
- * them as they were. Home, widgets and anything that needs Linux open a screen
+ * The launcher's settings and the screens they open (style, store, …):
+ * their own task and Recents card, so going home and back finds
+ * them as they were. Home and widgets open a screen
  * directly; closing the last one closes the task.
  */
 class SettingsActivity : InstantActivity() {
@@ -24,8 +24,7 @@ class SettingsActivity : InstantActivity() {
     private var homePage by mutableIntStateOf(1)
 
     override fun create(savedInstanceState: Bundle?) {
-        // Brought back on its own after Android killed the process (turning phone storage off on its page does), the
-        // Linux screen would otherwise wait on Linux's check forever; home starts it too, once.
+        // Settings may be restored before the home activity.
         runtime.start()
         // Android ends the process when a permission is turned off on its page: back from it, the same screens show.
         val saved = savedInstanceState?.getStringArrayList(STATE_STACK)?.mapNotNull { name -> SettingsPage.entries.firstOrNull { it.name == name } }
@@ -53,7 +52,7 @@ class SettingsActivity : InstantActivity() {
 
     /**
      * Settings again comes back to where you were in them. A screen asked for by
-     * name (a widget's link, Linux for a terminal) shows on its own: back from it
+     * name (a widget's link) shows on its own: back from it
      * returns to whatever asked.
      */
     private fun open(intent: Intent) {

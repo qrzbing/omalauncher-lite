@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">仅可编辑不超过 1 MiB 的 UTF-8 文本文件。</string>
+    <string name="editor_config_only">请选择本启动器配置目录中的文件。</string>
+    <string name="editor_configs">配置文件</string>
+</resources>

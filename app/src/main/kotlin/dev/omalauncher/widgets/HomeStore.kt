@@ -8,12 +8,7 @@ import dev.omalauncher.theme.Toml
 import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
 
-/**
- * Home's layout as layout.toml ([HomeFile]), which Linux sees as ~/.config/omalauncher/home/layout.toml: every
- * change on the phone writes it, and an agent or the user editing it moves home. [WidgetLayout] and [Shortcuts] stay
- * what home draws from, and keep their own saved copies for a launcher before this file; the file wins when they
- * differ. Nothing is written or read before the widgets first load, as until then widget pages aren't known. Main thread.
- */
+/** Native layout.toml, synchronized with the saved grid and reloaded after edits. */
 class HomeStore(
     context: Context,
     private val engine: WidgetEngine,
@@ -392,7 +387,6 @@ class HomeStore(
     private fun newShortcut(key: String): Shortcut? =
         when {
             key.startsWith(APP) -> runtime.androidApps.apps.firstOrNull { APP + it.key == key }?.let { Shortcut(key, 1, it.label, component = it.component, profile = it.profile) }
-            key.startsWith(LINUX) -> runtime.linuxApps.apps.firstOrNull { LINUX + it.id == key }?.let { Shortcut(key, 1, it.name, linux = it) }
             key.startsWith(OWL) -> engine.specs.app(key.removePrefix(OWL))?.let { Shortcut(key, 1, it.name, owl = it.file.name) }
             key.startsWith(SHORTCUT) ->
                 runtime.androidApps.shortcuts.firstOrNull { SHORTCUT + it.key == key }?.let {
@@ -405,16 +399,13 @@ class HomeStore(
         const val FILE = "layout.toml"
         const val ERRORS = "errors.txt"
 
-        /** Where Linux sees [FILE], relative to the guest home. */
-        const val GUEST_DIR = ".config/omalauncher/home"
 
         private const val WRITTEN = "home_layout_written"
         private const val MISSING = " isn't in widgets/; left out"
         private const val APP = "app:"
-        private const val LINUX = "linux:"
         private const val OWL = "owl:"
         private const val SHORTCUT = "shortcut:"
-        private val PREFIXES = listOf(APP, LINUX, OWL, SHORTCUT)
+        private val PREFIXES = listOf(APP, OWL, SHORTCUT)
     }
 
     private fun hash(text: String) = sha256Hex(text.toByteArray())

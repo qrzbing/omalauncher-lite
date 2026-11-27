@@ -4,7 +4,7 @@ widget "browser" {
   size: 6x4
   minSize: 3x2
 
-  meta { owl: 18; description: "A web page in a tile, drawn by Android's own WebView, so it needs no Linux: tap the tile to use the page, and the buttons go back, forward and reload"; version: "1.0"; license: "MIT"; category: "fun" }
+  meta { owl: 18; description: "A web page in a tile, drawn by Android's own WebView, using Android: tap the tile to use the page, and the buttons go back, forward and reload"; version: "1.0"; license: "MIT"; category: "fun" }
 
   // The URL is written out here: https only, and the host is text, not a value. A state can't hold the
   // whole URL, but its values can be part of one, through enc(), as http(...)'s can:

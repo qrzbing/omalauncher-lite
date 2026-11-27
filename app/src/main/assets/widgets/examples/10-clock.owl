@@ -3,10 +3,12 @@ widget "clock" {
   order: 1
   size: 6x3
   minSize: 3x2
+  meta { owl: 5 }
 
   // clock ticks inside the launcher: no shell command needed
   source now = clock every 1s
-  source theme = cmd('cat ~/.local/state/omarchy/current/theme.name 2>/dev/null || echo tokyo-night') every 60s
+  source system = android.system every 60s
+  let theme = system.theme
 
   onTap: launcher("themes")
 

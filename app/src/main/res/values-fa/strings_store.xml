@@ -12,23 +12,20 @@
     <string name="store_kind_faces">ابزارک‌های تمام‌صفحه</string>
     <string name="store_kind_apps">برنامه‌ها</string>
     <string name="store_kind_panels">پنل‌ها</string>
-    <string name="store_kind_keybars">نوارهای کلید</string>
     <!-- One of them, in the title of a widget shared with you: "shared widget". -->
     <string name="store_kind_widget">ابزارک</string>
     <string name="store_kind_face">ابزارک تمام‌صفحه</string>
     <string name="store_kind_app">برنامه</string>
     <string name="store_kind_panel">پنل</string>
-    <string name="store_kind_keybar">نوار کلید</string>
 
     <!-- Beside the grid on a wide screen, before one is picked. -->
-    <string name="store_pick_widget">یک ابزارک انتخاب کنید تا ببینید چه نصب و اجرا می‌کند</string>
-    <string name="store_pick_face">یک ابزارک تمام‌صفحه انتخاب کنید تا ببینید چه نصب و اجرا می‌کند</string>
-    <string name="store_pick_app">یک برنامه انتخاب کنید تا ببینید چه نصب و اجرا می‌کند</string>
-    <string name="store_pick_panel">یک پنل انتخاب کنید تا ببینید چه نصب و اجرا می‌کند</string>
-    <string name="store_pick_keybar">یک نوار کلید انتخاب کنید تا ببینید چه نصب و اجرا می‌کند</string>
+    <string name="store_pick_widget">یک ابزارک انتخاب کنید تا جزئیات آن را ببینید</string>
+    <string name="store_pick_face">یک ابزارک تمام‌صفحه انتخاب کنید تا جزئیات آن را ببینید</string>
+    <string name="store_pick_app">یک برنامه انتخاب کنید تا جزئیات آن را ببینید</string>
+    <string name="store_pick_panel">یک پنل انتخاب کنید تا جزئیات آن را ببینید</string>
     <string name="store_kind_strips">نوارهای برنامه‌ها</string>
     <string name="store_kind_strip">نوار برنامه‌ها</string>
-    <string name="store_pick_strip">یک نوار برنامه‌ها انتخاب کنید تا ببینید چه نصب و اجرا می‌کند</string>
+    <string name="store_pick_strip">یک نوار برنامه‌ها انتخاب کنید تا جزئیات آن را ببینید</string>
 
     <!-- %1$d is how many there are, %2$s what they are, like "widgets". -->
     <string name="store_search">جستجو در %2$s (%1$d)</string>
@@ -43,12 +40,7 @@
     <!-- The installed tab with updates: its name, how many are installed, how many have an update. -->
     <string name="store_tab_updates">%1$s %2$d · %3$d↑</string>
 
-    <!-- The terminal tiles the launcher has itself, above the store's. -->
     <string name="store_builtin">داخلی</string>
-    <string name="store_terminal">ترمینال</string>
-    <string name="store_terminal_details">⁨6x4⁩ · یک شل</string>
-    <!-- %1$s is the coding agent's command, like "claude". -->
-    <string name="store_agent_details">⁨6x6⁩ · اجرای ⁨%1$s⁩</string>
     <string name="store_on_home">✓ در صفحه اصلی</string>
     <string name="store_tap_to_add">برای افزودن به صفحه %1$d ضربه بزنید</string>
 
@@ -66,7 +58,6 @@
     <string name="store_update_available">به‌روزرسانی دارد</string>
     <string name="store_installed">✓ نصب‌شده</string>
     <string name="store_needs_newer">نیاز به لانچر جدیدتر</string>
-    <string name="store_needs_linux">نیاز به linux</string>
     <!-- Full-screen widgets (faces), a whole home page each: their tab and their shape on a card where a widget's size goes ("clock · full screen"). -->
     <string name="store_full_screen">تمام‌صفحه</string>
     <!-- A face's page count, after its category: "clock · 3 pages". -->
@@ -99,23 +90,15 @@
     <string name="store_remove_confirm">⁨%1$s⁩ برداشته شود؟</string>
     <string name="store_remove_file">فایلش به ⁨.removed/⁩ در پوشه ابزارک‌ها می‌رود.</string>
     <string name="store_remove_files">فایل‌هایش به ⁨.removed/⁩ در پوشه ابزارک‌ها می‌روند.</string>
-    <string name="store_changed_since_approval">فرمان‌ها یا بسته‌هایش از نسخه‌ای که تأیید کردید عوض شده‌اند</string>
+    <string name="store_changed_since_approval">نیازمندی‌های اعلام‌شده از زمان نسخه‌ای که تأیید کردید تغییر کرده‌اند</string>
 
     <!-- Where one added went. -->
     <string name="store_added_widget">✓ در صفحه اصلی شما</string>
     <string name="store_added_face">✓ سمت چپ صفحه اول شما</string>
     <string name="store_added_app">✓ در کشوی برنامه‌های شما</string>
     <string name="store_added_panel">✓ در تنظیمات اشاره‌ها</string>
-    <string name="store_added_keybar">✓ در پوشه ابزارک‌های شما</string>
+    <string name="store_added_strip">✓ در پوشه ابزارک‌های شما</string>
 
-    <string name="store_needs_linux_app">نیاز به Linux: در Arch فرمان اجرا می‌کند، پس وقتی Linux را در تنظیمات نصب کنید در کشوی برنامه‌ها دیده می‌شود</string>
-    <string name="store_needs_linux_widget">نیاز به Linux: در Arch فرمان اجرا می‌کند، پس تا وقتی Linux را در تنظیمات نصب نکنید به‌شکل جای‌نگهدار منتظر می‌ماند</string>
-
-    <!-- %1$s lists them by package manager, like "pacman: jq, curl; aur: yay". -->
-    <string name="store_installs_packages">بسته‌هایی که نصب می‌کند: ⁨%1$s⁩</string>
-    <string name="store_packages_none">هیچ‌کدام</string>
-    <string name="store_runs_no_commands">فرمانی اجرا نمی‌کند</string>
-    <string name="store_runs_commands">این فرمان‌ها را در Arch اجرا می‌کند:</string>
 
     <!-- What's happening to an entry, while it is. -->
     <string name="store_installing">در حال نصب…</string>
@@ -139,7 +122,7 @@
     <string name="store_shared_unnamed_widget">یک ابزارک</string>
     <!-- %1$s is its version and size when it says them, like " · v1.2 · 4x2", or nothing; %2$.1f its size in kilobytes. -->
     <string name="store_shared_info">با شما هم‌رسانی شده%1$s · ⁨%2$.1f KB⁩</string>
-    <string name="store_shared_warning">فقط اگر به فرستنده‌اش اعتماد دارید اضافه‌اش کنید. فرمان‌های زیر را در Arch به نام شما اجرا می‌کند، با دسترسی به فایل‌هایتان و شبکه.</string>
+    <string name="store_shared_import">این فایل OWL اشتراک‌گذاری‌شده را در Omalauncher Standalone وارد کنید.</string>
     <!-- %1$d is the version of the widget language it needs. -->
     <string name="store_shared_needs_newer">لانچر جدیدتری می‌خواهد (⁨owl %1$d⁩)؛ برای افزودنش لانچر را به‌روز کنید</string>
     <!-- %1$s is its name. -->
@@ -149,11 +132,9 @@
     <string name="store_add_to_widgets_folder">افزودن به پوشه ابزارک‌ها</string>
     <string name="store_hide_file">پنهان کردن فایل</string>
     <string name="store_show_file">نمایش کل فایل</string>
-    <string name="store_review_with_agent">بازبینی با عامل</string>
 
     <!-- Sharing a widget. %1$s is its name. -->
     <string name="store_share_title">هم‌رسانی ⁨%1$s⁩</string>
-    <string name="store_check_secrets">بررسی اطلاعات محرمانه با عامل</string>
     <!-- %1$s is a file name. -->
     <string name="store_share_unreadable">⁨%1$s⁩ خوانده نمی‌شود</string>
     <!-- %1$s is a file name, %2$d the most a launcher takes. -->
@@ -182,8 +163,6 @@
     <string name="store_in_store">در فروشگاه</string>
     <!-- %1$s is the store's repo, like "SimonSchubert/omarchy-widgets". -->
     <string name="store_issue_info">یک issue در ⁨github.com/%1$s⁩؛ پس از بازبینی، همه می‌توانند نصبش کنند.</string>
-    <string name="store_pr_info">یا یک pull request از عاملتان، که می‌تواند پیش‌نمایش هم اضافه کند:</string>
-    <string name="store_create_pr">ساخت pull request با عامل</string>
     <string name="store_open_issue">باز کردن issue در GitHub</string>
     <!-- %1$s is a web address. -->
     <string name="store_no_browser">مرورگری برای باز کردن ⁨%1$s⁩ نیست</string>
@@ -215,11 +194,11 @@
     <string name="store_theme_use">استفاده</string>
     <string name="store_theme_github">GitHub</string>
     <!-- %1$s is where it comes from, like "github.com/owner/repo". -->
-    <string name="store_theme_install_message">از ⁨%1$s⁩. Linux رنگ‌ها و پس‌زمینه‌هایش را می‌گیرد، نه اسکریپت‌ها و پیکربندی‌های ترمینالش را.</string>
+    <string name="store_theme_install_message">از ⁨%1$s⁩.</string>
     <!-- %2$s is the name of the user's own theme it replaces. -->
-    <string name="store_theme_install_message_replaces">از ⁨%1$s⁩. Linux رنگ‌ها و پس‌زمینه‌هایش را می‌گیرد، نه اسکریپت‌ها و پیکربندی‌های ترمینالش را.\n\nجای پوسته خودتان را می‌گیرد: ⁨%2$s⁩.</string>
+    <string name="store_theme_install_message_replaces">از ⁨%1$s⁩.\n\nجای پوسته خودتان را می‌گیرد: ⁨%2$s⁩.</string>
     <!-- %2$s is the name of Omarchy's theme of the same name. -->
-    <string name="store_theme_install_message_over">از ⁨%1$s⁩. Linux رنگ‌ها و پس‌زمینه‌هایش را می‌گیرد، نه اسکریپت‌ها و پیکربندی‌های ترمینالش را.\n\nروی پوسته ⁨%2$s⁩ از Omarchy می‌نشیند؛ با حذفش، آن برمی‌گردد.</string>
+    <string name="store_theme_install_message_over">از ⁨%1$s⁩.\n\nروی پوسته ⁨%2$s⁩ از Omarchy می‌نشیند؛ با حذفش، آن برمی‌گردد.</string>
     <!-- %1$s is the theme's name, %2$d how many megabytes have downloaded. -->
     <string name="store_theme_installing">در حال نصب ⁨%1$s⁩… ⁨%2$d MB⁩</string>
     <!-- %1$s is why, an error message from the system. -->

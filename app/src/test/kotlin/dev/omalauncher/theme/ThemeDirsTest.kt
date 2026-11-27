@@ -35,15 +35,12 @@ class ThemeDirsTest {
 
     @Test fun userFilesOverrideBuiltInOnes() {
         write("builtin/nord/colors.toml", colors("#2e3440"))
-        write("builtin/nord/btop.theme", "builtin")
         write("builtin/nord/backgrounds/1.jpg")
         write("user/nord/colors.toml", colors("#123456"))
-        write("user/nord/btop.theme", "user")
         write("user/nord/backgrounds/2.png")
         write("backgrounds/nord/0-extra.webp")
         val theme = dirs.load("nord")!!
         assertEquals("#123456", theme.colors["background"])
-        assertEquals("user", theme.guestFiles().getValue("btop.theme").readText())
         assertEquals(listOf("0-extra.webp", "1.jpg", "2.png"), theme.backgrounds().map { it.name })
     }
 
@@ -62,29 +59,9 @@ class ThemeDirsTest {
         assertEquals("#2e3440", dirs.load("nord")!!.colors["background"])
     }
 
-    @Test fun themeFromARepoCantShipCode() {
-        write("user/evil/colors.toml", colors("#000000"))
-        write("user/evil/.git/HEAD")
-        for (name in listOf("foot.ini", "alacritty.toml", "kitty.conf", "ghostty.conf", "vscode.json", "neovim.lua", "btop.theme")) write("user/evil/$name")
-        val theme = dirs.load("evil")!!
-        assertTrue(theme.fromRepo)
-        assertEquals(setOf("btop.theme", "colors.toml"), theme.guestFiles().keys)
-    }
-
-    @Test fun ownThemeMayShipAnything() {
-        write("user/mine/colors.toml", colors("#000000"))
-        write("user/mine/foot.ini")
-        val theme = dirs.load("mine")!!
-        assertFalse(theme.fromRepo)
-        assertTrue("foot.ini" in theme.guestFiles())
-    }
-
     @Test fun symlinksAreSkipped() {
-        val secret = write("secret.txt", "secret")
         write("user/mine/colors.toml", colors("#000000"))
-        Files.createSymbolicLink(File(tmp.root, "user/mine/btop.theme").toPath(), secret.toPath())
         Files.createSymbolicLink(File(tmp.root, "user/linked").toPath(), File(tmp.root, "user/mine").toPath())
-        assertTrue("btop.theme" !in dirs.load("mine")!!.guestFiles())
         assertNull(dirs.load("linked"))
     }
 
@@ -99,7 +76,6 @@ class ThemeDirsTest {
         write("user/old/.omalauncher-source", "https://github.com/a/omarchy-old-theme\n")
         val theme = dirs.load("old")!!
         assertEquals("#0a0b0c", theme.colors["background"])
-        assertTrue("alacritty.toml" !in theme.guestFiles())
         assertEquals("github.com/a/omarchy-old-theme", ThemeDirs.sourceOf(theme)!!.label)
         assertTrue(dirs.hasColors("old"))
     }

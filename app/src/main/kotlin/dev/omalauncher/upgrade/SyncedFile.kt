@@ -18,8 +18,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * A file the launcher writes as things change on the phone, and an agent or
- * the user edits too: style.toml, layout.toml. It tells the launcher's own
+ * A file the launcher writes as things change on the phone, and the user edits too: style.toml, layout.toml. It tells the launcher's own
  * writes from theirs, never writes over an edit it hasn't read, or over a file
  * that didn't parse, and keeps errors.txt next to it saying what was ignored.
  * [render] gives the file's text when a save goes out. Main thread.
@@ -36,7 +35,7 @@ class SyncedFile(
     private var problems = emptyList<String>()
     private val reported = LinkedHashSet<String>()
 
-    /** What errors.txt says, for home to show: without a terminal nobody would see it. */
+    /** What errors.txt says, for home to show. */
     var errors by mutableStateOf(emptyList<String>())
         private set
 

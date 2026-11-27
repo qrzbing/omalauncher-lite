@@ -19,7 +19,7 @@ fun LauncherDirection(content: @Composable () -> Unit) {
 }
 
 /**
- * [content] left to right in every language: what has sides of its own, like home's pages, a Linux window, code, or a
+ * [content] left to right in every language: what has sides of its own, like home's pages and code, or a
  * widget made left to right.
  */
 @Composable

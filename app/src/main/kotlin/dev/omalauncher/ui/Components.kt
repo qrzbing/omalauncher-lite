@@ -1,7 +1,5 @@
 package dev.omalauncher.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -42,10 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,10 +71,9 @@ import dev.omalauncher.R
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import dev.omalauncher.linux.JobState
 
 /**
- * A full-screen framed panel with a title, optional [actions] and a close button: themes, agents, the store.
+ * A full-screen framed panel with a title, optional [actions] and a close button: themes, settings and the store.
  * With a [contentWidth], a wide screen centers the content at that width; the frame and title still span the panel.
  * With [onBack], or a [LocalPanelBack] around it, the title is a [BackTitle] in place of the close mark.
  */
@@ -430,52 +424,6 @@ fun ActionsRow(
                 placed.placeRelative(0, 0)
                 buttons.placeRelative(width - buttons.width, placed.height)
             }
-        }
-    }
-}
-
-/** A line of a failed job that says what went wrong: pacman's and mise's errors, mise's ✗, a shell's "not found". */
-private val ERROR_LINE = Regex("""(?i)\berror\b|✗|\bfailed\b|not found|no space left|permission denied""")
-
-/** The last lines a guest job printed, red once it failed; nothing while idle. */
-@Composable
-fun JobLog(
-    state: JobState,
-) {
-    val log =
-        when (state) {
-            is JobState.Working -> state.log
-            is JobState.Failed -> listOf(stringResource(R.string.home_job_failed)) + state.log
-            JobState.Idle -> return
-        }
-    if (log.isEmpty()) return
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Spacer(Modifier.height(6.dp))
-    val style = Mono.copy(color = if (state is JobState.Failed) Palette.red else Palette.muted, fontSize = TextSize.Small)
-    val toggle = stringResource(if (expanded) R.string.home_job_less else R.string.home_job_whole_log)
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = toggle) { expanded = !expanded }) {
-        if (expanded) {
-            // The whole tail, wrapped, to read or copy into a bug report. Red only where something went wrong,
-            // not the whole of a failed job's log.
-            val muted = style.copy(color = Palette.muted)
-            log.forEachIndexed { i, line ->
-                val failure = state is JobState.Failed && (i == 0 || ERROR_LINE.containsMatchIn(line))
-                BasicText(line, style = if (failure) style else muted)
-            }
-        } else {
-            // A failure's reason is usually at the end of the line: let it wrap.
-            for (line in log.takeLast(4)) BasicText(line, style = style, maxLines = if (state is JobState.Failed) 3 else 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-    // A button, not one more line of the log.
-    if (!expanded && (log.size > 4 || state is JobState.Failed)) BracketAction(toggle, Palette.accent) { expanded = true }
-    if (expanded) {
-        val context = LocalContext.current
-        Row {
-            BracketAction(stringResource(R.string.home_job_copy), Palette.accent) {
-                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("log", log.joinToString("\n")))
-            }
-            BracketAction(toggle, Palette.muted) { expanded = false }
         }
     }
 }

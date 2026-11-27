@@ -108,8 +108,8 @@ fun seedUnfolded(
  * (or shortcut key), and the page a widget was moved to on the phone; one set
  * per [Screen], of which [screen] is the one home shows and every call here
  * reads and writes unless it says otherwise. Kept apart
- * from the widget files, so rearranging never rewrites the files agents own:
- * [HomeStore] writes it all to layout.toml, which agents may edit instead.
+ * from the widget files, so rearranging never rewrites the user's files:
+ * [HomeStore] writes it all to layout.toml, which the native editor can change instead.
  */
 class WidgetLayout(
     context: Context,

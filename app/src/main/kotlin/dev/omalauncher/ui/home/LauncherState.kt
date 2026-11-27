@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.Dispatchers
-import dev.omalauncher.Runtime
 import dev.omalauncher.ui.settings.SettingsPage
 
 /** App panel position (above the bar): 0 = closed, 1 = open. Follows the finger while dragging. */
@@ -38,6 +37,8 @@ class LauncherState {
     /** The menu from long-pressing empty home space. */
     var homeMenuOpen by mutableStateOf(false)
 
+    var importLink by mutableStateOf(false)
+
     /** The open drawer or a full-screen panel hides the home screen; animated widgets stop ticking under it. */
     val homeCovered: Boolean
         get() = drawer.value > 0.99f || shared != null || sharing != null
@@ -45,6 +46,7 @@ class LauncherState {
     /** Closes every overlay screen (the home menu, widget sharing). */
     fun closeScreens() {
         homeMenuOpen = false
+        importLink = false
         shared = null
         sharing = null
     }
@@ -59,7 +61,7 @@ class LauncherState {
     val stripEntry = FocusRequester()
 
     /** Gives home's first tile the keys' focus while home shows, for an arrow with nothing focused to start from. Whether one took it. */
-    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && homeEntry.requestFocus()
+    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && !importLink && homeEntry.requestFocus()
 
     /** How far the home pages are scrolled, 0 (first) to 1 (last); the background slides along. */
     var wallpaperOffset by mutableFloatStateOf(0.5f)
@@ -87,15 +89,15 @@ class LauncherState {
 
     /** [statusBarAway], and nothing over it: no drawer, menu or panel. Then the status bar hides. */
     val fullScreen: Boolean
-        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && shared == null && sharing == null
+        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && !importLink && shared == null && sharing == null
 
     /** Home page currently showing (1-based); the drawer pins apps there. */
     var currentPage by mutableStateOf(1)
 
-    /** What's in the bar: an app to find, or a prompt for the agent; the drawer's panel reads it as `query`. */
+    /** What's in the bar: an app to find; the drawer's panel reads it as `query`. */
     var query by mutableStateOf("")
 
-    /** Asks the prompt bar to start typing (Super+A) or to send (the ask row); consumed by the bar. */
+    /** Asks the prompt bar to start typing (Super+A); consumed by the bar. */
     var promptRequest by mutableStateOf<PromptRequest?>(null)
 
     /** Home page to scroll to (e.g. from Super+number); consumed by the pager. */
@@ -211,14 +213,4 @@ class LauncherState {
             else -> close()
         }
     }
-}
-
-/** Opens the default agent in a terminal named [title] on [command] for its binary; with no agent installed, the agents screen. */
-fun LauncherState.withAgent(
-    runtime: Runtime,
-    title: String,
-    command: (bin: String) -> String,
-) {
-    val agent = runtime.agents.default ?: return show(SettingsPage.Agents)
-    runtime.terminal(command(agent.bin), title, agent)
 }

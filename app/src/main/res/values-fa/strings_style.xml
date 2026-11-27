@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The style menu (ui/StyleScreen.kt), settings' pages, gestures and coding agents screens. -->
+<!-- The style menu (ui/StyleScreen.kt), settings' pages and gestures. -->
 <resources>
     <string name="style_title">ظاهر</string>
 
@@ -7,13 +7,11 @@
     <string name="style_home_screen">صفحه اصلی</string>
     <string name="style_widgets">ابزارک‌ها</string>
     <string name="style_screens">نماها</string>
-    <string name="style_keybar">نوار کلید ترمینال</string>
     <string name="style_system_bars">نوارهای سیستم</string>
     <!-- The font of the launcher and its widgets. -->
     <string name="style_launcher_widgets">لانچر و ابزارک‌ها</string>
     <string name="style_theme">پوسته</string>
     <string name="style_background">پس‌زمینه</string>
-    <string name="style_terminal">ترمینال</string>
 
     <!-- Option names and their choices, in a narrow column beside the choices. -->
     <string name="style_icons">نمادها</string>
@@ -60,7 +58,6 @@
     <string name="style_bars_background">پس‌زمینه</string>
     <string name="style_font">فونت</string>
     <string name="style_system_font">پیش‌فرض سیستم</string>
-    <!-- The terminal's text size. -->
     <string name="style_text">متن</string>
     <string name="style_text_smaller">کوچک‌تر</string>
     <string name="style_text_default">پیش‌فرض</string>
@@ -77,18 +74,9 @@
     <!-- %1$s is a file path. -->
     <string name="style_more_settings">تنظیمات بیشتر، مثل رنگ حاشیه و نوارها: ⁨%1$s⁩</string>
 
-    <!-- The terminal key bar's file, keybar.owl. -->
     <string name="style_keys">کلیدها</string>
-    <string name="style_keybar_removed">حذف‌شده</string>
-    <string name="style_keybar_errors">خطا دارد</string>
-    <string name="style_keybar_stock">پیش‌فرض</string>
-    <string name="style_keybar_edited">ویرایش‌شده</string>
-    <string name="style_keybar_edit">ویرایش با عامل</string>
-    <string name="style_keybar_back_to_stock">بازگشت به پیش‌فرض</string>
+    <string name="style_file_errors">خطا دارد</string>
     <!-- %1$s is the file name, keybar.owl. -->
-    <string name="style_keybar_gone">⁨%1$s⁩ نیست، پس کلیدهای پیش‌فرض نشان داده می‌شوند</string>
-    <string name="style_keybar_restore_title">بازگشت به کلیدهای پیش‌فرض؟</string>
-    <string name="style_keybar_restore_message">فایل keybar.owl شما با نسخه‌ای که همراه این لانچر است جایگزین می‌شود.</string>
     <string name="style_strip">نوار</string>
     <string name="style_strip_removed">حذف‌شده</string>
     <string name="style_strip_stock">پیش‌فرض</string>
@@ -111,7 +99,7 @@
     <!-- %1$s is the theme's name. -->
     <string name="style_remove_theme_title">⁨%1$s⁩ حذف شود؟</string>
     <string name="style_remove_theme_builtin">تغییرهای شما در آن از بین می‌رود؛ نسخه Omarchy می‌ماند.</string>
-    <string name="style_remove_deleted">از تلفن و از Linux حذف می‌شود.</string>
+    <string name="style_remove_deleted">از تلفن حذف می‌شود.</string>
     <string name="style_themes_downloading">پوسته‌های دیگر Omarchy از ⁨github.com/omacom/omarchy⁩ بارگیری می‌شوند (⁨~70 MB⁩).</string>
     <string name="style_themes_not_installed">پوسته‌های Omarchy هنوز نصب نشده‌اند. از ⁨github.com/omacom/omarchy⁩ بارگیری می‌شوند (⁨~70 MB⁩).</string>
     <string name="style_downloading">در حال بارگیری… ⁨%1$d MB⁩</string>
@@ -126,16 +114,7 @@
     <string name="style_wallpaper_use">استفاده به‌عنوان پس‌زمینه android + رنگ‌های سیستم</string>
     <string name="style_remove_background_title">پس‌زمینه حذف شود؟</string>
 
-    <string name="style_terminal_hint">برای ترمینال‌هایی که از این پس باز می‌شوند · فونت‌های بیشتر با pacman، مثل ttf-cascadia-code</string>
     <string name="style_keyboard_suggestions">پیشنهادهای صفحه‌کلید</string>
-    <string name="style_keyboard_suggestions_hint">پیشنهادها، تایپ لغزشی و تایپ صوتی؛ متن واژه‌به‌واژه به ترمینال می‌رسد · از دفعه بعد که صفحه‌کلید باز شود</string>
-    <string name="style_terminal_opens_in">باز شدن در</string>
-    <string name="style_terminal_built_in_hint">omaterminal: ترمینال خود Omalauncher، با صفحه‌کلید گوشی مثل هر برنامه‌ای · برای ترمینال‌هایی که از این پس باز می‌شوند</string>
-    <!-- %1$s is the terminal's font size in points, like "10.5"; %2$d how many characters fit across the phone in portrait. -->
-    <plurals name="style_terminal_size">
-        <item quantity="one">⁨%1$s pt⁩ · %2$d ستون در حالت عمودی</item>
-        <item quantity="other">⁨%1$s pt⁩ · %2$d ستون در حالت عمودی</item>
-    </plurals>
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">صفحه‌ها</string>
@@ -173,7 +152,7 @@
     <!-- %1$s is the file name of a panel that is gone. -->
     <string name="gestures_missing">⁨%1$s⁩ (نیست)</string>
     <string name="gestures_edit">ویرایش</string>
-    <string name="gestures_hint">پنل‌ها فایل owl هستند و کشو هم یکی از آن‌هاست: مثل ابزارک ویرایششان کنید، یا از منوی صفحه اصلی با عاملتان یکی بسازید. اگر برای تند کشیدن به بالا «هیچ‌چیز» انتخاب شود، ضربه زدن روی نوار همچنان کشو را باز می‌کند</string>
+    <string name="gestures_hint">پنل‌ها فایل owl هستند و کشو هم یکی از آن‌هاست: مثل ابزارک ویرایششان کنید. اگر برای تند کشیدن به بالا «هیچ‌چیز» انتخاب شود، ضربه زدن روی نوار همچنان کشو را باز می‌کند</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
     <string name="gestures_stock_drawer">کشوی پیش‌فرض</string>
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->
@@ -182,14 +161,5 @@
     <!-- %1$s is what happens meanwhile, like "the drawer shows the stock drawer"; %2$s the widget language's error, in English. -->
     <string name="gestures_until_fixed">تا وقتی درست شود، %1$s. خطا: ⁨%2$s⁩</string>
     <!-- %1$s is the widget language's error, in English. -->
-    <string name="gestures_keybar_until_fixed">نوار کلید ترمینال تا وقتی درست شود همان پیش‌فرض است. خطا: ⁨%1$s⁩</string>
     <string name="gestures_strip_until_fixed">نوار برنامه‌ها تا وقتی درست شود همان پیش‌فرض است. خطا: ⁨%1$s⁩</string>
-
-    <!-- Settings › coding agents (ui/AgentsScreen.kt). -->
-    <string name="agents_title">عامل‌های برنامه‌نویسی</string>
-    <string name="agents_intro">به روش Omarchy نصب می‌شوند، بیشترشان با mise. ورود به حساب در مرورگرتان باز می‌شود؛ کلیدها را با بریده‌دان صفحه‌کلید جای‌گذاری کنید.</string>
-    <string name="agents_open">باز کردن</string>
-    <string name="agents_remove">حذف</string>
-    <string name="agents_still_running">⁨%1$s⁩ هنوز در حال اجراست: آن را ببندید و دوباره حذفش کنید</string>
-    <string name="agents_install">نصب</string>
 </resources>

@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Android 17+: widgets and Linux reaching 192.168.x and other local addresses. Asked for
+    <!-- Android 17+: widgets reaching 192.168.x and other local addresses. Asked for
          from a row in settings (LocalNetwork.kt). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Speech input for the agent prompt bar; only recognized text reaches Linux. -->
+    <!-- System dictation for OWL widgets. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Widgets' android.location, after a tap on location("request"): approximate only, and only while on screen. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -58,17 +55,11 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
-        <!-- Lets TextToSpeech bind the phone's engine (the voice screen's replies). Google's was only visible as a
-             recognizer above; another default engine (Samsung's, eSpeak) wasn't, and Android fell back or said nothing. -->
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
     </queries>
 
     <application
         android:name=".App"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:extractNativeLibs="true"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -108,36 +99,6 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.Omalauncher.Dialog" />
-        <!-- Android's file picker for `omalauncher pick` (PhoneBridge); shows nothing itself. -->
-        <activity
-            android:name=".PickActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Omalauncher.Dialog" />
-        <!-- The "Linux" destination in Android's share sheet. Only shows if a Linux environment is installed. -->
-        <activity
-            android:name=".ShareInActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Omalauncher.Dialog" />
-
-        <activity-alias
-            android:name=".ShareToLinux"
-            android:enabled="false"
-            android:exported="true"
-            android:label="@string/activity_linux"
-            android:targetActivity=".ShareInActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
-        </activity-alias>
         <!-- Asks before an app pins a shortcut to home (ShortcutManager.requestPinShortcut); browsers only install
              websites when the home app has this. Its own task, so the system's CLEAR_TASK never touches home's,
              gone once left. Not exported: the system starts it, and other apps have no reason to. -->
@@ -154,178 +115,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".LinuxWindowActivity"
-            android:label="@string/activity_linux"
-            android:theme="@style/Theme.Omalauncher.Window"
-            android:autoRemoveFromRecents="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
-            android:documentLaunchMode="always"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:windowSoftInputMode="adjustResize|stateAlwaysHidden" />
-
-        <!-- Recents names a task after its activity's manifest label, so the common windows get their own. -->
-        <activity-alias
-            android:name=".TerminalWindow"
-            android:exported="false"
-            android:label="@string/activity_terminal"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".BtopWindow"
-            android:exported="false"
-            android:label="btop"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <!-- And each coding agent (Agent.windowAlias), with its logo: Recents shows the activity's icon too. -->
-        <activity-alias
-            android:name=".ClaudeWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_claude"
-            android:label="Claude Code"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".OpencodeWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_opencode"
-            android:label="OpenCode"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".CodexWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_codex"
-            android:label="Codex"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".GrokWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_grok"
-            android:label="Grok"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".CopilotWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_copilot"
-            android:label="GitHub Copilot"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".CrushWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_crush"
-            android:label="Crush"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".CursorAgentWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_cursor_agent"
-            android:label="Cursor CLI"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".AgyWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_agy"
-            android:label="Antigravity"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".PiWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_pi"
-            android:label="Pi"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".HermesWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_hermes"
-            android:label="Hermes"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".OmpWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_omp"
-            android:label="Oh My Pi"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".OriWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_ori"
-            android:label="Ori"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".MuseWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_muse"
-            android:label="Muse Code"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".KimiWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_kimi"
-            android:label="Kimi"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".QwenWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_qwen"
-            android:label="Qwen Code"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".McodeWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_mcode"
-            android:label="MiniMax Code"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".KiroCliWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_kiro_cli"
-            android:label="Kiro CLI"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".KiloWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_kilo"
-            android:label="Kilo"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".DevinWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_devin"
-            android:label="Devin CLI"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".AmpWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_amp"
-            android:label="Amp"
-            android:targetActivity=".LinuxWindowActivity" />
-
-        <activity-alias
-            android:name=".CommandcodeWindow"
-            android:exported="false"
-            android:icon="@drawable/agent_commandcode"
-            android:label="Command Code"
-            android:targetActivity=".LinuxWindowActivity" />
-
         <!-- One task per owl app, named after it; launched with its file name in the intent's data. -->
         <activity
             android:name=".OwlAppActivity"
@@ -336,29 +125,6 @@
             android:resizeableActivity="true"
             android:theme="@style/Theme.Omalauncher.Window"
             android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".FilesActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
-            android:exported="false"
-            android:icon="@drawable/files"
-            android:label="@string/activity_files"
-            android:launchMode="singleTask"
-            android:resizeableActivity="true"
-            android:taskAffinity="${applicationId}.files"
-            android:theme="@style/Theme.Omalauncher.Window"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
-            android:name=".VoiceActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
-            android:exported="false"
-            android:icon="@drawable/voice"
-            android:label="@string/activity_voice"
-            android:launchMode="singleTask"
-            android:resizeableActivity="true"
-            android:taskAffinity="${applicationId}.voice"
-            android:theme="@style/Theme.Omalauncher.Window" />
 
         <activity
             android:name=".SettingsActivity"
@@ -415,15 +181,6 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
-        </service>
-
-        <service
-            android:name=".LinuxService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Runs a user-started Linux environment and its display server" />
         </service>
     </application>
 </manifest>

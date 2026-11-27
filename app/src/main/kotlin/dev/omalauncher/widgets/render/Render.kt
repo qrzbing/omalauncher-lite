@@ -129,7 +129,6 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.keyActivated
-import dev.omalauncher.ui.home.TerminalView
 import dev.omalauncher.ui.BrowserView
 import dev.omalauncher.widgets.lang.Action
 import dev.omalauncher.widgets.lang.Builtins
@@ -140,7 +139,7 @@ import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Obj
-import dev.omalauncher.ui.home.TerminalTiles
+import dev.omalauncher.ui.home.HomeInput
 import dev.omalauncher.widgets.lang.Str
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.WNode
@@ -172,8 +171,8 @@ val LocalInputFocus = staticCompositionLocalOf { false }
  */
 val LocalMenuOpened = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** On home's tiles: an Input there that takes the keyboard tells these, so its tile lifts above it like a terminal's. */
-val LocalHomeTiles = staticCompositionLocalOf<TerminalTiles?> { null }
+/** On home's tiles: an Input there that takes the keyboard tells these, so its tile lifts above the keyboard. */
+val LocalHomeTiles = staticCompositionLocalOf<HomeInput?> { null }
 
 /** The widget's content inside its tile: padding, optional background, and the node tree. */
 @Composable
@@ -275,13 +274,6 @@ fun WidgetScreen(
     hidden: () -> Boolean = { false },
 ) = CompositionLocalProvider(LocalScreenHidden provides hidden) { ScreenNodes(inst, modifier, Modifier.fillMaxSize(), ripple = true) }
 
-/** Extra keys (`keybar "…" { }`): their nodes over the soft keyboard, as wide as there's room for and as tall as they are. */
-@Composable
-fun WidgetKeybar(
-    inst: WidgetInstance,
-    modifier: Modifier = Modifier,
-) = ScreenNodes(inst, modifier, Modifier.fillMaxWidth(), ripple = false, keys = true)
-
 /**
  * The strip above home's prompt bar (`strip "…" { }`, owl 24): its nodes, as wide as home and as tall as they are, or
  * [vertical], stood up beside the grid in landscape, as tall as home and as wide as they are.
@@ -299,12 +291,10 @@ private fun ScreenNodes(
     modifier: Modifier,
     column: Modifier,
     ripple: Boolean,
-    /** A key bar: its keys keep their places in every language, as a keyboard's do. */
-    keys: Boolean = false,
 ) {
     val nodes = inst.program.screen ?: return
     if (inst.program.animated) FrameClock(inst, LocalScreenHidden.current)
-    OwnDirection(inst.program.rtl && !keys) {
+    OwnDirection(inst.program.rtl) {
         BoxWithConstraints(modifier) {
             // Set before the nodes compose, so the first frame already has the size instead of null.
             inst.setScreen(maxWidth.value.toDouble(), maxHeight.value.toDouble())
@@ -784,15 +774,6 @@ private fun Element(
         "Spacer" -> Spacer(mod)
         "Slider" -> SliderNode(p, mod, sized)
         "Input" -> InputNode(p, mod, sized)
-        "Terminal" -> {
-            val command = p.observe("command")
-            val fontSize = p.observe("fontSize")?.num()
-            // A command built from a value still loading waits for it, rather than starting a shell and restarting.
-            if (command != Null) {
-                val term = remember(el, command, fontSize) { inst.terminal(el, command?.toString(), fontSize) }
-                TerminalView(term, mod.then(if (sized) Modifier else Modifier.fillMaxSize()))
-            }
-        }
         "Browser" -> {
             val url = p.observe("url")?.takeIf { it != Null }?.toString()
             // Script off unless the node asks: it's what makes a page able to do anything on its own.
@@ -1102,7 +1083,7 @@ private fun handlers(
     val press = el.handlers["onPress"]
     val release = el.handlers["onRelease"]
     if (press != null || release != null) {
-        // Keys press one with nothing to tap, like the terminal key bar's keys or a game's D-pad.
+        // Keys press one with nothing to tap, like a game's D-pad.
         if (tap == null && long == null) m = m.then(keyPressed(p, press, release))
         m =
             m.pointerInput(el, p.env) {

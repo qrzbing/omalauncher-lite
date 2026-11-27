@@ -306,13 +306,9 @@ private fun PromptRail(
     /** With no recent apps beside it, keys come to it out of the grid and go back across. */
     alone: Boolean,
 ) {
-    val linux = linuxPhase(runtime) == LinuxPhase.Installed
-    val agent = runtime.agents.default
-    val opensVoice = rememberOpensVoice(runtime, agent, linux)
     // The longest that fits the rail: a letter takes a whole line.
     val hints =
         listOfNotNull(
-            agent?.takeIf { linux }?.let { stringResource(R.string.home_prompt_hint_agent, it.bin) },
             stringResource(R.string.home_prompt_hint),
             stringResource(R.string.home_prompt_hint_short),
         )
@@ -355,6 +351,6 @@ private fun PromptRail(
                     state.open()
                 },
             contentAlignment = Alignment.Center,
-        ) { if (opensVoice) VoiceIcon(Palette.foreground) else MicIcon(Palette.foreground) }
+        ) { MicIcon(Palette.foreground) }
     }
 }

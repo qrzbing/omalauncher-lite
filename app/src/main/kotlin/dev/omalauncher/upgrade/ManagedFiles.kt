@@ -8,7 +8,7 @@ import java.io.File
 
 /** How a launcher-written file treats the copy on disk. */
 enum class Policy {
-    /** Launcher plumbing (shims, scripts): always rewritten to the current version. */
+    /** Reference documentation and defaults: always rewritten to the current version. */
     Owned,
 
     /**
@@ -115,8 +115,7 @@ class ManagedFiles(
 }
 
 /**
- * Replaces [file] in one rename, so a process reading or exec'ing it (a
- * running guest) never sees it half written.
+ * Replaces [file] in one rename, so readers never see it half written.
  */
 fun writeAtomically(
     file: File,

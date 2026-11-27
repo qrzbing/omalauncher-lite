@@ -8,21 +8,18 @@
     <string name="store_kind_faces">tam ekran widget’lar</string>
     <string name="store_kind_apps">uygulamalar</string>
     <string name="store_kind_panels">paneller</string>
-    <string name="store_kind_keybars">tuş çubukları</string>
     <string name="store_kind_widget">widget</string>
     <string name="store_kind_face">tam ekran widget</string>
     <string name="store_kind_app">uygulama</string>
     <string name="store_kind_panel">panel</string>
-    <string name="store_kind_keybar">tuş çubuğu</string>
 
-    <string name="store_pick_widget">ne yüklediğini ve çalıştırdığını görmek için bir widget seç</string>
-    <string name="store_pick_face">ne yüklediğini ve çalıştırdığını görmek için bir tam ekran widget seç</string>
-    <string name="store_pick_app">ne yüklediğini ve çalıştırdığını görmek için bir uygulama seç</string>
-    <string name="store_pick_panel">ne yüklediğini ve çalıştırdığını görmek için bir panel seç</string>
-    <string name="store_pick_keybar">ne yüklediğini ve çalıştırdığını görmek için bir tuş çubuğu seç</string>
+    <string name="store_pick_widget">ayrıntıları görmek için bir widget seç</string>
+    <string name="store_pick_face">ayrıntıları görmek için bir tam ekran widget seç</string>
+    <string name="store_pick_app">ayrıntıları görmek için bir uygulama seç</string>
+    <string name="store_pick_panel">ayrıntıları görmek için bir panel seç</string>
     <string name="store_kind_strips">şeritler</string>
     <string name="store_kind_strip">şerit</string>
-    <string name="store_pick_strip">ne yüklediğini ve çalıştırdığını görmek için bir şerit seç</string>
+    <string name="store_pick_strip">ayrıntıları görmek için bir şerit seç</string>
 
     <string name="store_search">%2$s içinde ara (%1$d)</string>
     <string name="store_tab_all">tümü</string>
@@ -33,9 +30,6 @@
     <string name="store_tab_updates">%1$s %2$d · %3$d↑</string>
 
     <string name="store_builtin">yerleşik</string>
-    <string name="store_terminal">terminal</string>
-    <string name="store_terminal_details">6x4 · bir kabuk</string>
-    <string name="store_agent_details">6x6 · %1$s çalıştırır</string>
     <string name="store_on_home">✓ ana ekranda</string>
     <string name="store_tap_to_add">%1$d. sayfaya ekle</string>
 
@@ -49,7 +43,6 @@
     <string name="store_update_available">güncelleme var</string>
     <string name="store_installed">✓ yüklü</string>
     <string name="store_needs_newer">daha yeni bir başlatıcı gerekiyor</string>
-    <string name="store_needs_linux">linux gerekiyor</string>
     <string name="store_full_screen">tam ekran</string>
     <plurals name="store_pages">
         <item quantity="one">%1$d sayfa</item>
@@ -76,21 +69,14 @@
     <string name="store_remove_confirm">%1$s kaldırılsın mı?</string>
     <string name="store_remove_file">Dosyası, widget klasöründeki .removed/ klasörüne taşınır.</string>
     <string name="store_remove_files">Dosyaları, widget klasöründeki .removed/ klasörüne taşınır.</string>
-    <string name="store_changed_since_approval">komutları veya paketleri, onayladığın sürümden bu yana değişti</string>
+    <string name="store_changed_since_approval">listelenen gereksinimler, onayladığın sürümden bu yana değişti</string>
 
     <string name="store_added_widget">✓ ana ekranında</string>
     <string name="store_added_face">✓ ilk sayfanın solunda</string>
     <string name="store_added_app">✓ uygulama çekmecende</string>
     <string name="store_added_panel">✓ hareket ayarlarında</string>
-    <string name="store_added_keybar">✓ widget klasöründe</string>
+    <string name="store_added_strip">✓ widget klasöründe</string>
 
-    <string name="store_needs_linux_app">Linux gerekiyor: Arch’ta komut çalıştırır, bu yüzden Linux’u ayarlardan yükleyince uygulama çekmecesinde görünür</string>
-    <string name="store_needs_linux_widget">Linux gerekiyor: Arch’ta komut çalıştırır, bu yüzden Linux’u ayarlardan yükleyene kadar yer tutucu olarak bekler</string>
-
-    <string name="store_installs_packages">yüklediği paketler: %1$s</string>
-    <string name="store_packages_none">yok</string>
-    <string name="store_runs_no_commands">komut çalıştırmaz</string>
-    <string name="store_runs_commands">Arch’ta şu komutları çalıştırır:</string>
 
     <string name="store_installing">yükleniyor…</string>
     <string name="store_updating">güncelleniyor…</string>
@@ -106,7 +92,7 @@
     <string name="store_shared_unnamed_app">bir uygulama</string>
     <string name="store_shared_unnamed_widget">bir widget</string>
     <string name="store_shared_info">seninle paylaşıldı%1$s · %2$.1f KB</string>
-    <string name="store_shared_warning">Yalnızca gönderene güveniyorsan ekle. Aşağıdaki komutları Arch’ta senin adına, dosyalarına ve ağa erişerek çalıştırır.</string>
+    <string name="store_shared_import">Bu paylaşılan OWL dosyasını Omalauncher Standalone’a içe aktar.</string>
     <string name="store_shared_needs_newer">daha yeni bir başlatıcı gerekiyor (owl %1$d); eklemek için başlatıcıyı güncelle</string>
     <string name="store_shared_replace">önceden paylaşılan %1$s yerine koy</string>
     <string name="store_add_to_drawer">uygulama çekmecesine ekle</string>
@@ -114,10 +100,8 @@
     <string name="store_add_to_widgets_folder">widget klasörüne ekle</string>
     <string name="store_hide_file">dosyayı gizle</string>
     <string name="store_show_file">dosyanın tamamını göster</string>
-    <string name="store_review_with_agent">ajanla incele</string>
 
     <string name="store_share_title">paylaş: %1$s</string>
-    <string name="store_check_secrets">ajanla gizli bilgi kontrolü yap</string>
     <string name="store_share_unreadable">okunamıyor: %1$s</string>
     <string name="store_share_too_big">%1$s, %2$d KB sınırını aşıyor; bir başlatıcı daha büyüğünü almaz</string>
     <string name="store_uploading">gönderiliyor…</string>
@@ -138,8 +122,6 @@
     <string name="store_share_chooser">Paylaş: %1$s</string>
     <string name="store_in_store">mağazada</string>
     <string name="store_issue_info">github.com/%1$s üzerinde bir issue; incelendikten sonra herkes yükleyebilir.</string>
-    <string name="store_pr_info">Ya da ajanından bir pull request; o bir önizleme de ekleyebilir:</string>
-    <string name="store_create_pr">ajanla pull request oluştur</string>
     <string name="store_open_issue">GitHub issue aç</string>
     <string name="store_no_browser">açacak tarayıcı yok: %1$s</string>
     <string name="store_issue_uploads">inceleme için herkese açık olarak %1$s sitesine gönderir</string>
@@ -162,9 +144,9 @@
     </plurals>
     <string name="store_theme_use">kullan</string>
     <string name="store_theme_github">GitHub</string>
-    <string name="store_theme_install_message">Kaynak: %1$s. Linux’a renkleri ve duvar kâğıtları gelir; betikleri ve terminal yapılandırmaları gelmez.</string>
-    <string name="store_theme_install_message_replaces">Kaynak: %1$s. Linux’a renkleri ve duvar kâğıtları gelir; betikleri ve terminal yapılandırmaları gelmez.\n\nSenin %2$s temanın yerine geçer.</string>
-    <string name="store_theme_install_message_over">Kaynak: %1$s. Linux’a renkleri ve duvar kâğıtları gelir; betikleri ve terminal yapılandırmaları gelmez.\n\nOmarchy’nin %2$s temasının üzerine gelir; kaldırınca o geri gelir.</string>
+    <string name="store_theme_install_message">Kaynak: %1$s.</string>
+    <string name="store_theme_install_message_replaces">Kaynak: %1$s.\n\nSenin %2$s temanın yerine geçer.</string>
+    <string name="store_theme_install_message_over">Kaynak: %1$s.\n\nOmarchy’nin %2$s temasının üzerine gelir; kaldırınca o geri gelir.</string>
     <string name="store_theme_installing">yükleniyor: %1$s… %2$d MB</string>
     <string name="store_theme_catalog_failed">omarchy.org/themes yüklenemedi: %1$s</string>
     <string name="store_theme_page_changed">sayfa değişti ve okunamıyor</string>

@@ -84,7 +84,7 @@ class StyleTest {
     }
 
     @Test fun outOfPresetValuesAreFine() {
-        val t = linkedMapOf<String, Any>("corners.scale" to 0.75, "terminal.text" to 13.0, "navigation-bar.border" to "none", "status-bar.background" to "Accent")
+        val t = linkedMapOf<String, Any>("corners.scale" to 0.75, "navigation-bar.border" to "none", "status-bar.background" to "Accent")
         val decoded = StyleFile.decode(t)
         assertEquals(emptyList<String>(), decoded.problems)
         assertEquals(0.75, decoded.style[Style.CORNER_SCALE], 0.0)
@@ -92,13 +92,9 @@ class StyleTest {
         assertEquals(ColorSpec.NONE, decoded.style[Style.NAVIGATION_BAR.border])
     }
 
-    /** foot stays the terminal until someone picks the built-in one, in the Style menu or the file. */
-    @Test fun terminalIsFootUnlessPicked() {
-        assertFalse(Style()[Style.TERMINAL_BUILT_IN])
-        val decoded = StyleFile.decode(mapOf("terminal.built-in" to true))
-        assertEquals(emptyList<String>(), decoded.problems)
-        assertTrue(decoded.style[Style.TERMINAL_BUILT_IN])
-        assertEquals(1, StyleFile.decode(mapOf("terminal.built-in" to "yes")).problems.size)
+    @Test fun removedExecutionSettingsAreReported() {
+        val decoded = StyleFile.decode(mapOf("terminal.built-in" to true, "keybar.gaps-out" to 6.0))
+        assertEquals(listOf("terminal.built-in", "keybar.gaps-out"), decoded.problems.map { it.substringBefore(':') })
     }
 
     @Test fun eachBarHasItsOwnBorderWidth() {

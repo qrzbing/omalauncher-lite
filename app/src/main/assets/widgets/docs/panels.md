@@ -37,12 +37,10 @@ panel "my drawer" {
   meta { owl: 11 }
   source d = android.drawer
   let shown = query == "" ? d.apps : rank(d.apps, query)
-  // Enter in the prompt bar: open the best match when it names an app well, as the bar does; a sentence asks the agent.
+  // Enter in the prompt bar: open the best match from the ranked results.
   onSubmit: {
-    if len(shown) > 0 && strongMatch(shown[0], value) {
+    if len(shown) > 0 {
       open(shown[0].key)
-    } else if trim(value) != "" {
-      ask(value)
     }
   }
   Grid {
@@ -58,10 +56,10 @@ panel "my drawer" {
 
 The launcher keeps what's around a panel: the backdrop, the panel following the finger as it opens, closing it by
 pulling down past the top of its list (pushing up past the end, for one from the top), a tap on its empty space or
-Back. The drawer sits above the prompt bar, which stays with its microphone and agent menu: `query` is the bar's text
-as it's typed, and `onSubmit` runs on Enter with it as `value`; without `onSubmit`, Enter asks the agent. Only a
+Back. The drawer sits above the prompt bar, which stays with its search field: `query` is the bar's text
+as it's typed, and `onSubmit` runs on Enter with it as `value`; without `onSubmit`, Enter opens the selected app. Only a
 panel opened by swiping up has the bar: in one from the top, `query` stays "" and `onSubmit`, `enter` and `onKey` never run. `enter` is what the bar shows it does, like
-`enter: opens ? "▸ open" : "⏎ ask"` ("" shows nothing). With a keyboard attached, the bar's Up, Down, Tab and
+`enter: len(shown) > 0 ? "▸ open" : ""` ("" shows nothing). With a keyboard attached, the bar's Up, Down, Tab and
 Shift+Tab go to `onKey` with `value` set to `up`, `down`, `tab` or `shift-tab`, so a panel can move its own
 highlight (drawer.owl keeps a `pick`). Up and Down come only while what's typed is one line; in more, they move
 between its lines. Without `onKey`, the keys stay with the bar and do what they do in any text field. `open(...)` and `appAction(...)` leave the

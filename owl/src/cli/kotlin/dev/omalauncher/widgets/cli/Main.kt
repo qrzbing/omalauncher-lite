@@ -20,7 +20,6 @@ private const val USAGE = """owl: the widget language checker
                                        faces/<author>/<name>/face.owl (and its page-2.owl, ...) and
                                        apps/<author>/<name>/app.owl, Markdown on stdout; --base holds
                                        the main-branch copies
-  owl programs <file.owl>...           programs and packages, one "<kind> <name>" per line
   owl index <repo> [--faces|--apps]    write index.json for every reviewed widget in <repo>/widgets,
                                        or with --faces faces.json for <repo>/faces, with --apps apps.json for <repo>/apps
 """
@@ -32,7 +31,6 @@ fun main(args: Array<String>) {
         when (cmd) {
             "check" -> check(rest)
             "review" -> review(rest)
-            "programs" -> programs(rest)
             "index" -> index(rest)
             else -> usage()
         }
@@ -108,20 +106,6 @@ private fun pageChange(
     val version = Review(face, new.readText()).version
     if (Catalog.compareVersions(version, oldVersion) > 0) return null
     return "this changes a page of an existing face, so the version in its face.owl must go up (main has $oldVersion)"
-}
-
-private fun programs(files: List<String>): Int {
-    for (f in files) {
-        val p =
-            try {
-                Compiler.compile(File(f).readText())
-            } catch (e: CompileError) {
-                continue
-            }
-        p.programs.forEach { println("program $it") }
-        p.requires.forEach { (m, l) -> l.forEach { println("$m $it") } }
-    }
-    return 0
 }
 
 /**

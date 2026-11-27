@@ -9,14 +9,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,12 +31,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.omalauncher.Runtime
-import dev.omalauncher.theme.Style
-import dev.omalauncher.widgets.render.WidgetKeybar
-import dev.omalauncher.widgets.runtime.WidgetInstance
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -50,15 +41,6 @@ import kotlinx.coroutines.launch
 internal val KeyRowHeight = 40.dp
 internal val KeyGap = 3.dp
 internal val FrameWidth = 2.dp
-
-/**
- * The stock key bar's full height at the user's keybar.gaps-out and keybar.border-width, its gap to the keyboard
- * included: what home lifts a typing tile by until it has measured the bar.
- */
-val ExtraKeysHeight: Dp
-    get() =
-        KeyRowHeight * 2 + (LauncherStyle.style[Style.KEYBAR_BORDER_WIDTH].toFloat().dp + KeyGap) * 2 +
-            LauncherStyle.style[Style.KEYBAR_GAPS_OUT].toFloat().dp
 
 /**
  * Whether the extra-keys row belongs on screen: only over a docked soft
@@ -73,33 +55,6 @@ fun extraKeysWanted(): Boolean {
     // Derived, so the keyboard's slide-in animation doesn't recompose every frame.
     val docked by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     return docked
-}
-
-/**
- * The keys a phone keyboard lacks, docked above it for terminals: keybar.owl (`keybar "…" { }`), else the stock ones.
- * Their nodes never take focus, so the soft keyboard stays up; `pressKey(...)` and `latch(...)` reach [Runtime.keyboard].
- */
-@Composable
-fun ExtraKeys(
-    runtime: Runtime,
-    modifier: Modifier = Modifier,
-) {
-    val widgets = runtime.widgets
-    // Before the file runs too, so it's live as soon as it does.
-    DisposableEffect(widgets) {
-        widgets.keybarShown(true)
-        onDispose { widgets.keybarShown(false) }
-    }
-    val inst = widgets.keybarInstance() ?: return
-    WidgetKeybar(inst, modifier.fillMaxWidth())
-}
-
-/** The extra keys at the bottom of a screen, where the keyboard would push them up, for owl-check's picture of them. */
-@Composable
-internal fun KeybarPreview(inst: WidgetInstance) {
-    Box(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-        WidgetKeybar(inst, Modifier.fillMaxWidth())
-    }
 }
 
 /**

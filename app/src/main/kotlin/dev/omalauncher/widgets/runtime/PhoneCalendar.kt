@@ -101,23 +101,6 @@ class PhoneCalendar(
         }.distinctUntilChanged()
 
     /**
-     * `omalauncher calendar` in the guest: the events of the next [days] days as android.calendar has them, at most [max]; null
-     * without the permission, which only a widget's tap asks for. Main thread.
-     */
-    suspend fun read(
-        days: Int,
-        max: Int,
-    ): List<Value>? {
-        recheck()
-        if (!granted) return null
-        return try {
-            withContext(Dispatchers.IO) { events(days, max) }
-        } catch (_: SecurityException) {
-            null
-        }
-    }
-
-    /**
      * Provider changes and the clock both matter: an event can end without a database change, and an all-day one's
      * times are the phone's midnights, which move with its time zone.
      */

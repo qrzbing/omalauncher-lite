@@ -4,7 +4,7 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 
 A file can also be an app instead of a widget: a screen of its own, listed in the app drawer.
 The nodes at the top are the whole view, with the room and limits of a `screen { }`, and it takes
-the same declarations as a widget (sources, state, lets, components, triggers, `requires`, `meta`).
+the same declarations as a widget (sources, state, lets, components, triggers, `meta`).
 There's no tile, so no `size`, `minSize`, `page`, `order`, `padding`, `background`, `onTap` or
 `screen { }`; the properties are `title`, `icon`, `back` (with its `onBack`), `edge`, `statusBar` and `fps` (owl 19, as on a widget: see docs/declarations.md), and `close()` closes it. Apps need owl 8 and
 run only while open.
@@ -126,7 +126,7 @@ the drawer:
 - With monochrome icons on, the launcher draws the icon's bright parts in one color, so the subject
   should be brighter than its tile.
 
-owl-check doesn't draw the icon, so render it and look at it before you're done:
+The static checker does not draw the icon, so render it and look at it before you're done:
 `rsvg-convert -w 192 icon.svg > icon.png` and `-w 48` (from `librsvg`). At 48 px it should still
 read as its subject at a glance; if it's a muddle there, make it simpler and bigger.
 

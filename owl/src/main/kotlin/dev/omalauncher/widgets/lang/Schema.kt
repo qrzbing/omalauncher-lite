@@ -35,8 +35,6 @@ internal val KINDS: Map<String, Kind> =
         "Canvas" to Kind(emptySet(), Children.DRAW),
         "Shader" to Kind(setOf("code", "uniforms", "fallback"), Children.NONE),
         "Spacer" to Kind(emptySet(), Children.NONE),
-        // owl 2: a live terminal (foot) inside the tile.
-        "Terminal" to Kind(setOf("command", "fontSize"), Children.NONE),
         // owl 18: a live page from the web, another surface in the tile beside it.
         "Browser" to Kind(setOf("url", "js", "zoom"), Children.NONE),
         // owl 4: input.
@@ -102,12 +100,12 @@ internal val DRAW_NAMED = setOf("fill", "stroke", "width", "cap", "radius", "clo
 
 /** What needs a newer language than 1, with the version: using one without `meta { owl: N }` is an error. */
 internal val SINCE =
-    mapOf("Terminal" to 2, "sprite" to 3) +
-        listOf("Slider", "Input", "file", "android.notifications", "android.volume", "volume", "notification", "every", "at", "when", "on").associateWith { 4 } +
+    mapOf("sprite" to 3) +
+        listOf("Slider", "Input", "android.notifications", "android.volume", "volume", "notification", "every", "at", "when", "on").associateWith { 4 } +
         // owl 5: a full-screen view of the widget.
-        listOf("screen", "close", "screenWidth", "screenHeight", "optional", "linux", "android.system").associateWith { 5 } +
-        // owl 6: properties, named Node.property; values in commands, quoted; the launcher's corner style.
-        listOf("Input.focus", "sh", "corners").associateWith { 6 } +
+        listOf("screen", "close", "screenWidth", "screenHeight", "android.system").associateWith { 5 } +
+        // owl 6: properties, named Node.property; the launcher's corner style.
+        listOf("Input.focus", "corners").associateWith { 6 } +
         // owl 7: more of the phone, without new permissions.
         listOf("android.alarm", "android.modes", "torch", "share", "haptic").associateWith { 7 } +
         // owl 8: apps, files that aren't tiles; the phone's apps as a list; images and sounds from the web; values in URLs.
@@ -122,8 +120,8 @@ internal val SINCE =
         mapOf(FACE_FILE to 10, "onLongPress" to 10) +
         // owl 10: text styled in pieces, by weight and spacing; gradients and frosted glass behind any node; Text in a Row as wide as its text.
         listOf("Text.spans", "Text.fontWeight", "Text.letterSpacing", GRADIENT_BACKGROUND, "frost").associateWith { 10 } +
-        // owl 10: the coding agents in Linux and the recent strip's apps, for a face with its own prompt bar.
-        listOf("android.agents", "android.recent", "open", "ask", "Popup", "Input.underline").associateWith { 10 } +
+        // owl 10: the recent strip's apps, for a face with its own prompt bar.
+        listOf("android.recent", "open", "Popup", "Input.underline").associateWith { 10 } +
         // owl 10: fonts of the widget's own, and Canvas text styled like a Text.
         listOf(FONT_FILE, CANVAS_TEXT_STYLE).associateWith { 10 } +
         // owl 11: panels, files a swipe on home opens (the app drawer is one), with the prompt bar's text; the drawer's
@@ -133,9 +131,9 @@ internal val SINCE =
         listOf("Column.lazy", "Grid.lazy", "Column.reverse", "Grid.reverse", "Image.label", "Text.minLines", "rank", "strongMatch", "chunk").associateWith { 11 } +
         // owl 12: how much of an app's top a camera cutout covers, once it hides the status bar.
         mapOf("screenTop" to 12) +
-        // owl 12: the extra keys over the soft keyboard as a file; keys for the focused Linux window; touches as they go down.
-        listOf(KEYBAR_FILE, "pressKey", "typeText", "latch", "android.modifiers", "onPress", "onRelease", "repeats").associateWith { 12 } +
-        // owl 12: the launcher's gaps and border width, the extra keys' own in a keybar.
+        // owl 12: touches as they go down and release.
+        listOf("onPress", "onRelease", "repeats").associateWith { 12 } +
+        // owl 12: the launcher's gaps and border width, the native widget frame.
         listOf("gapsIn", "gapsOut", "borderWidth").associateWith { 12 } +
         // owl 12: requests other than POST; base64 text.
         listOf(POST_METHOD, "toBase64", "fromBase64").associateWith { 12 } +
@@ -162,8 +160,6 @@ internal val SINCE =
         mapOf("ripple" to 14) +
         // owl 15: a drawer that leaves the keyboard down as it opens.
         mapOf(PANEL_KEYBOARD to 15) +
-        // owl 15: photos picked on Android pasted into the Linux window being typed in, as paths agents attach.
-        mapOf("pickImages" to 15) +
         // owl 15: dictation, what the user says on a tap becoming text the widget reads.
         listOf("android.speech", "speech").associateWith { 15 } +
         // owl 15: the battery's current, charge and time to full, and the charger's, for a charging widget.
@@ -207,8 +203,8 @@ internal val SINCE =
         listOf(STRIP_FILE, "android.strip", "Row.scroll").associateWith { 24 } +
         // owl 25: the battery of the Bluetooth device media plays on, once a tap has allowed Bluetooth.
         mapOf("volume(\"request\")" to 25) +
-        // owl 26: talking to the agent in Voice about an owl app, to change it.
-        mapOf("appAction(\"voice\")" to 26)
+        // owl 28: this branch supports Android-native capabilities only.
+        mapOf("Android-only OWL" to 28)
 
 /** The level from which a file that shows a right-to-left language's `strings` set is laid out right to left; see [Program.rtl]. */
 internal const val RTL_LEVEL = 27
@@ -265,7 +261,6 @@ internal const val PANEL_OPACITY = "panel opacity"
 /** A panel's own `keyboard:`, named like this in [SINCE]. */
 internal const val PANEL_KEYBOARD = "panel keyboard"
 
-internal const val KEYBAR_FILE = "keybar \"…\" { }"
 
 /** A `strip "…" { }` file, named like this in [SINCE]. */
 internal const val STRIP_FILE = "strip \"…\" { }"
@@ -307,12 +302,6 @@ internal const val HANDLER_IF = "if in a handler"
 
 internal const val HANDLER_LET = "let in a handler"
 
-/**
- * Package managers a widget can declare in `requires`, with what a
- * package name may look like. Names end up in a shell command, so the
- * pattern is strict.
- */
-internal val MANAGERS = mapOf("pacman" to Regex("[a-z0-9@_+][a-z0-9@._+-]*"))
 
 // onLongPress only off the home grid: on a tile, long-press belongs to the home screen, which lifts the tile to move it.
 internal val HANDLER_PARAMS =
@@ -369,7 +358,7 @@ val SPEECH_ANYWHERE = setOf("stop", "cancel")
 val ASKS = setOf("location", "calendar", "airpods", "volume")
 
 /** Data from the phone and the launcher; device is fixed, system, network and power are polled, the rest update as they change. */
-internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "agents", "recent", "drawer", "modifiers", "speech", "location", "airpods", "calendar", "motion", "strip")
+internal val ANDROID = setOf("battery", "device", "media", "notifications", "volume", "system", "network", "power", "sim", "alarm", "modes", "apps", "recent", "drawer", "speech", "location", "airpods", "calendar", "motion", "strip")
 
 /**
  * The words an action's first value may be, when it's written out; [numbers] also allows a number. [forms] are the
@@ -437,10 +426,9 @@ internal val ACTION_WORDS =
         "haptic" to setOf("light", "medium", "strong").let { Words(it, "haptic takes ${it.joinToString()}, or nothing for medium") },
         // Android's panel (a sheet over home) where it has one, else its settings screen.
         "settings" to SETTINGS_PAGES.let { Words(it, "settings takes ${it.joinToString()}") },
-        "appAction" to setOf("pin", "info", "uninstall", "remove", "edit", "voice", "share").let { Words(it, "appAction takes ${it.joinToString()} and an app's key") },
+        "appAction" to setOf("pin", "info", "uninstall", "remove", "edit", "share").let { Words(it, "appAction takes ${it.joinToString()} and an app's key") },
         "workApps" to setOf("pause", "resume", "toggle").let { Words(it, "workApps takes ${it.joinToString()}") },
         "speech" to setOf("start", "stop", "toggle", "cancel").let { Words(it, "speech takes ${it.joinToString()}; what's heard is in source x = android.speech") },
-        "latch" to KeyNames.latches.toSet().let { Words(it, "latch takes ${it.joinToString()}, and optionally once, locked or off") },
         "location" to setOf("request").let { Words(it, "location takes request; where the phone is is in source x = android.location") },
         "calendar" to
             Words(

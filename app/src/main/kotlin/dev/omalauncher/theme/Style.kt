@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 /**
  * One setting in style.toml. [key] is its place in the file ("widgets.gaps-in");
- * it's what agents and users write, so renaming one takes a migration (see
+ * it's what users write, so renaming one takes a migration (see
  * [StyleFile.MIGRATIONS]). Adding one takes nothing: a file without it gets [default].
  */
 @Immutable
@@ -189,7 +189,7 @@ class Style(
                 "widgets.opacity",
                 GLASS,
                 0.0..1.0,
-                "How much widgets, terminal widgets among them, the prompt bar and the rails cover the wallpaper: 0 clear, 1 solid. The system bars' bands have their own.",
+                "How much widgets, the prompt bar and the rails cover the wallpaper: 0 clear, 1 solid. The system bars' bands have their own.",
             )
         val TILE_FROST = Setting.Flag("widgets.frost", false, "The wallpaper behind widgets, the prompt bar and the rails blurred, like frosted glass, under widgets.opacity's tint.")
 
@@ -201,9 +201,6 @@ class Style(
 
         val SCREEN_GAPS_OUT = Setting.Number("screens.gaps-out", 6.0, 0.0..48.0, "Space in dp from full-screen panels (settings, style, the stores) to the screen's edges.")
         val SCREEN_BORDER_WIDTH = Setting.Number("screens.border-width", 2.0, 0.0..8.0, "How thick full-screen panels' outlines are, in dp.")
-
-        val KEYBAR_GAPS_OUT = Setting.Number("keybar.gaps-out", 6.0, 0.0..48.0, "Space in dp from the terminal key bar's frame to the screen's sides and the keyboard.")
-        val KEYBAR_BORDER_WIDTH = Setting.Number("keybar.border-width", 2.0, 0.0..8.0, "How thick the terminal key bar's frame is, in dp. 0 draws none.")
 
         val MONOCHROME_ICONS = Setting.Flag("icons.monochrome", false, "App icons as silhouettes in the accent color, as on Omarchy, rather than in their own colors.")
         val ICON_PACK = Setting.Name("icons.pack", "An installed icon pack's package name (Arcticons: \"com.donnnno.arcticons\") whose icons Android apps take; apps it doesn't cover keep their own. Unset: apps' own icons. Works with icons.monochrome.")
@@ -217,28 +214,18 @@ class Style(
         /** [FONT]'s value for Android's own monospace font. */
         const val SYSTEM_FONT = "system"
 
-        val FONT = Setting.Text("font", SYSTEM_FONT, "The font family of the launcher's text and widgets: \"system\" is Android's monospace; fc-list :spacing=100 lists those Linux has.")
-        val TERMINAL_FONT = Setting.Text("terminal.font", "JetBrains Mono", "The terminals' font family; fc-list :spacing=100 lists those installed.")
-        val TERMINAL_TEXT = Setting.Number("terminal.text", 12.0, 6.0..32.0, "The terminals' em size in dp, before Android's font size: 10 smaller, 12 default, 14 larger.")
-        val TERMINAL_BUILT_IN =
-            Setting.Flag(
-                "terminal.built-in",
-                false,
-                "New terminal windows in the launcher's own terminal rather than foot: the phone's keyboard as in any app, the theme and font set directly. foot stays installed, and terminals already open stay as they are.",
-            )
-        val TERMINAL_SUGGESTIONS = Setting.Flag("terminal.keyboard-suggestions", true,"The terminals' input as a normal text field, so the keyboard can suggest words and clipboard items, glide-type and dictate; false hides these but passes raw keys. Text reaches the terminal a word at a time. Takes effect when the keyboard next opens.")
-
+        val FONT = Setting.Text("font", SYSTEM_FONT, "The Android system font family of the launcher's text and widgets; \"system\" uses monospace.")
         val SWIPE_UP =
             Setting.Text(
                 "gestures.swipe-up",
                 "drawer.owl",
-                "The app drawer, which swiping up opens: a panel's file name in ~/.config/omalauncher/widgets, by default drawer.owl; \"none\" leaves only tapping the bar to open drawer.owl. One that's gone or doesn't compile falls back to drawer.owl, then to .stock-drawer.owl, the drawer as it ships.",
+                "The app drawer, which swiping up opens: a panel's file name in the launcher's widgets directory, by default drawer.owl; \"none\" leaves only tapping the bar to open drawer.owl. One that's gone or doesn't compile falls back to drawer.owl, then to .stock-drawer.owl, the drawer as it ships.",
             )
         val SWIPE_DOWN =
             Setting.Text(
                 "gestures.swipe-down",
                 "none",
-                "What swiping down on home opens: \"none\" nothing, or a panel's file name in ~/.config/omalauncher/widgets (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
+                "What swiping down on home opens: \"none\" nothing, or a panel's file name in the launcher's widgets directory (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
             )
     }
 
@@ -258,7 +245,7 @@ class Style(
 }
 
 /**
- * style.toml: the launcher's [Style] as a file, which the Style menu, agents
+ * style.toml: the launcher's [Style] as a file, which the Style menu
  * and the user all edit. It holds only what differs from the defaults, so a
  * new setting needs no change to anyone's file; defaults.toml lists them all.
  * Keys it doesn't know are kept, for a newer launcher (after a downgrade) or
@@ -279,8 +266,8 @@ object StyleFile {
     val ALL: List<Setting<*>> =
         with(Style) {
             listOf(THEME, BACKGROUND, FONT, APP_TILES, RECENT_APPS, EMPTY_PAGE_LEFT, EMPTY_PAGE_RIGHT, HOME_PAGE, COLUMNS, FORCE_SINGLE_PAGE, COVER_SCREEN, UNFOLDED_LAYOUT, UNFOLDED_COLUMNS, GAPS_IN, GAPS_OUT, TILE_OPACITY, TILE_FROST, TILE_BORDER_WIDTH, TILE_BORDER, TILE_BORDER_FOCUSED) +
-                listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, KEYBAR_GAPS_OUT, KEYBAR_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, CORNER_SCALE) +
-                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(TERMINAL_BUILT_IN, TERMINAL_FONT, TERMINAL_TEXT, TERMINAL_SUGGESTIONS, SWIPE_UP, SWIPE_DOWN)
+                listOf(SCREEN_GAPS_OUT, SCREEN_BORDER_WIDTH, MONOCHROME_ICONS, ICON_PACK, CORNER_SCALE) +
+                listOf(STATUS_BAR_SHOWN) + STATUS_BAR.all + NAVIGATION_BAR.all + listOf(SWIPE_UP, SWIPE_DOWN)
         }
 
     private val byKey = ALL.associateBy { it.key }
@@ -349,7 +336,7 @@ object StyleFile {
             "# their default, and defaults.toml next to this file lists them all.\n" +
             "# Changes show on the phone within a second; errors.txt says what was ignored.\n\n"
 
-    /** defaults.toml: every setting with its default and what it does, for agents and users to look up. */
+    /** defaults.toml: every setting with its default and what it does, for users to look up. */
     fun defaultsText(): String =
         buildString {
             append("# Every setting style.toml takes, at its default. Copy what you want to change into\n")

@@ -24,10 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.graphics.toArgb
-import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
-import dev.omalauncher.ui.home.EmbeddedTerminal
 import dev.omalauncher.ui.EmbeddedBrowser
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.Palette
@@ -37,7 +35,6 @@ import dev.omalauncher.widgets.lang.Env
 import dev.omalauncher.widgets.lang.Ev
 import dev.omalauncher.widgets.lang.Global
 import dev.omalauncher.widgets.lang.Host
-import dev.omalauncher.widgets.lang.KeyNames
 import dev.omalauncher.widgets.lang.Json
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.MAX_TEXT
@@ -56,6 +53,7 @@ import dev.omalauncher.widgets.lang.text
 import dev.omalauncher.widgets.lang.urlEncode
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.Trigger
+import dev.omalauncher.widgets.lang.requireAndroidAppReference
 import dev.omalauncher.widgets.lang.WidgetError
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.widgets.lang.num
@@ -80,16 +78,14 @@ import java.io.File
 import dev.omalauncher.widgets.lang.textOrNull
 import dev.omalauncher.widgets.lang.textFields
 
-/** What widgets need from the launcher: guest commands, Android data and actions. */
-interface Services {
-    suspend fun cmd(
-        command: String,
-        timeoutSeconds: Int,
-    ): ShellResult
+/** The result of an Android HTTP request. */
+data class HttpResult(val out: String, val err: String, val code: Int)
 
+/** What widgets need from the launcher: network, Android data and actions. */
+interface Services {
     /**
-     * An HTTP request from Android, not the guest: a GET, or a POST (or [method]) of [body] for `post(...)`;
-     * with a [pin], to an HTTPS server with that certificate only. [ShellResult.code] is the HTTP status,
+     * An HTTP request from Android: a GET, or a POST (or [method]) of [body] for `post(...)`;
+     * with a [pin], to an HTTPS server with that certificate only. [HttpResult.code] is the HTTP status,
      * or -1 if the request failed.
      */
     suspend fun http(
@@ -99,7 +95,7 @@ interface Services {
         body: ByteArray? = null,
         method: String = "POST",
         pin: String? = null,
-    ): ShellResult
+    ): HttpResult
 
     /**
      * `ws(...)`: connects to a WebSocket server and hands [opened] a way to send text, then each text message
@@ -139,18 +135,6 @@ interface Services {
         failed: (String) -> Unit = {},
     ) {}
 
-    /** Runs [command] for `x = run(...)`; [done] gets the result, or null if the command couldn't run. */
-    fun run(
-        command: String,
-        done: (ShellResult?) -> Unit,
-    )
-
-    /** Lines printed by a long-running guest command; shared between widgets running the same one. */
-    suspend fun stream(
-        command: String,
-        onLine: (String) -> Unit,
-    )
-
     fun android(name: String): Value
 
     /** Updates for Android data that changes on its own (battery, media); null means poll [android]. */
@@ -165,8 +149,6 @@ interface Services {
         word: String,
     ) {}
 
-    /** The whole text of [owner]'s dictation that just ended, or null: what its `on said.final` may type. */
-    fun heard(owner: Any): String? = null
 
     /** An image Android holds, like album art: `Image { src: m.art }`. */
     fun androidImage(src: String): Bitmap? = null
@@ -174,10 +156,10 @@ interface Services {
     /** An Android app's icon, `Image { src: "app:org.pkg" }`; null until the launcher has loaded it, or if there's no such app. */
     fun appIcon(pkg: String): ImageBitmap? = null
 
-    /** A launcher app's icon by its `android.recent` key, `Image { src: "icon:l:foot" }`: Linux, Android, owl apps and shortcuts alike. */
+    /** A launcher app's icon by its `android.recent` key, `Image { src: "icon:a:org.pkg" }`: Android, owl apps and shortcuts alike. */
     fun launcherIcon(key: String): ImageBitmap? = null
 
-    /** The same app's silhouette, whatever the icon style, `Image { src: "mask:l:foot"; tint: accent }` (owl 24). */
+    /** The same app's silhouette, whatever the icon style, `Image { src: "mask:a:org.pkg"; tint: accent }` (owl 24). */
     fun launcherMask(key: String): ImageBitmap? = null
 
     /** The shortcuts the app [key] offers in its long-press menu, each `{key, name, icon}`, given to [done] on the main thread. */
@@ -192,18 +174,6 @@ interface Services {
         args: List<Value>,
         done: () -> Unit,
     )
-
-    /** A file inside the guest, for Image { src: "~/pics/x.png" }; null for one out of it. */
-    fun guestFile(path: String): java.io.File?
-
-    /** A guest file's text now and after every change, for `file(...)`; a missing file reads as "". */
-    fun fileUpdates(path: String): Flow<String>
-
-    /** A terminal for a `Terminal` node, not started yet; [command] null means the login shell. */
-    fun terminal(
-        command: String?,
-        fontSize: Double?,
-    ): EmbeddedTerminal
 
     /** A page for a `Browser` node, not shown yet; [url] null shows nothing. */
     fun browser(
@@ -229,8 +199,6 @@ class WidgetInstance(
     private val secretFile: File? = null,
     /** screen() and close(): opens or closes the widget's screen { }. */
     private val onScreen: (Boolean) -> Unit = {},
-    /** Linux is installed and running; `optional` sources wait for it. Snapshot state. */
-    private val linux: () -> Boolean = { true },
     /** An app's window or the widget's screen is showing. Snapshot state. */
     private val foreground: () -> Boolean = { false },
 ) : Host {
@@ -490,7 +458,6 @@ class WidgetInstance(
         if (name == "query") return Str(query())
         val v =
             when (name) {
-                "linux" -> return bool(linux())
                 "corners" -> return Num(LauncherStyle.cornerScale.toDouble())
                 "gapsIn", "gapsOut", "borderWidth" -> return Num(LauncherStyle.style[frameSetting(name)])
                 "tileOpacity" -> return Num(LauncherStyle.style[Style.TILE_OPACITY])
@@ -510,13 +477,12 @@ class WidgetInstance(
         return v?.let { Num(Math.round(it).toDouble()) } ?: Null
     }
 
-    /** The style setting [tile]'s gapsIn, gapsOut or borderWidth reads: the widgets', but the extra keys' own gapsOut and borderWidth in a keybar. */
+    /** The native widget frame setting read by [tile]. */
     private fun frameSetting(name: String): Setting.Number {
-        val keybar = program.kind == OwlKind.Keybar
         return when (name) {
             "gapsIn" -> Style.GAPS_IN
-            "gapsOut" -> if (keybar) Style.KEYBAR_GAPS_OUT else Style.GAPS_OUT
-            else -> if (keybar) Style.KEYBAR_BORDER_WIDTH else Style.TILE_BORDER_WIDTH
+            "gapsOut" -> Style.GAPS_OUT
+            else -> Style.TILE_BORDER_WIDTH
         }
     }
 
@@ -530,22 +496,13 @@ class WidgetInstance(
             tickNanos = 0
         }
 
-    override fun runInto(
-        command: String,
-        slot: Int,
-    ) {
-        services.run(command) { r ->
-            if (r == null) return@run report("run: the command couldn't start")
-            if (r.code != 0 && r.err.isNotBlank()) report("run: ${commandFailure(r)}")
-            write(slot, Str(r.out))
-            refresh()
-        }
-    }
-
     override fun shortcutsInto(
         key: String,
         slot: Int,
-    ) = services.shortcuts(key) { list -> write(slot, list) }
+    ) {
+        requireAndroidAppReference(key)
+        services.shortcuts(key) { list -> write(slot, list) }
+    }
 
     /** How many `x = post(...)` have been sent into each state, by slot. */
     private val posts = java.util.concurrent.ConcurrentHashMap<Int, Int>()
@@ -584,6 +541,11 @@ class WidgetInstance(
         name: String,
         args: List<Value>,
     ) {
+        if (name == "open") args.firstOrNull().textOrNull()?.let(::requireAndroidAppReference)
+        if (name == "appAction") {
+            args.getOrNull(1).textOrNull()?.let(::requireAndroidAppReference)
+            if (args.firstOrNull().textOrNull() == "voice") throw WidgetError("unsupported in Android-only OWL: appAction(voice)")
+        }
         if (name == "refresh") {
             refresh()
             return
@@ -607,26 +569,15 @@ class WidgetInstance(
             }
             return
         }
-        // An agent or an app opening on its own, from a timer or a fetched value, over whatever the user is doing: like
+        // An app opening on its own, from a timer or a fetched value, over whatever the user is doing: like
         // sound(...), a trigger does it only while the app or screen is open.
         val key = args.firstOrNull().textOrNull()
-        if ((name == "ask" || name == "open" || (name == "calendar" && key == "open")) && inTrigger && !foreground()) return report("$name(...) in a trigger works only while the app or screen is open")
-        // Keys go to whatever window has the keyboard: only from a touch, never on a timer or a fetched value. Or from
-        // what the user just said, to this widget's dictation a tap started: on said.final { typeText(value) }.
-        if ((name == "pressKey" || name == "typeText" || name == "latch") && inTrigger && !byDictation) {
-            return report("$name(...) works in handlers like onPress, or in on said.final for what android.speech heard, not in another trigger")
-        }
-        if (name == "pickImages" && inTrigger) return report("pickImages() works in onTap, not in a trigger")
+        if ((name == "open" || (name == "calendar" && key == "open")) && inTrigger && !foreground()) return report("$name(...) in a trigger works only while the app or screen is open")
         // A permission dialog, like the microphone's, only for a touch.
         if (name in ASKS && key == "request" && inTrigger) return report("$name(\"request\") works in onTap, not in a trigger")
         // The microphone, like the keys, only from a touch; stopping it from anywhere.
         if (name == "speech" && inTrigger && key !in SPEECH_ANYWHERE) return report("speech(\"$key\") works in onTap, not in a trigger")
         if (name == "speech") return key?.let { services.speech(this, it) } ?: Unit
-        // Names built from values, which the compiler couldn't check: say so rather than press nothing.
-        if (name == "pressKey" && key != null && KeyNames.combo(key) == null) return report("pressKey(\"$key\") names no key; ${KeyNames.help}")
-        if (name == "latch" && key != null && key !in KeyNames.latches) return report("latch(\"$key\"): latch takes ${KeyNames.latches.joinToString()}")
-        val how = args.getOrNull(1).textOrNull()
-        if (name == "latch" && how != null && how !in KeyNames.hows) return report("latch's second value is ${KeyNames.hows.joinToString()}, not \"$how\"")
         // Only this widget refreshes afterwards; the others keep their own intervals.
         services.act(name, args) { refresh() }
     }
@@ -735,7 +686,7 @@ class WidgetInstance(
         }
 
     override fun report(message: String) {
-        // An error about a request could quote a secret, as it is or as enc(...) put it in the URL; this goes to logcat and to Linux.
+        // An error about a request could quote a secret, as it is or as enc(...) put it in the URL; this goes to logcat and error files.
         val message =
             secrets.fold(message) { m, i ->
                 val v = read(i).textOrNull().orEmpty()
@@ -748,7 +699,14 @@ class WidgetInstance(
     }
 
     /** See [WidgetImages.image]. */
-    fun image(src: String): WidgetImage? = images.image(src)
+    fun image(src: String): WidgetImage? =
+        try {
+            requireAndroidAppReference(src)
+            images.image(src)
+        } catch (e: WidgetError) {
+            report(e.message.orEmpty())
+            null
+        }
 
     /** An Image node showing [src] came on screen, or left it ([on] false); see [WidgetImages.show]. */
     fun imageShown(
@@ -849,12 +807,6 @@ class WidgetInstance(
                     var due = true
                     while (isActive) {
                         snapshotFlow { active() }.first { it }
-                        if (g.optional && !linux()) {
-                            // Waits for Linux, without a value; the widget reads `linux` to say why.
-                            write(slot, Null)
-                            snapshotFlow { linux() }.first { it }
-                            continue
-                        }
                         val pushed =
                             when {
                                 g.kind == "android.speech" -> services.speechUpdates(this@WidgetInstance)
@@ -872,27 +824,7 @@ class WidgetInstance(
                             continue
                         }
                         when (g.kind) {
-                            "stream" -> {
-                                val command = eval(g.arg!!, root, g.name)
-                                if (command == Null) {
-                                    // Built from a value still loading: it waits for it, rather than running "null".
-                                    untilPaused(active, g) { snapshotFlow { eval(g.arg!!, root, g.name) }.first { it != Null } }
-                                    continue
-                                }
-                                // Off screen: stop listening (the process stops once nobody listens). A command built from
-                                // state starts anew when it changes, as a cmd's runs again: it kept printing for the old value.
-                                val current = if (g.arg!!.const == null) ({ active() && eval(g.arg!!, root, g.name) == command }) else active
-                                val ended = untilPaused(current, g) { services.stream(command.toString()) { line -> set(slot, g, line) } }
-                                if (ended) delay(5000) // the command exited: restart it, but not in a tight loop
-                            }
                             "ws" -> untilPaused(active, g) { listen(slot, g) }
-                            "file" ->
-                                untilPaused(active, g) {
-                                    // A path built from state is watched anew when it changes.
-                                    snapshotFlow { eval(g.arg!!, root, g.name) }.collectLatest { path ->
-                                        if (path != Null) services.fileUpdates(path.toString()).collect { text -> set(slot, g, text) }
-                                    }
-                                }
                             else -> {
                                 val seen = refreshes.value
                                 val built = g.arg?.takeIf { it.const == null }
@@ -1168,13 +1100,10 @@ class WidgetInstance(
             RunLimit.Verdict.HELD -> return
         }
         inTrigger = true
-        // Only `on said.final`, marked so by the compiler, and only with the words this widget's dictation just heard.
-        byDictation = t.dictation && (values.firstOrNull() as? Str)?.v?.let { it == services.heard(this) } == true
         try {
             t.action.run(root, values)
         } finally {
             inTrigger = false
-            byDictation = false
         }
     }
 
@@ -1200,20 +1129,19 @@ class WidgetInstance(
     /** A trigger's statements are running, not a tap's; see [sound]. */
     private var inTrigger = false
 
-    /** An `on said.final` trigger ([Trigger.dictation]) is running for the text this widget's dictation just heard, which it may type. */
-    private var byDictation = false
 
     /** sound(...)s asked for so far: a clip still downloading doesn't play over a later one. */
     private var sounds = 0
 
     /**
-     * Plays [src] (a URL, an asset or a guest file), or stops with "stop". A tile plays only when
+     * Plays [src] (a URL or an asset), or stops with "stop". A tile plays only when
      * tapped: a trigger plays only while the app or the widget's screen is showing, so nothing on
      * the home screen makes a sound on its own.
      */
     private fun sound(src: String) {
         val n = ++sounds
         if (src == "stop") return services.sound(this, null, null)
+        if (src.startsWith("/") || src.startsWith("~/")) return report("unsupported in Android-only OWL: guest file")
         if (inTrigger && !foreground()) return report("sound(...) in a trigger plays only while the app or screen is open")
         val scope = scope ?: return
         scope.launch {
@@ -1222,7 +1150,7 @@ class WidgetInstance(
                     when {
                         src.startsWith("https://") -> services.remoteFile(src) to null
                         src.startsWith("asset:") -> null to program.asset(src.removePrefix("asset:"))
-                        else -> services.guestFile(src)?.takeIf { it.isFile } to null
+                        else -> null to null
                     }
                 }
             if (n != sounds) return@launch
@@ -1231,7 +1159,7 @@ class WidgetInstance(
         }
     }
 
-    /** `owl-send <file> set name=value`: sets a state from outside; returns what went wrong, or null. */
+    /** Sets a state for a native preview; returns what went wrong, or null. */
     fun setState(
         name: String,
         value: Value,
@@ -1296,14 +1224,8 @@ class WidgetInstance(
         return true
     }
 
-    /** `owl-send <file> refresh`. */
+    /** Refreshes native sources now. */
     fun refreshNow() = refresh()
-
-    /**
-     * Terminal nodes' sessions, by node. They keep running while the tile is
-     * off screen, and end with the widget or when their command changes.
-     */
-    private val terminals = HashMap<Any, EmbeddedTerminal>()
 
     /**
      * Browser nodes' pages, by node. They keep their page while the tile is off screen, and end with the widget or when
@@ -1311,15 +1233,6 @@ class WidgetInstance(
      * component, so each node has one page.
      */
     private val browsers = HashMap<Any, EmbeddedBrowser>()
-
-    fun terminal(
-        node: Any,
-        command: String?,
-        fontSize: Double?,
-    ): EmbeddedTerminal {
-        terminals[node]?.let { if (it.command == command && it.fontSize == fontSize) return it else it.close() }
-        return services.terminal(command, fontSize).also { terminals[node] = it }
-    }
 
     fun browser(
         node: Any,
@@ -1334,9 +1247,6 @@ class WidgetInstance(
         return services.browser(url, js, zoom).also { browsers[node] = it }
     }
 
-    /** [term] is one of this widget's terminals. */
-    fun owns(term: EmbeddedTerminal?) = term != null && term in terminals.values
-
     /** [b] is one of this widget's pages. */
     fun owns(b: EmbeddedBrowser?) = b != null && b in browsers.values
 
@@ -1344,8 +1254,6 @@ class WidgetInstance(
         services.sound(this, null, null)
         jobs.forEach { it.cancel() }
         jobs.clear()
-        terminals.values.forEach { it.close() }
-        terminals.clear()
         browsers.values.forEach { it.close() }
         browsers.clear()
         // A change made during the write interval would otherwise be lost.
@@ -1368,25 +1276,20 @@ class WidgetInstance(
         val value: Value =
             when (g.kind) {
                 "clock" -> Num(Math.floor(System.currentTimeMillis() / 1000.0))
-                "cmd", "http" -> {
+                "http" -> {
                     val target = eval(g.arg!!, root, g.name).toString()
                     val sent = asks(g)?.invoke()
                     try {
-                        val r =
-                            if (g.kind == "http") {
-                                val headers = g.headers?.let { eval(it, root, g.name) }.textFields()
-                                val pin = g.pin?.let { eval(it, root, g.name) }.textOrNull()
-                                services.http(target, headers, g.timeout, pin = pin)
-                            } else {
-                                services.cmd(target, g.timeout)
-                            }
+                        val headers = g.headers?.let { eval(it, root, g.name) }.textFields()
+                        val pin = g.pin?.let { eval(it, root, g.name) }.textOrNull()
+                        val r = services.http(target, headers, g.timeout, pin = pin)
                         // What it asks for changed while it was out (another account, another tab): the answer is for
                         // the old one, so it's dropped, and the source runs again for the new one.
                         if (eval(g.arg!!, root, g.name).toString() != target || asks(g)?.invoke() != sent) return true
                         // Up to a megabyte of JSON: parsed off the main thread.
                         val out = if (g.json) withContext(Dispatchers.Default) { Json.parseOrText(r.out) } else Str(r.out)
                         // A response too big now is as big in 30 seconds.
-                        fetched = g.kind != "http" || ok(g, r) || r.err == HTTP_TOO_BIG
+                        fetched = ok(g, r) || r.err == HTTP_TOO_BIG
                         if (g.status) {
                             Obj(mapOf("out" to out, "err" to Str(r.err), "code" to Num(r.code.toDouble()), "ok" to bool(ok(g, r))))
                         } else {
@@ -1396,7 +1299,7 @@ class WidgetInstance(
                     } catch (e: Exception) {
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         report("${g.name}: ${e.message}")
-                        return g.kind != "http"
+                        return false
                     }
                 }
                 else ->
@@ -1412,24 +1315,10 @@ class WidgetInstance(
         return fetched
     }
 
-    /**
-     * A timeout, or a non-zero exit that printed to stderr. A quiet non-zero
-     * exit is normal (grep finding nothing, pacman -Qu with no updates).
-     */
-    private fun ok(
-        g: Global.Source,
-        r: ShellResult,
-    ) = if (g.kind == "http") r.code in 200..299 else r.code == 0
+    private fun ok(g: Global.Source, r: HttpResult) = r.code in 200..299
 
-    private fun reportFailure(
-        g: Global.Source,
-        r: ShellResult,
-    ) {
-        when {
-            g.kind == "http" -> if (!ok(g, r)) report("${g.name}: ${httpFailure(r)}")
-            r.timedOut -> report("${g.name}: timed out after ${g.timeout}s; add `timeout 30s` to the source if it needs longer")
-            r.code != 0 && r.err.isNotBlank() -> report("${g.name}: ${commandFailure(r)}")
-        }
+    private fun reportFailure(g: Global.Source, r: HttpResult) {
+        if (!ok(g, r)) report("${g.name}: ${httpFailure(r)}")
     }
 
     private fun set(
@@ -1444,7 +1333,7 @@ class WidgetInstance(
     /** history()/prev() lets take a sample whenever any source changes. */
     private fun sample(g: Global.Source) {
         updates.intValue++
-        images.recheck(g.kind)
+        images.recheck()
         program.globals.forEachIndexed { i, g ->
             if (g !is Global.Sampled) return@forEachIndexed
             val v = eval(g.of, root, g.name)
@@ -1510,7 +1399,4 @@ class WidgetInstance(
 }
 
 /** A request that failed, for a report: its status, or that it never got one. */
-private fun httpFailure(r: ShellResult) = "${if (r.code > 0) "HTTP ${r.code}" else "request failed"}: ${r.err}"
-
-/** A command that failed, for a report: its exit code and the first lines it printed to stderr. */
-private fun commandFailure(r: ShellResult) = "exit ${r.code}: ${r.err.lines().take(3).joinToString(" / ")}"
+private fun httpFailure(r: HttpResult) = "${if (r.code > 0) "HTTP ${r.code}" else "request failed"}: ${r.err}"

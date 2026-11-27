@@ -1,14 +1,9 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import dev.omalauncher.widgets.WidgetEngine
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,14 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import dev.omalauncher.R
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.lang.text
 import dev.omalauncher.widgets.render.WidgetContent
@@ -42,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import dev.omalauncher.widgets.runtime.WidgetInstance
 import dev.omalauncher.ui.BackTitle
 import dev.omalauncher.ui.LauncherStyle
-import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
 import dev.omalauncher.ui.Palette
@@ -59,18 +49,11 @@ internal fun WidgetTile(
     focused: Boolean,
     modifier: Modifier,
     onTap: () -> Unit,
-    needs: List<String>,
-    install: WidgetEngine.Install?,
-    onInstall: () -> Unit,
-    onFix: (String) -> Unit,
-    /** Where Linux stands, if the widget needs it and it isn't running: a placeholder keeps its cells. */
-    waitsForLinux: LinuxPhase? = null,
-    onInstallLinux: () -> Unit = {},
     /** How much of a face the soft keyboard covers while one of its fields has it, in pixels: its `screenInset` then. */
     keyboard: Float = 0f,
 ) {
     // A face draws straight on the wallpaper, without a tile's frame; selected, it still shows the focus border.
-    val bare = spec.isFace && waitsForLinux == null && instance != null && needs.isEmpty()
+    val bare = spec.isFace && instance != null
     Box(
         modifier
             .then(
@@ -81,31 +64,7 @@ internal fun WidgetTile(
                 },
             ).pointerInput(spec) { detectTapGestures(onTap = { onTap() }) },
     ) {
-        if (waitsForLinux != null) {
-            // While an installed Linux starts up the tile stays empty; it only offers an install when there's none.
-            if (waitsForLinux != LinuxPhase.Checking && waitsForLinux != LinuxPhase.Installed) {
-                LinuxPlaceholder(spec.name, waitsForLinux, onInstallLinux)
-            }
-        } else if (instance != null && needs.isNotEmpty()) {
-            // What the launcher says on a tile is in its own direction; the widget's nodes below are in theirs.
-            LauncherDirection {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BasicText(spec.name, style = Mono.copy(color = Palette.muted))
-                BasicText(stringResource(R.string.home_widget_needs, needs.joinToString(", ")), style = Mono)
-                when (install) {
-                    WidgetEngine.Install.Running -> BasicText(stringResource(R.string.home_installing), style = Mono.copy(color = Palette.accent))
-                    is WidgetEngine.Install.Failed -> {
-                        BasicText(install.log.lines().lastOrNull { it.isNotBlank() }.orEmpty(), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small), maxLines = 2)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TileButton(stringResource(R.string.home_retry), Palette.accent, onInstall)
-                            TileButton(stringResource(R.string.home_fix_with_agent), Palette.muted) { onFix(install.log) }
-                        }
-                    }
-                    null -> TileButton(stringResource(R.string.home_install), Palette.accent, onInstall)
-                }
-            }
-            }
-        } else if (instance == null) {
+        if (instance == null) {
             Column(Modifier.padding(12.dp)) {
                 BasicText(spec.file.name, style = Mono.copy(color = Palette.red))
                 BasicText(spec.error.orEmpty(), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
@@ -125,55 +84,6 @@ internal fun WidgetTile(
             WidgetContent(instance, Modifier.fillMaxSize(), cells)
         }
     }
-}
-
-/**
- * A widget that runs Linux commands, before Linux is installed: its name and an offer to install. While Linux is
- * stopped, an offer to start it; both buttons open Linux's settings.
- */
-@Composable
-private fun LinuxPlaceholder(
-    name: String,
-    phase: LinuxPhase,
-    onInstall: () -> Unit,
-) {
-    val stopped = phase == LinuxPhase.Stopped
-    LauncherDirection {
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(name, style = Mono.copy(color = Palette.muted), maxLines = 1)
-        Spacer(Modifier.weight(1f))
-        BasicText(stringResource(if (stopped) R.string.home_widget_linux_stopped else R.string.home_widget_needs_linux), style = Mono.copy(color = Palette.accent))
-        BasicText(
-            stringResource(R.string.home_widget_needs_linux_text),
-            style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val button =
-            when (phase) {
-                LinuxPhase.Stopped -> R.string.home_start_linux
-                LinuxPhase.Installing -> R.string.home_installing
-                else -> R.string.home_install
-            }
-        TileButton(stringResource(button), Palette.accent, onInstall)
-    }
-    }
-}
-
-@Composable
-private fun TileButton(
-    label: String,
-    color: androidx.compose.ui.graphics.Color,
-    onClick: () -> Unit,
-) {
-    BasicText(
-        label,
-        Modifier
-            .frame(1.dp, color, radius = 8.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        style = Mono.copy(color = color),
-    )
 }
 
 /**

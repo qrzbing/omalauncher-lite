@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">شاشتك الرئيسية بطابع omarchy</string>
+    <string name="linux_welcome_body">سمات Omarchy وخلفياته، وتطبيقات Android التي لديك، وأدوات على الشاشة الرئيسية.</string>
+    <string name="linux_welcome_start">بدء</string>
+    <string name="linux_welcome_start_hint">تُنزَّل خلفية السمة الآن، وباقي سمات Omarchy (نحو 70 MB) في الخلفية.</string>
+    <string name="linux_welcome_getting">جارٍ تنزيل ⁨%1$s⁩</string>
+    <string name="linux_welcome_theme_failed">تعذر تنزيل السمة</string>
+    <string name="linux_welcome_wallpaper">تنزيل خلفيتها</string>
+    <string name="linux_welcome_skip">المتابعة بلا خلفيات</string>
+    <string name="linux_welcome_skip_hint">ألوان السمة تُطبَّق في كل الأحوال. يعيد المشغّل المحاولة لاحقا، أو نزّلها من الإعدادات › المظهر.</string>
+
+    <string name="linux_theme_label">السمة</string>
+    <string name="linux_more_themes">سمات أخرى ›</string>
+
+    <string name="linux_try_again">إعادة المحاولة</string>
+
+    <string name="linux_gpu_turn_off">إيقاف</string>
+    <string name="linux_gpu_turn_on">تفعيل</string>
+
+    <string name="licenses_title">التراخيص</string>
+    <string name="licenses_header">Omalauncher ⁨%1$s⁩ · © 2026 Simon Schubert\n\nيتضمن البرمجيات المفتوحة المصدر التالية.</string>
+    <string name="licenses_website">الموقع</string>
+    <string name="licenses_use_omarchy">ألوان السمات المرفقة للتشغيل الأول</string>
+    <string name="licenses_use_nerd_fonts">خط الرموز</string>
+    <string name="licenses_use_weather_icons">رموز الطقس في خط الرموز</string>
+    <string name="licenses_use_mdi">رموز في خط الرموز</string>
+    <string name="licenses_use_compose">واجهة المستخدم</string>
+    <string name="licenses_use_jetpack">مكتبات activity و Compose وغيرها من AndroidX</string>
+    <string name="licenses_use_kotlin">بيئة تشغيل اللغة</string>
+    <string name="licenses_use_commons_compress">يفك ضغط التنزيلات</string>
+    <string name="licenses_use_androidsvg">يرسم أيقونات SVG</string>
+    <string name="licenses_use_zxing">يرسم رموز QR التي تُشارَك بها الأدوات</string>
+    <string name="licenses_use_json">يقرأ JSON ويكتبه</string>
+</resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The style menu (ui/StyleScreen.kt), settings' pages, gestures and coding agents screens. -->
+<!-- The style menu (ui/StyleScreen.kt), settings' pages and gestures. -->
 <resources>
     <string name="style_title">المظهر</string>
 
@@ -7,13 +7,11 @@
     <string name="style_home_screen">الشاشة الرئيسية</string>
     <string name="style_widgets">الأدوات</string>
     <string name="style_screens">الشاشات</string>
-    <string name="style_keybar">شريط مفاتيح الطرفية</string>
     <string name="style_system_bars">أشرطة النظام</string>
     <!-- The font of the launcher and its widgets. -->
     <string name="style_launcher_widgets">المشغّل والأدوات</string>
     <string name="style_theme">السمة</string>
     <string name="style_background">الخلفية</string>
-    <string name="style_terminal">الطرفية</string>
 
     <!-- Option names and their choices, in a narrow column beside the choices. -->
     <string name="style_icons">الأيقونات</string>
@@ -60,7 +58,6 @@
     <string name="style_bars_background">الخلفية</string>
     <string name="style_font">الخط</string>
     <string name="style_system_font">خط النظام</string>
-    <!-- The terminal's text size. -->
     <string name="style_text">النص</string>
     <string name="style_text_smaller">أصغر</string>
     <string name="style_text_default">افتراضي</string>
@@ -77,18 +74,9 @@
     <!-- %1$s is a file path. -->
     <string name="style_more_settings">إعدادات أخرى، مثل ألوان الإطار والأشرطة: ⁨%1$s⁩</string>
 
-    <!-- The terminal key bar's file, keybar.owl. -->
     <string name="style_keys">المفاتيح</string>
-    <string name="style_keybar_removed">مُزالة</string>
-    <string name="style_keybar_errors">فيها أخطاء</string>
-    <string name="style_keybar_stock">أصلية</string>
-    <string name="style_keybar_edited">معدّلة</string>
-    <string name="style_keybar_edit">تعديل عبر الوكيل</string>
-    <string name="style_keybar_back_to_stock">استعادة الأصلية</string>
+    <string name="style_file_errors">فيها أخطاء</string>
     <!-- %1$s is the file name, keybar.owl. -->
-    <string name="style_keybar_gone">الملف ⁨%1$s⁩ غير موجود، لذا تظهر المفاتيح الأصلية</string>
-    <string name="style_keybar_restore_title">استعادة المفاتيح الأصلية؟</string>
-    <string name="style_keybar_restore_message">سيتم استبدال ملفك keybar.owl بالنسخة التي تأتي مع هذا المشغّل.</string>
     <string name="style_strip">الشريط</string>
     <string name="style_strip_removed">مُزال</string>
     <string name="style_strip_stock">أصلي</string>
@@ -111,7 +99,7 @@
     <!-- %1$s is the theme's name. -->
     <string name="style_remove_theme_title">إزالة ⁨%1$s⁩؟</string>
     <string name="style_remove_theme_builtin">تزول تعديلاتك عليها، وتبقى نسخة Omarchy.</string>
-    <string name="style_remove_deleted">سيتم حذفها من الهاتف ومن Linux.</string>
+    <string name="style_remove_deleted">سيتم حذفها من الهاتف.</string>
     <string name="style_themes_downloading">جارٍ تنزيل سمات Omarchy الأخرى من github.com/omacom/omarchy (⁨~70 MB⁩).</string>
     <string name="style_themes_not_installed">سمات Omarchy غير مثبتة بعد. يتم تنزيلها من github.com/omacom/omarchy (⁨~70 MB⁩).</string>
     <string name="style_downloading">جارٍ التنزيل… ⁨%1$d MB⁩</string>
@@ -126,20 +114,7 @@
     <string name="style_wallpaper_use">استخدام كخلفية android + ألوان النظام</string>
     <string name="style_remove_background_title">إزالة الخلفية؟</string>
 
-    <string name="style_terminal_hint">للطرفيات التي تُفتح من الآن · المزيد عبر pacman، مثل ttf-cascadia-code</string>
     <string name="style_keyboard_suggestions">اقتراحات لوحة المفاتيح</string>
-    <string name="style_keyboard_suggestions_hint">اقتراحات وكتابة بالتمرير وإملاء؛ يصل النص إلى الطرفية كلمة كلمة · من الفتح التالي للوحة المفاتيح</string>
-    <string name="style_terminal_opens_in">تُفتح في</string>
-    <string name="style_terminal_built_in_hint">omaterminal: طرفية Omalauncher نفسه، بلوحة مفاتيح الهاتف كما في أي تطبيق · للطرفيات التي تُفتح من الآن</string>
-    <!-- %1$s is the terminal's font size in points, like "10.5"; %2$d how many characters fit across the phone in portrait. -->
-    <plurals name="style_terminal_size">
-        <item quantity="zero">⁨%1$s pt⁩ · بلا أعمدة في الوضع العمودي</item>
-        <item quantity="one">⁨%1$s pt⁩ · عمود واحد في الوضع العمودي</item>
-        <item quantity="two">⁨%1$s pt⁩ · عمودان في الوضع العمودي</item>
-        <item quantity="few">⁨%1$s pt⁩ · %2$d أعمدة في الوضع العمودي</item>
-        <item quantity="many">⁨%1$s pt⁩ · %2$d عمودا في الوضع العمودي</item>
-        <item quantity="other">⁨%1$s pt⁩ · %2$d عمود في الوضع العمودي</item>
-    </plurals>
 
     <!-- Settings › pages (ui/PagesScreen.kt). -->
     <string name="pages_title">الصفحات</string>
@@ -181,7 +156,7 @@
     <!-- %1$s is the file name of a panel that is gone. -->
     <string name="gestures_missing">⁨%1$s⁩ (غير موجود)</string>
     <string name="gestures_edit">تعديل</string>
-    <string name="gestures_hint">اللوحات ملفات owl، ومنها الدرج: عدّلها كما تعدّل الأدوات، أو أنشئ لوحة عبر وكيلك من قائمة الشاشة الرئيسية. إذا لم يُعيَّن شيء للسحب للأعلى، يبقى النقر على شريط الإدخال يفتح الدرج</string>
+    <string name="gestures_hint">اللوحات ملفات owl، ومنها الدرج: عدّلها كما تعدّل الأدوات. إذا لم يُعيَّن شيء للسحب للأعلى، يبقى النقر على شريط الإدخال يفتح الدرج</string>
     <!-- Home's error banner, for a panel that doesn't compile. -->
     <string name="gestures_stock_drawer">الدرج الأصلي</string>
     <!-- %1$s is a panel's name, "the stock drawer" or "nothing". -->
@@ -190,14 +165,5 @@
     <!-- %1$s is what happens meanwhile, like "the drawer shows the stock drawer"; %2$s the widget language's error, in English. -->
     <string name="gestures_until_fixed">\u200f%1$s، إلى أن يُصلح الخطأ: ⁨%2$s⁩</string>
     <!-- %1$s is the widget language's error, in English. -->
-    <string name="gestures_keybar_until_fixed">شريط مفاتيح الطرفية هو الأصلي إلى أن يُصلح الخطأ: ⁨%1$s⁩</string>
     <string name="gestures_strip_until_fixed">شريط التطبيقات هو الأصلي إلى أن يُصلح الخطأ: ⁨%1$s⁩</string>
-
-    <!-- Settings › coding agents (ui/AgentsScreen.kt). -->
-    <string name="agents_title">وكلاء البرمجة</string>
-    <string name="agents_intro">تُثبَّت بطريقة Omarchy، وأغلبها عبر mise. تسجيل الدخول يفتح في متصفحك؛ الصق المفاتيح من حافظة لوحة المفاتيح.</string>
-    <string name="agents_open">فتح</string>
-    <string name="agents_remove">حذف</string>
-    <string name="agents_still_running">ما زال ⁨%1$s⁩ يعمل: أغلقه ثم أعد الحذف</string>
-    <string name="agents_install">تثبيت</string>
 </resources>

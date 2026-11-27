@@ -5,7 +5,7 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 Handlers assign state and run actions, separated by `;` or newlines. An action whose first
 value hasn't loaded yet (`…`) does nothing. After an action,
 the widget that ran it refreshes its sources; other widgets keep their own intervals:
-`onTap: { count = count + 1; run("notify-send hi") }`
+`onTap: { count = count + 1; notify("hi") }`
 
 Since owl 9 a handler can also choose with `if`, and name a value with `let` for the statements after it:
 
@@ -35,16 +35,11 @@ after it in its block (and blocks inside them), and needs a name not used for a 
 
 | action | does |
 |---|---|
-| `terminal("btop")` | opens the command in a terminal window; `terminal(cmd, "title")` |
-| `app("gtk3-demo")` | starts a graphical Linux app |
-| `run("cmd")` | runs in the background (on its own shell, never retried), then refreshes this widget |
-| `x = run("cmd")` | the same, and puts the command's output into the state `x` when it finishes |
 | `androidApp("org.pkg")` | opens an Android app by package name, or by an `android.apps` key to open that copy in a work profile or clone |
-| `open(r.key)` | opens an app from `android.recent` or an agent from `android.agents` by its `key` (an `android.apps` key works too), as tapping it in the drawer would, so it counts as opened (owl 10) |
-| `appAction("pin", a.key)` | the drawer's long-press menu for an app from `android.drawer`: `pin` (add to home, on the page showing), `info` (Android's app info), `uninstall` (Android asks first), `remove` (a shortcut, or an owl app, whose file goes to `.removed/`), `edit` (the default agent on an owl app's file), `voice` (Voice on an owl app's file, where the user says what to change; in `actions` only while Voice has an agent to talk to and the phone can hear, owl 26) and `share` (an owl app's link or QR code). An entry the app's `actions` don't list does nothing. The store's reviewer sees which entries a widget uses (owl 11) |
+| `open(r.key)` | opens an app from `android.recent` by its `key` (an `android.apps` key works too), as tapping it in the drawer would, so it counts as opened (owl 10) |
+| `appAction("pin", a.key)` | the drawer's long-press menu for an app from `android.drawer`: `pin` (add to home, on the page showing), `info` (Android's app info), `uninstall` (Android asks first), `remove` (a shortcut, or an owl app, whose file goes to `.removed/`), `edit` (the native configuration editor) and `share` (an owl app's link or QR code). An entry the app's `actions` don't list does nothing. The store's reviewer sees which entries a widget uses (owl 11) |
 | `s = shortcuts(a.key)` | an app's shortcuts, as its long-press menu offers them (New tab, a recent chat), into the state `s` once they've loaded: a list of `{key, name, icon}`, empty for an app with none. `open(s.key)` opens one and `appAction("pin", s.key)` puts it on home (owl 11) |
 | `workApps("toggle")` | pauses the work profile's apps or turns them back on, as the drawer's switch does: `pause`, `resume` or `toggle`. Android may ask for the work PIN, and only lets the default launcher (owl 11) |
-| `ask(text)` | opens a terminal with the default agent answering `text`, as sending it from the prompt bar does; `ask(text, "codex")` asks that installed agent. Without one installed it opens the agents settings. The store's reviewer sees what a widget asks (owl 10) |
 | `copy(text)` | copies text to the Android clipboard |
 | `notify("title", "text")` | posts an Android notification (if the launcher may post them) |
 | `post("https://...", body, headers)` | sends an HTTP POST from Android: a map or list `body` goes as JSON, text as it is; `headers` is a map like `http(...)`'s. `x = post(...)` puts the answer into the state `x` when it arrives (of two sent into the same state, the last one's, even if the first answers later): `{code, ok, out, err}`, with `out` parsed when it's JSON and `err` why it failed (code -1 when no answer came: offline, a timeout, a redirect it didn't follow). `method: "PUT"`, `"PATCH"` or `"DELETE"` sends that instead (owl 12), and `pin:` trusts one certificate of a server of your own (owl 17). Never retried; a null URL sends nothing. When it succeeds, the widget's sources run again. See Sending (owl 8) |
@@ -52,17 +47,13 @@ after it in its block (and blocks inside them), and needs a name not used for a 
 | `url("https://...")` | opens in the Android browser. Other links open in the app that takes them: `tel:` the dialer, `geo:` maps, `mailto:` email |
 | `share(text)` | opens Android's share sheet with the text (owl 7) |
 | `haptic()` | a short tap of haptic feedback, if the user has touch feedback on (owl 7). `haptic("light")`, `haptic("medium")` (the same as `haptic()`) or `haptic("strong")` picks how strong, from Android's own touch feedback effects, so the phone's settings still decide whether it buzzes; a phone that can't vary it gives what it has. A light tick suits stepping through a list, like letters on a scroll rail. A state works too, for a setting the user picks: `haptic(feel)` (owl 23) |
-| `pressKey("ctrl+c")` | presses a key in the Linux window being typed in (a terminal tile, or a Linux app's window: a terminal or a graphical app), with any modifiers latched on the key bar held too: a name, `esc`, `tab`, `enter`, `backspace`, `delete`, `insert`, `space`, `home`, `end`, `pgup`, `pgdn`, `up`, `down`, `left`, `right`, `f1`…`f12`, or a character on a US keyboard (`/`, `A`, `:`), after any of `ctrl+`, `alt+`, `shift+` and `super+`; a letter after them is the key as written on it, so `ctrl+C` is Ctrl+C, and Ctrl+Shift+C is `ctrl+shift+c`. Nothing happens while no Linux window has the keyboard, and a tap on another tile takes it from a terminal tile first: a key on home works from the key bar, or from a widget's own tile next to its `Terminal`, not from another tile or an app. Only from a touch, not in a trigger; the store's reviewer sees which keys. See docs/keybar.md (owl 12) |
-| `typeText("git status\n")` | types the text into the same window, as the keyboard would, latched modifiers and all; `\n` is Enter (owl 12) |
-| `latch("ctrl")` | holds `ctrl`, `alt` or `shift` for the next key, the key bar's or the keyboard's, or lets it go if it's held; `latch("ctrl", "locked")` holds it until set `off`, and `"once"` or `"off"` set it so. `android.modifiers` says how each is held (owl 12) |
-| `pickImages()` | opens Android's photo picker, and pastes the photos picked into the same window as their paths in Linux (files in /tmp, gone with the next start), apart by spaces, which opencode and Claude Code attach as images. The window has the keyboard back after, picked or not. Needs no permission: Android hands over only what's picked. Like `pressKey`, nothing happens while no Linux window has the keyboard: it works from the key bar, or from a widget's own tile next to its `Terminal`. Only in `onTap`: in `onPress` the picker would cover the node before the finger lifts. The stock key bar's photos key (owl 15) |
 | `speech("toggle")` | dictation, read with `source said = android.speech` (see docs/android.md): `start` turns the microphone on, `stop` ends it and puts all that was heard in `said.final`, `toggle` does whichever fits, for one mic button, and `cancel` ends it and forgets what was heard. It gives nothing back: `x = speech(...)` doesn't compile, and neither does `speech(...)` without the source. Starting only in `onTap`: the first one asks for the microphone, over the node before the finger lifts in `onPress`, and never from a trigger. `stop` and `cancel` work anywhere, like a timer that ends a long dictation. A mic button: `Text { text: said.listening ? "⏹" : "🎤"; onTap: speech("toggle") }` (owl 15) |
 | `location("request")` | asks for the phone's approximate location, for `source here = android.location` (see docs/android.md): Android's dialog, or, once it has been refused twice and Android won't show it again, the launcher's settings page in Android, where the switch then is (not right after the second refusal: the tap after it). Already allowed, it does nothing. Only in `onTap`: never from `onPress`, before the finger lifts, or from a trigger, so a widget can't ask on its own. Without the source it doesn't compile, as `airpods("request")` doesn't without `android.airpods`. A button that only shows until it's allowed: `if !here.granted { Text { text: "use my location"; onTap: location("request") } }` (owl 18) |
 | `calendar("request")` | asks to read the phone's calendars, for `source c = android.calendar` (see docs/android.md), as `location("request")` asks for the location: Android's dialog, or the launcher's settings page in Android once it won't show it again. Already allowed, it does nothing. Only in `onTap`, and without the source it doesn't compile. `calendar("open", e)` opens the phone's calendar app on an event from `c.events` (or its `id`), at that time of a repeating one, and `calendar("open")` on today; neither needs the calendar allowed, as the calendar app shows them. `for e in c.events key e.id { Text { text: e.title; onTap: calendar("open", e) } }` (owl 18) |
-| `sound("https://…/a.mp3")` | plays a sound once, in place of the one playing; `sound("stop")` stops it. Takes a URL, an asset or a file, like `Image`; see Sounds (owl 8) |
+| `sound("https://…/a.mp3")` | plays a sound once, in place of the one playing; `sound("stop")` stops it. Takes a URL or an asset, like `Image`; see Sounds (owl 8) |
 | `torch(true)` | turns the torch on or off; also `torch("toggle")`. `torch(40)` turns it on at 40% of its brightness, which on and toggle keep using; 0 turns it off, and a phone whose torch can't be dimmed just turns it on (owl 13). Does nothing on a phone without a flash, or while the camera app holds it (owl 7) |
 | `dnd(true)` | turns Do Not Disturb on or off, as its quick settings tile does, letting through what the user's settings let through; also `dnd("toggle")`. It takes the words `android.modes`' `dndAllows` reads: `dnd("priority")` turns it on for the user's exceptions, `dnd("alarms")` for alarms only, `dnd("none")` for total silence, alarms too, and `dnd("all")` turns it off; on and toggle then keep the one picked last, priority or alarms: total silence is never kept, so turning it on again doesn't mute alarms unasked. It needs notification access, as media widgets do: without it, opens the setting that grants it. Since Android 15 it can turn off only a Do Not Disturb it turned on: one the user switched on, or a schedule did, stays, and Android's Do Not Disturb settings open instead (owl 13) |
-| `launcher("style")` | opens a launcher screen: `style` (theme, background, home screen, terminal; `themes` too), `agents`, `store`, `drawer`, `linux` (the sheet that installs Linux) or `settings` (owl 11 launchers; older ones ignore it). `launcher("store:apps")` opens the store on its apps alone, as the drawer's app store tile does (owl 25 launchers; older ones ignore it). `launcher("page:0")` turns home to a page instead, as Super+1…9 does: 1 is the first page of tiles, 0 the face left of it, -1 the one left of that. A widget's screen, the drawer or a panel over home closes first; a page home doesn't have does nothing (owl 15 launchers; older ones ignore it) |
+| `launcher("style")` | opens `style` (theme, background, home screen), `themes`, `store`, `store:apps`, `store:faces`, `drawer` or `settings`. `launcher("page:0")` turns home to a page: 1 is the first page of tiles, 0 the face left of it, -1 the next face. The target screen must be written in the file; page numbers may be built from values |
 | `refresh()` | re-runs this widget's sources now |
 | `screen()` / `close()` | opens the widget's `screen { }` full screen, or closes it (owl 5) |
 | `media("toggle")` | controls what's playing: `toggle`, `play`, `pause`, `next`, `previous`, or `open` (brings up the player's own screen when the app provides one, like a web app's window or a podcast's episode, else the app) |
@@ -78,7 +69,7 @@ after it in its block (and blocks inside them), and needs a name not used for a 
 ## Sending
 
 `http(...)` sources only read. For the rest of a web API (signing in, saving a change) a handler sends a
-POST with `post(url, body, headers)` (owl 8). It goes out from Android, so it needs no Linux, once per
+POST with `post(url, body, headers)` (owl 8). It goes out from Android, once per
 tap. When the server accepts it (a 2xx answer), the widget's sources run again, so what changed shows:
 
 ```owl
@@ -147,7 +138,7 @@ certificate fails with an error that says the SHA-256 it showed. A pinned reques
 
 Whenever a widget needs an API key, a token or a password, keep it in a `secret` state, never in a plain
 or `persist` one (owl 12). A secret is kept across restarts encrypted with a key that never leaves the
-phone, in a file of its own beside the widget's `persist` values, so Linux, a backup or a shared copy of
+phone, in a file of its own beside the widget's `persist` values, so a backup or a shared copy of
 the widget never holds it. Never write a token into the file itself either: ask for it with an `Input`
 whose `password: true` shows dots and keeps the keyboard from suggesting or learning what's typed.
 
@@ -156,8 +147,7 @@ The compiler lets a secret go only into `http(...)`'s, `post(...)`'s and `ws(...
 and into `token == null`, `token != null` or `token != ""` to see whether it's set. An API that takes its key in the URL gets it as `enc(key)` there, written just so:
 `"https://api.example.com/data?appid=${enc(key)}"`. Showing it, putting it in a URL any other way, a
 command or a notification, copying it, a trigger on it or assigning it to another state is a compile
-error. A handler may set it: `token = value` from the Input, `token = null` to sign out; `owl-send`
-can't, so owl-check's preview shows the widget signed out, and the user types the token in on the phone. The server a secret goes to is written out in the URL (`"https://api.example.com/${enc(id)}"`),
+error. A handler may set it: `token = value` from the Input, `token = null` to sign out. External state setters cannot change secrets, so a rendered preview shows the widget signed out, and the user types the token in on the phone. The server a secret goes to is written out in the URL (`"https://api.example.com/${enc(id)}"`),
 not taken from a value, and it's an `https://` one (or `wss://`: a secret sent on a WebSocket goes to the server its `ws(...)` connects to). Prefer a header when the API takes one: servers often log the URLs they're asked
 for.
 
@@ -184,7 +174,7 @@ to send it to another one, or no longer calls it `secret`, the widget starts wit
 
 ### WebSockets
 
-A server that pushes what changes, like a home's lights, a price or a terminal, talks over a WebSocket.
+A server that pushes what changes, like a home's lights, a price or a sensor, talks over a WebSocket.
 `ws(url)` is a source whose value is the server's latest message (owl 17); `send(source, message)` talks
 back on the same connection. It connects from Android while the widget's page shows (or the app is
 open), closes when it doesn't, connects again when its URL, headers or pin change, and after it drops
@@ -230,7 +220,7 @@ and only to a `wss://` server.
 
 `sound(...)` plays a short clip: a chime when a timer ends, a voice reading the next step (owl 8). It takes
 an `https://` URL (downloaded and kept like an image from the web, and listed for review the same way),
-an `asset` or a file in this system; MP3, OGG, WAV and M4A work. It plays at the media volume, and
+an `asset`; MP3, OGG, WAV and M4A work. It plays at the media volume, and
 music from other apps quietens while it does.
 
 One sound plays at a time per file: a new one replaces it. It stops when the app's window or the screen
@@ -246,3 +236,5 @@ app "kitchen timer" {
   Button { text: endsAt > now ? "${endsAt - now}s" : "3 minutes"; onTap: endsAt = now + 180 }
 }
 ```
+
+Linux application keys (`l:` and `linux:`) are unsupported in `open`, `appAction` and `shortcuts`. Fixed keys, enumerable branches and fixed prefixes are rejected while compiling; keys from runtime data report an unsupported error. The Android/shortcut/OWL keys (`a:`, `s:`, `o:`, `x:`) and ordinary Android package names remain supported. `appAction("voice", ...)` is unsupported, including dynamically selected words.

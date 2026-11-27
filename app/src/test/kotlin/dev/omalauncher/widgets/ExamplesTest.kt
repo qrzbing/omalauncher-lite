@@ -12,6 +12,11 @@ import org.junit.Test
 import java.io.File
 
 class ExamplesTest {
+    @Test fun fetchUsesOnlyNativePhoneSources() {
+        val p = Compiler.compile(File("src/main/assets/widgets/20-fetch.owl").readText())
+        assertTrue(p.globals.filterIsInstance<dev.omalauncher.widgets.lang.Global.Source>().all { it.kind.startsWith("android.") })
+    }
+
     private val examples = File("src/main/assets/widgets").walkTopDown().filter { it.extension == "owl" }.sortedBy { it.name }.toList()
 
     private fun compile(
@@ -29,19 +34,10 @@ class ExamplesTest {
         for (f in examples) compile(f.name, f.readText())
     }
 
-    /** The store's built-in agent tiles. */
-    @Test fun agentWidgetsCompile() {
-        for (agent in dev.omalauncher.linux.AGENTS) {
-            val p = compile(agent.bin, agentWidget(agent))
-            assertEquals(listOf("cd ~ && ${agent.command}; exec bash"), p.commands)
-        }
-    }
-
-    /** What agents learn the language from: the README and the docs it points to. */
     private val readme = File("src/main/assets/widgets/README.md")
     private val docs = File("src/main/assets/widgets/docs").listFiles { f -> f.extension == "md" }.orEmpty().sortedBy { it.name }
 
-    /** The docs' samples must compile. */
+    /** Native widget examples in the shipped documentation compile with the same compiler. */
     @Test fun readmeSamplesCompile() {
         var count = 0
         for (f in listOf(readme) + docs) {
@@ -55,7 +51,7 @@ class ExamplesTest {
         assertTrue(count >= 20)
     }
 
-    /** Agents only use what the docs name: every built-in and handler action is in one of their code spans. */
+    /** Every supported action and builtin is named by the docs: every built-in and handler action is in one of their code spans. */
     @Test fun readmeNamesEveryBuiltinAndAction() {
         val prose = (listOf(readme) + docs).joinToString("\n") { it.readText() }.replace(Regex("```.*?```", RegexOption.DOT_MATCHES_ALL), "")
         val spans = Regex("`([^`]+)`").findAll(prose).map { it.groupValues[1] }.toList()
@@ -75,24 +71,13 @@ class ExamplesTest {
         assertTrue("named but not there: $missing", missing.isEmpty())
     }
 
-    /** The README's Examples table points agents at files; each must be one this app ships. */
+    /** The README's Examples table points to files; each must be one this app ships. */
     @Test fun readmeExamplesExist() {
         val section = readme.readText().substringAfter("## Examples\n").substringBefore("\n## ")
-        val named = Regex("`((?:examples/)?[\\w-]+?)(?:\\.owl)?`").findAll(section).map { it.groupValues[1] }.filter { it.first().isDigit() || "/" in it || it.startsWith("drawer") || it.startsWith("keybar") }.toList()
+        val named = Regex("`((?:examples/)?[\\w-]+?)(?:\\.owl)?`").findAll(section).map { it.groupValues[1] }.filter { it.first().isDigit() || "/" in it || it.startsWith("drawer") }.toList()
         assertTrue(named.size >= 20)
         val missing = named.filter { !File("src/main/assets/widgets/$it.owl").exists() }
         assertTrue("not in assets/widgets: $missing", missing.isEmpty())
     }
 
-    @Test fun examplesListTheirCommands() {
-        val p = Compiler.compile(examples.first { it.name == "20-system.owl" }.readText())
-        assertEquals(listOf("free -b | awk '/Mem:/ {print \$2, \$3}'", "btop"), p.commands)
-    }
-
-    /** The fetch tile shows the phone without Linux; its Arch lines wait for it. */
-    @Test fun fetchWorksWithoutLinux() {
-        val p = Compiler.compile(examples.first { it.name == "20-fetch.owl" }.readText())
-        assertTrue(!p.needsLinux)
-        assertTrue(p.commands.first().startsWith(Compiler.IF_LINUX))
-    }
 }

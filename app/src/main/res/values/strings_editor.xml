@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Only UTF-8 text files up to 1 MiB can be edited.</string>
+    <string name="editor_config_only">Choose a file in this launcher’s configuration folders.</string>
+    <string name="editor_configs">configuration files</string>
+</resources>

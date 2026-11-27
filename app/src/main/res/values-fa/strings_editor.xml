@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">فقط فایل‌های متنی UTF-8 تا اندازهٔ ۱ مِبی‌بایت قابل ویرایش‌اند.</string>
+    <string name="editor_config_only">یک فایل از پوشه‌های پیکربندی این راه‌انداز انتخاب کنید.</string>
+    <string name="editor_configs">فایل‌های پیکربندی</string>
+</resources>

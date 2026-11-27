@@ -1,11 +1,12 @@
 package dev.omalauncher.ui.files
 
+import dev.omalauncher.upgrade.writeAtomically
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 
-/** Files past this go to micro: a text field lays out all of its text, and that gets slow. */
+/** A text field lays out all of its text; cap configuration files at 1 MiB. */
 internal const val EDITOR_MAX_BYTES = 1L shl 20
 
 /** A file as the editor reads it. */
@@ -61,11 +62,8 @@ internal fun indentUnit(text: String): String {
     return " ".repeat(if (narrowest in 2..8) narrowest else 2)
 }
 
-/** The files git has you write a message in. */
-internal val GIT_MESSAGES = setOf("COMMIT_EDITMSG", "TAG_EDITMSG", "MERGE_MSG", "SQUASH_MSG", "EDIT_DESCRIPTION")
-
-/** Commit messages and notes: the keyboard may capitalize and autocorrect them, unlike code and configs. */
-internal fun isProse(name: String) = name in GIT_MESSAGES || extension(name) in setOf("md", "txt")
+/** Notes use keyboard capitalization and autocorrect; code and configuration do not. */
+internal fun isProse(name: String) = name.substringAfterLast('.', "").lowercase() in setOf("md", "txt")
 
 /** Offsets where each line starts; the first is 0. */
 internal fun lineStarts(text: CharSequence): IntArray {
@@ -93,4 +91,20 @@ internal fun findMatch(
             s.indexOf(query, from, ignoreCase = true).takeIf { it >= 0 } ?: s.indexOf(query, ignoreCase = true)
         }
     return hit.takeIf { it >= 0 }
+}
+
+/** Resolve only this launcher's configuration directories, including links before opening or saving. */
+internal fun editorConfigFile(path: String, roots: List<File>): File {
+    val file = File(path).canonicalFile
+    require(roots.any { file.toPath().startsWith(it.canonicalFile.toPath()) && file != it.canonicalFile })
+    return file
+}
+
+internal fun readEditorConfig(path: String, roots: List<File>) = readEditorFile(editorConfigFile(path, roots))
+
+/** Recheck the path on every save: a link may have changed since the file was opened. */
+internal fun saveEditorConfig(path: String, roots: List<File>, text: String, crlf: Boolean) {
+    val file = editorConfigFile(path, roots)
+    file.parentFile?.mkdirs()
+    writeAtomically(file, encodeEditorText(text, crlf))
 }

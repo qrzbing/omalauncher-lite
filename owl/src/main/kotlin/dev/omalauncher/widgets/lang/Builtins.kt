@@ -87,7 +87,7 @@ object Builtins {
     val constants = mapOf("pi" to Num(PI), "transparent" to Col(null, 0))
 
     /** Handler-only calls; they reach [Host.act]. */
-    val actions = mapOf("terminal" to 1..2, "app" to 1..1, "run" to 1..1, "post" to 1..3, "url" to 1..1, "launcher" to 1..1, "refresh" to 0..1, "media" to 1..2, "androidApp" to 1..1, "copy" to 1..1, "notify" to 1..2, "volume" to 1..2, "notification" to 1..3, "screen" to 0..0, "close" to 0..0, "torch" to 1..1, "dnd" to 1..1, "share" to 1..1, "haptic" to 0..1, "sound" to 1..1, "open" to 1..1, "ask" to 1..2, "appAction" to 2..2, "workApps" to 1..1, "shortcuts" to 1..1, "send" to 2..2, "pressKey" to 1..1, "typeText" to 1..1, "latch" to 1..2, "settings" to 1..1, "pickImages" to 0..0, "speech" to 1..1, "web" to 1..1, "location" to 1..1, "airpods" to 1..2, "calendar" to 1..2)
+    val actions = mapOf("post" to 1..3, "url" to 1..1, "launcher" to 1..1, "refresh" to 0..1, "media" to 1..2, "androidApp" to 1..1, "copy" to 1..1, "notify" to 1..2, "volume" to 1..2, "notification" to 1..3, "screen" to 0..0, "close" to 0..0, "torch" to 1..1, "dnd" to 1..1, "share" to 1..1, "haptic" to 0..1, "sound" to 1..1, "open" to 1..1, "appAction" to 2..2, "workApps" to 1..1, "shortcuts" to 1..1, "send" to 2..2, "settings" to 1..1, "speech" to 1..1, "web" to 1..1, "location" to 1..1, "airpods" to 1..2, "calendar" to 1..2)
 
     private fun lst(items: List<Value>) = Lst(capped(items))
 
@@ -633,7 +633,6 @@ object Builtins {
                     Str(s.replace(from, to))
                 },
             // owl 6: a value as one shell word, for commands put together while the widget runs.
-            "sh" to Builtin(1, 1) { a -> Str(shQuote(a[0].let { if (it == Null) "" else it.text() })) },
             // owl 8: a value as one URL component, for http(...) URLs put together while the widget runs.
             "enc" to Builtin(1, 1) { a -> Str(urlEncode(a[0].let { if (it == Null) "" else it.text() })) },
             "startsWith" to Builtin(2, 2) { a -> bool(a.str(0).startsWith(a.str(1))) },
@@ -1023,7 +1022,6 @@ private fun rankName(v: Value) = (if (v is Obj) rankField(v, "name") else v).tex
 private fun rankAlias(v: Value) = rankField(v, "alias").textOrNull()
 
 /** [s] in single quotes, each `'` in it closed, escaped and reopened: bash reads it back as one word, exactly [s]. */
-fun shQuote(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
 /** [s] as one URL component, spaces as %20: what enc(...) gives. */
 fun urlEncode(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")

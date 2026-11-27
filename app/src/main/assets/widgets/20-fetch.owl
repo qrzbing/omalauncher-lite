@@ -3,10 +3,8 @@ widget "fetch" {
   order: 2
   size: 3x3
   minSize: 2x2
-  meta { description: "Your phone at a glance, fastfetch style, with or without Linux: CPU, memory, storage, battery and theme, plus Arch's packages once Linux is installed. Tap it for every detail"; version: "1.11"; license: "MIT"; category: "system"; owl: 27 }
+  meta { description: "Your phone at a glance: CPU, memory, storage, battery, network and theme. Tap it for every detail"; version: "1.12"; license: "MIT"; category: "system"; owl: 28 }
 
-  // What it says, in the phone's language where it has a set. Words fastfetch and Linux use as names (os, host,
-  // kernel, cpu, shell) stay as they are. Android's battery words come in English, so a set names them itself.
   strings {
     en {
       uptime: "uptime"; packages: "packages"; display: "display"; theme: "theme"; memory: "memory"; disk: "disk"
@@ -14,8 +12,7 @@ widget "fetch" {
       launcher: "launcher"; security: "security"; build: "build"; locale: "locale"; cores: "cores"; storage: "storage"
       speed: "speed"; received: "received"; sent: "sent"; mobile: "mobile"; level: "level"; temperature: "temperature"
       voltage: "voltage"; health: "health"; cycles: "cycles"; technology: "technology"; version: "version"
-      explicit: "explicit"; upgraded: "upgraded"; never: "never"; unknown: "unknown"; installLinux: "install linux"
-      notInstalled: "not installed. arch linux arm adds a terminal, agents and pacman to the launcher."
+      explicit: "explicit"; upgraded: "upgraded"; never: "never"; unknown: "unknown"
       upTo: ghz => " · up to ${ghz} GHz"
       androidApps: n => "${n} android apps"
       appCount: n => "${n} apps"
@@ -28,8 +25,7 @@ widget "fetch" {
       storage: "penyimpanan"; speed: "kecepatan"; received: "diterima"; sent: "dikirim"; mobile: "seluler"
       level: "level"; temperature: "suhu"; voltage: "tegangan"; health: "kondisi"; cycles: "siklus"
       technology: "teknologi"; version: "versi"; explicit: "diinstal manual"; upgraded: "diperbarui"; never: "belum pernah"
-      unknown: "tidak diketahui"; installLinux: "instal linux"
-      notInstalled: "belum terinstal. arch linux arm menambahkan terminal, agen, dan pacman ke launcher."
+      unknown: "tidak diketahui"
       upTo: ghz => " · hingga ${ghz} GHz"
       androidApps: n => "${n} aplikasi android"
       appCount: n => "${n} aplikasi"
@@ -47,8 +43,7 @@ widget "fetch" {
       storage: "almacenamiento"; speed: "velocidad"; received: "recibido"; sent: "enviado"; mobile: "móvil"
       level: "nivel"; temperature: "temperatura"; voltage: "voltaje"; health: "salud"; cycles: "ciclos"
       technology: "tecnología"; version: "versión"; explicit: "explícitos"; upgraded: "actualizado"; never: "nunca"
-      unknown: "desconocido"; installLinux: "instalar linux"
-      notInstalled: "no instalado. arch linux arm suma una terminal, agentes y pacman al launcher."
+      unknown: "desconocido"
       upTo: ghz => " · hasta ${ghz} GHz"
       androidApps: n => "${n} apps de android"
       appCount: n => "${n} apps"
@@ -66,8 +61,7 @@ widget "fetch" {
       storage: "armazenamento"; speed: "velocidade"; received: "recebido"; sent: "enviado"; mobile: "dados móveis"
       level: "nível"; temperature: "temperatura"; voltage: "tensão"; health: "saúde"; cycles: "ciclos"
       technology: "tecnologia"; version: "versão"; explicit: "explícitos"; upgraded: "atualizado"; never: "nunca"
-      unknown: "desconhecido"; installLinux: "instalar linux"
-      notInstalled: "não instalado. o arch linux arm adiciona um terminal, agentes e o pacman ao launcher."
+      unknown: "desconhecido"
       upTo: ghz => " · até ${ghz} GHz"
       androidApps: n => "${n} apps android"
       appCount: n => "${n} apps"
@@ -85,8 +79,7 @@ widget "fetch" {
       storage: "speicher"; speed: "takt"; received: "empfangen"; sent: "gesendet"; mobile: "mobil"
       level: "ladestand"; temperature: "temperatur"; voltage: "spannung"; health: "zustand"; cycles: "ladezyklen"
       technology: "technologie"; version: "version"; explicit: "explizit"; upgraded: "aktualisiert"; never: "nie"
-      unknown: "unbekannt"; installLinux: "linux installieren"
-      notInstalled: "nicht installiert. arch linux arm bringt ein terminal, agenten und pacman in den launcher."
+      unknown: "unbekannt"
       upTo: ghz => " · bis ${ghz} GHz"
       androidApps: n => "${n} android-apps"
       appCount: n => "${n} apps"
@@ -104,8 +97,7 @@ widget "fetch" {
       storage: "存储"; speed: "网速"; received: "接收"; sent: "发送"; mobile: "移动数据"
       level: "电量"; temperature: "温度"; voltage: "电压"; health: "健康度"; cycles: "循环次数"
       technology: "类型"; version: "版本"; explicit: "手动安装"; upgraded: "上次升级"; never: "从未"
-      unknown: "未知"; installLinux: "安装 linux"
-      notInstalled: "未安装。arch linux arm 为启动器带来终端、智能体和 pacman。"
+      unknown: "未知"
       upTo: ghz => " · 最高 ${ghz} GHz"
       androidApps: n => "${n} 个 android 应用"
       appCount: n => "${n} 个应用"
@@ -123,8 +115,7 @@ widget "fetch" {
       locale: "регион"; cores: "ядра"; storage: "хранилище"; speed: "скорость"; received: "получено"; sent: "отправлено"
       mobile: "по моб. сети"; level: "заряд"; temperature: "температура"; voltage: "напряжение"; health: "состояние"
       cycles: "циклы"; technology: "технология"; version: "версия"; explicit: "вручную"; upgraded: "обновлено"
-      never: "никогда"; unknown: "неизвестно"; installLinux: "установить linux"
-      notInstalled: "не установлен. arch linux arm добавляет в лаунчер терминал, агентов и pacman."
+      never: "никогда"; unknown: "неизвестно"
       upTo: ghz => " · до ${ghz} ГГц"
       androidApps: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "android-приложение" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "android-приложения" : "android-приложений")
       appCount: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "приложение" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "приложения" : "приложений")
@@ -142,8 +133,7 @@ widget "fetch" {
       locale: "ロケール"; cores: "コア"; storage: "ストレージ"; speed: "速度"; received: "受信"; sent: "送信"
       mobile: "モバイル"; level: "残量"; temperature: "温度"; voltage: "電圧"; health: "状態"
       cycles: "サイクル数"; technology: "種類"; version: "バージョン"; explicit: "個は明示的にインストール"; upgraded: "最終更新"
-      never: "なし"; unknown: "不明"; installLinux: "linux をインストール"
-      notInstalled: "未インストール。arch linux arm を入れると、ランチャーでターミナル、エージェント、pacman が使えます。"
+      never: "なし"; unknown: "不明"
       upTo: ghz => " · 最大 ${ghz} GHz"
       androidApps: n => "android アプリ ${n} 個"
       appCount: n => "アプリ ${n} 個"
@@ -161,8 +151,7 @@ widget "fetch" {
       locale: "регіон"; cores: "ядра"; storage: "сховище"; speed: "швидкість"; received: "отримано"; sent: "надіслано"
       mobile: "моб. мережа"; level: "заряд"; temperature: "температура"; voltage: "напруга"; health: "стан"
       cycles: "цикли"; technology: "технологія"; version: "версія"; explicit: "вручну"; upgraded: "оновлено"
-      never: "ніколи"; unknown: "невідомо"; installLinux: "встановити linux"
-      notInstalled: "не встановлено. arch linux arm додає до лаунчера термінал, агентів і pacman."
+      never: "ніколи"; unknown: "невідомо"
       upTo: ghz => " · до ${ghz} ГГц"
       androidApps: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "android-додаток" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "android-додатки" : "android-додатків")
       appCount: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "додаток" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "додатки" : "додатків")
@@ -180,8 +169,7 @@ widget "fetch" {
       storage: "stockage"; speed: "débit"; received: "reçu"; sent: "envoyé"; mobile: "mobile"
       level: "charge"; temperature: "température"; voltage: "tension"; health: "état"; cycles: "cycles"
       technology: "techno"; version: "version"; explicit: "explicites"; upgraded: "mis à jour"; never: "jamais"
-      unknown: "inconnu"; installLinux: "installer linux"
-      notInstalled: "pas installé. arch linux arm ajoute un terminal, des agents et pacman au launcher."
+      unknown: "inconnu"
       upTo: ghz => " · jusqu’à ${ghz} GHz"
       androidApps: n => "${n} " + (n < 2 ? "appli android" : "applis android")
       appCount: n => "${n} " + (n < 2 ? "appli" : "applis")
@@ -199,8 +187,7 @@ widget "fetch" {
       storage: "depolama"; speed: "hız"; received: "alınan"; sent: "gönderilen"; mobile: "mobil"
       level: "şarj"; temperature: "sıcaklık"; voltage: "voltaj"; health: "sağlık"; cycles: "döngü"
       technology: "teknoloji"; version: "sürüm"; explicit: "elle yüklenen"; upgraded: "son güncelleme"; never: "hiç yapılmadı"
-      unknown: "bilinmiyor"; installLinux: "linux’u yükle"
-      notInstalled: "yüklü değil. arch linux arm, başlatıcıya bir terminal, ajanlar ve pacman ekler."
+      unknown: "bilinmiyor"
       upTo: ghz => " · en fazla ${ghz} GHz"
       androidApps: n => "${n} android uygulaması"
       appCount: n => "${n} uygulama"
@@ -218,8 +205,7 @@ widget "fetch" {
       storage: "memoria"; speed: "velocità"; received: "ricevuti"; sent: "inviati"; mobile: "mobile"
       level: "carica"; temperature: "temperatura"; voltage: "tensione"; health: "stato"; cycles: "cicli"
       technology: "tecnologia"; version: "versione"; explicit: "espliciti"; upgraded: "aggiornato"; never: "mai"
-      unknown: "sconosciuto"; installLinux: "installa linux"
-      notInstalled: "non installato. arch linux arm aggiunge al launcher un terminale, gli agenti e pacman."
+      unknown: "sconosciuto"
       upTo: ghz => " · fino a ${ghz} GHz"
       androidApps: n => "${n} app android"
       appCount: n => "${n} app"
@@ -237,8 +223,7 @@ widget "fetch" {
       storage: "bộ nhớ"; speed: "tốc độ"; received: "đã nhận"; sent: "đã gửi"; mobile: "di động"
       level: "mức pin"; temperature: "nhiệt độ"; voltage: "điện áp"; health: "tình trạng"; cycles: "chu kỳ"
       technology: "công nghệ"; version: "phiên bản"; explicit: "tự cài"; upgraded: "cập nhật"; never: "chưa bao giờ"
-      unknown: "không rõ"; installLinux: "cài đặt linux"
-      notInstalled: "chưa cài đặt. arch linux arm thêm terminal, tác nhân và pacman vào launcher."
+      unknown: "không rõ"
       upTo: ghz => " · tối đa ${ghz} GHz"
       androidApps: n => "${n} ứng dụng android"
       appCount: n => "${n} ứng dụng"
@@ -256,8 +241,7 @@ widget "fetch" {
       storage: "التخزين"; speed: "السرعة"; received: "الوارد"; sent: "الصادر"; mobile: "شبكة الجوال"
       level: "مستوى الشحن"; temperature: "الحرارة"; voltage: "الجهد"; health: "الحالة"; cycles: "دورات الشحن"
       technology: "التقنية"; version: "الإصدار"; explicit: "مثبتة يدويا"; upgraded: "آخر ترقية"; never: "لم تتم بعد"
-      unknown: "غير معروفة"; installLinux: "تثبيت linux"
-      notInstalled: "غير مثبت. يضيف arch linux arm طرفية ووكلاء و pacman إلى المشغّل."
+      unknown: "غير معروفة"
       upTo: ghz => " · حتى ${ghz} GHz"
       // Arabic counts: none, one and two in words, 3 to 10 plural, 11 to 99 singular with -an, hundreds singular.
       androidApps: n => n == 0 ? "لا تطبيقات android" : n == 1 ? "تطبيق android واحد" : n == 2 ? "تطبيقا android" : "${n} " + (n % 100 >= 3 && n % 100 <= 10 ? "تطبيقات" : n % 100 >= 11 ? "تطبيقا" : "تطبيق") + " android"
@@ -276,8 +260,7 @@ widget "fetch" {
       storage: "ذخیره‌سازی"; speed: "سرعت"; received: "دریافتی"; sent: "ارسالی"; mobile: "داده همراه"
       level: "شارژ"; temperature: "دما"; voltage: "ولتاژ"; health: "سلامت"; cycles: "چرخه شارژ"
       technology: "فناوری"; version: "نسخه"; explicit: "نصب دستی"; upgraded: "آخرین ارتقا"; never: "هنوز نه"
-      unknown: "نامشخص"; installLinux: "نصب linux"
-      notInstalled: "نصب نشده. arch linux arm یک ترمینال، عامل‌ها و pacman را به لانچر اضافه می‌کند."
+      unknown: "نامشخص"
       upTo: ghz => " · تا ${ghz} GHz"
       // Persian nouns stay singular after a number.
       androidApps: n => "${n} برنامه android"
@@ -291,35 +274,18 @@ widget "fetch" {
     }
   }
 
-  // The phone, from Android: works without Linux.
   source dev = android.device
   source sys = android.system every 5s
   source bat = android.battery
-  // The Arch side, once Linux is installed. Base tools only, so it doesn't make the widget need Linux.
   source net = android.network every 5s
-  // Where the launcher is itself Linux, android.system already has these facts, and this never runs.
-  source lxCmd = cmd("""
-    . /etc/os-release
-    printf '{"os":"%s","pkgs":%s,"explicit":%s,"shell":"%s","upgraded":"%s"}' \
-      "$PRETTY_NAME" "$(pacman -Qq | wc -l)" "$(pacman -Qqe | wc -l)" \
-      "$(basename "$SHELL") $(bash --version | head -1 | awk '{print $4}' | cut -d'(' -f1)" \
-      "$(grep -a 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -1 | cut -c2-11)"
-  """) every 5m json optional
-
-  let lx = sys.linux ?? lxCmd
-  // A desktop host knows who and where you are; the phone's guest is root.
-  let host = lx.host ?? lower(replace(dev.model ?? "phone", " ", "-"))
-  let user = lx.user ?? (linux ? "root" : "user")
-  // Android's apps are only counted where there is Android; elsewhere the
-  // app menu's apps aren't packages.
-  let onAndroid = dev.android != null
+  let host = lower(replace(dev.model ?? "phone", " ", "-"))
+  let user = "user"
   let mem = sys.memory
   let disk = sys.storage
   let shown = sys.display
   let kernel = split(sys.kernel ?? "", "-")[0]
   let batColor = bat.level <= 15 ? red : bat.level <= 30 ? yellow : green
   // A short tile (the landscape home screen, or 3x2) has room for 8 lines:
-  // shell or display, theme and cpu give way to memory, disk and battery.
   let short = tileHeight != null && tileHeight < 190
   // A low one (two rows on a phone) has room for 6: host, kernel and packages give way too.
   // A tiny one (two rows on a landscape phone) for 4: memory, disk and battery.
@@ -329,7 +295,6 @@ widget "fetch" {
   // uptime in its largest unit, and memory, disk and battery as percentages.
   let narrow = tileWidth != null && tileWidth < 170
   // Japanese and Chinese labels come from a taller font than the mono one, and eleven lines of them run past
-  // the bottom of a phone's 3x3 tile: shell or display gives way there.
   let tall = (lang() == "ja" || lang() == "zh") && tileHeight != null && tileHeight < 215
 
   // Bytes a second over the last two reads; null until there are two, and after a reboot restarts the counters.
@@ -344,12 +309,8 @@ widget "fetch" {
 
   onTap: screen()
 
-  // Arch's A with its rounded cut, or Android's head, in the accent color.
-  component Logo(arch) {
+  component Logo() {
     Canvas {
-      if arch {
-        path([[0.5, 0], [1, 1], [0.7, 0.84], [0.62, 0.62], [0.5, 0.56], [0.38, 0.62], [0.3, 0.84], [0, 1]].map(p => [p[0] * width, p[1] * height]), closed: true, fill: accent)
-      } else {
         let r = width * 0.46
         let cy = height * 0.8
         line(width * 0.3, cy - r * 0.62, width * 0.18, cy - r * 1.05, stroke: accent, width: max(width / 20, 1.5), cap: round)
@@ -357,7 +318,6 @@ widget "fetch" {
         arc(width / 2, cy, r, 270, 180, fill: accent)
         circle(width / 2 - r * 0.42, cy - r * 0.45, r * 0.09, fill: background)
         circle(width / 2 + r * 0.42, cy - r * 0.45, r * 0.09, fill: background)
-      }
     }
   }
 
@@ -403,7 +363,7 @@ widget "fetch" {
     Row {
       gap: 8
       align: center
-      Logo { arch: linux; size: 28 }
+      Logo { size: 28 }
       Column {
         gap: 2
         weight: 1
@@ -419,7 +379,7 @@ widget "fetch" {
       if !tiny {
         // Uptime's largest unit only: 11h, not 11h 5m.
         Line { key: str.uptime; value: sys.uptime == null ? null : split(fmtDuration(sys.uptime), " ")[0] }
-        Line { key: str.packages; value: linux ? lx.pkgs : sys.apps }
+        Line { key: str.apps; value: sys.apps }
       }
       if !short {
         Line { key: "cpu"; value: sys.cpu == null ? null : "${sys.cpu.cores}" }
@@ -429,7 +389,7 @@ widget "fetch" {
       Line { key: str.battery; value: bat == null ? null : "${bat.level}%" }
     } else {
       if !tiny {
-        Line { key: "os"; value: linux ? lx.os : dev == null ? null : "Android ${dev.android}" }
+        Line { key: "os"; value: dev == null ? null : "Android ${dev.android}" }
       }
       if !low {
         Line { key: "host"; value: dev == null ? null : "${dev.maker} ${dev.model}" }
@@ -439,15 +399,11 @@ widget "fetch" {
         Line { key: str.uptime; value: sys.uptime == null ? null : fmtDuration(sys.uptime) }
       }
       if !low {
-        Line { key: str.packages; value: linux ? (lx.pkgs == null ? null : onAndroid ? "${lx.pkgs} (pacman), ${sys.apps} (${str.apps})" : "${lx.pkgs} (pacman)") : "${sys.apps} (${str.apps})" }
+        Line { key: str.apps; value: "${sys.apps} (${str.apps})" }
       }
       if !short {
         if !tall {
-          if linux {
-            Line { key: "shell"; value: lx.shell }
-          } else {
-            Line { key: str.display; value: shown.width == null ? null : "${shown.width}x${shown.height} @ ${shown.hz}Hz" }
-          }
+          Line { key: str.display; value: shown.width == null ? null : "${shown.width}x${shown.height} @ ${shown.hz}Hz" }
         }
         Line { key: str.theme; value: sys.theme ?? str.byDefault }
         Line { key: "cpu"; value: sys.cpu == null ? null : "${sys.cpu.soc == "" ? sys.cpu.hardware : sys.cpu.soc} (${sys.cpu.cores})" }
@@ -466,7 +422,7 @@ widget "fetch" {
       Row {
         gap: 16
         align: center
-        Logo { arch: linux; size: 72 }
+        Logo { size: 72 }
         Column {
           gap: 6
           weight: 1
@@ -476,9 +432,8 @@ widget "fetch" {
         }
       }
 
-      Heading { label: onAndroid ? str.phone : str.device }
+      Heading { label: str.phone }
       Line { key: "host"; value: dev == null ? null : "${dev.maker} ${dev.model}${sys.codename == null ? "" : " (${sys.codename})"}"; size: 13; keyWidth: 110 }
-      // Android's own facts: absent where the launcher is Linux.
       if dev.android != null {
         Line { key: "android"; value: "${dev.android} (sdk ${dev.sdk})"; size: 13; keyWidth: 110 }
       }
@@ -524,25 +479,8 @@ widget "fetch" {
       Heading { label: str.launcher }
       Line { key: str.version; value: sys.launcher; size: 13; keyWidth: 110 }
       Line { key: str.theme; value: sys.theme ?? str.byDefault; size: 13; keyWidth: 110 }
-      Line { key: str.apps; value: sys.apps == null ? null : onAndroid ? str.androidApps(sys.apps) : str.appCount(sys.apps); size: 13; keyWidth: 110 }
+      Line { key: str.apps; value: sys.apps == null ? null : str.androidApps(sys.apps); size: 13; keyWidth: 110 }
 
-      Heading { label: "linux" }
-      if linux {
-        Line { key: "os"; value: lx.os; size: 13; keyWidth: 110 }
-        Line { key: str.packages; value: lx.pkgs == null ? null : "${lx.pkgs} (${lx.explicit} ${str.explicit})"; size: 13; keyWidth: 110 }
-        Line { key: "shell"; value: lx.shell; size: 13; keyWidth: 110 }
-        Line { key: str.upgraded; value: (lx.upgraded ?? "") == "" ? str.never : lx.upgraded; size: 13; keyWidth: 110 }
-        Row {
-          justify: end
-          Button { text: "fastfetch ↗"; color: muted; onTap: terminal("command -v fastfetch >/dev/null && fastfetch || echo 'fastfetch is not installed: pacman -S fastfetch'", "fastfetch") }
-        }
-      } else {
-        Text { text: str.notInstalled; style: small; color: muted }
-        Row {
-          justify: end
-          Button { text: str.installLinux; color: accent; onTap: launcher("linux") }
-        }
-      }
     }
   }
 }

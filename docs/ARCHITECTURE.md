@@ -1,279 +1,81 @@
 # Architecture
 
-How Omalauncher is put together, for anyone working on it.
-
-An Android home-screen launcher that runs Arch Linux ARM under proot and acts
-as its Wayland compositor. The home screen (widgets, pinned apps, the bar
-and its app list) is Jetpack Compose; every Linux window opens as its own Android task,
-so it gets a Recents card and behaves like a separate app.
-
-Linux is optional. Without it the launcher still has Omarchy's themes and
-wallpapers, Android apps from the bar and the widgets that don't run commands.
-Everything else is offered as an install from settings › linux and wherever
-it appears: Linux apps, terminal widgets, coding agents, pacman and Files.
-Widgets that need Linux (`Program.needsLinux`: cmd/stream sources, `Terminal`,
-run/terminal/app actions, `requires`) show as placeholders in their cells until
-it's installed. Removing Linux deletes `files/arch` only.
-
-Launcher data that the guest also uses lives outside the rootfs and is bound
-into it by proot (`storage/LauncherData.kt`), so installing or removing Linux
-never touches it: `files/omarchy` is `~/.local/share/omarchy` and
-`files/widgets` is `~/.config/omalauncher/widgets`.
+Omalauncher Standalone is a Jetpack Compose home launcher. Its application ID
+is `dev.omalauncher.standalone`. Kotlin, JNI and Android component class names
+use the original `dev.omalauncher` namespace. Android stores Standalone data
+in its own application sandbox.
 
 ## Source layout
 
-Paths are under `app/src/main/kotlin/dev/omalauncher/` unless they start with
-a module folder; the OWL language is under
-`owl/src/main/kotlin/dev/omalauncher/widgets/`.
+Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
 
-- the package root: the `Application`, `Runtime` (the one object that holds
-  the launcher's services and wires them together), and every activity and
-  service the manifest names. Their class names are public (the home-screen
-  choice, pinned shortcuts, `am start`), so they stay where they are
-- `app/src/main/cpp/wlbridge.c`: JNI for unix sockets with fd passing, shm
-  mapping, per-surface pixel stores, and compositing them into a window's
-  `ANativeWindow`
-- `app/src/main/cpp/scene3d.c`: a 3D scene's work per triangle, a port of the
-  Kotlin in owl's `Space3d.kt` that gives the same numbers (`SceneNativeTest`);
-  `Scene3d` takes it as its `SceneKernel` and works without one
-- `app/src/main/cpp/mesh3d.c`: building a mesh (smooth corner normals, the
-  `Bsp` tree, reading OBJ files), in the same library; owl's `MeshKernels`
-  holds it, set in `App`, and the Kotlin it ports runs where it isn't set
-  (`MeshNativeTest`). The native tests build the C for the machine they run
-  on (`HostNative`) and are skipped without a compiler
-- `app/src/main/cpp/pixels.c`: frost's blur and icon masks, with the Kotlin
-  kept as the fallback (`PixelsNativeTest`)
-- `app/src/main/cpp/procstat.c`: `ProcShim`'s count of CPU time, with the
-  Kotlin kept as the fallback (`ProcStatNativeTest`)
-- `wayland/`: the Wayland server in Kotlin (wl_compositor, wl_shm,
-  wl_subcompositor, wl_seat, wl_output, xdg_wm_base, xdg-decoration, and
-  text-input-v3 for where a client's text cursor is) and
-  `WindowRenderer`, which draws one window into its activity's SurfaceView
-  (or, for a widget's `Terminal`, into a TextureView in the tile)
-- `linux/`: proot, the rootfs setup and its update steps, pacman, coding
-  agents, and the bridges to Android (audio, URLs, /proc)
-- `ui/`: Compose. The package itself holds what every screen shares (the
-  palette, panels and dialogs, icons, key focus, the keyboard); `home/` is the
-  home screen, the bar and its app list, folders and tiles; `settings/` the
-  settings pages and first-run setup; `files/` Files and the editor;
-  `store/` the widget store and sharing; `voice/` the Voice screen
-- `voice/`: what Voice runs on: its session with an agent, the agents' links,
-  speech to text (the phone's recognizer or Parakeet) and text to speech
-- `apps/`: the phone's Android apps, their shortcuts, usage and icon packs
-- `net/`: HTTPS with pinning, WebSocket, the local network
-- `storage/`: the launcher's own data directories (`LauncherData`) and the
-  phone's folders and shared storage that Files and Linux reach
-- `system/`: small Android helpers (notifications, broadcasts, permissions,
-  URLs and sharing, the app language)
-- `widgets/`: the widget engine (`render/` draws nodes, `runtime/` holds a
-  running widget and its `android.*` sources); the language itself, its
-  compiler (`lang/`) and the store's checks (`market/`) are in the `owl` module.
-  A widget's state and sources live in its `WidgetInstance`, which runs while
-  its page or a neighbour is on screen, but the pager composes only the
-  current page: a node drawn in Kotlin loses its `remember` state when its
-  page is swiped away, and keeps anything lasting in the instance
-- `theme/`: Omarchy themes, applied to the launcher and the guest
-- `upgrade/`: how installs follow app updates (see below)
+- The package root contains the Android entry points and `Runtime`, which
+  wires the launcher's services together.
+- `ui/home/` manages pages, folders, pinned apps, the drawer, widgets and input
+  focus. `ui/settings/` contains settings and first-run theme selection.
+  `ui/files/` contains the native configuration editor.
+- `apps/` handles Android apps, shortcuts, app usage and icon packs.
+  `system/` handles Android permissions, notifications, sharing and locale.
+- `theme/` handles bundled and user themes, wallpapers, style and fonts.
+  `storage/LauncherData.kt` defines the private theme, widget, style and
+  layout directories. Use these paths when reading or editing configuration.
+- `widgets/` contains the engine and renderers. Each on-screen widget owns
+  its state and data sources through `WidgetInstance` in `widgets/runtime/`.
+  The engine keeps instances on adjacent pages, while only the current page
+  is composed. Values that survive recomposition belong in the instance.
+- `net/` contains HTTP, WebSocket and local-network support. The OWL parser,
+  compiler, evaluator, store validation and `owl` CLI are in the `owl` module.
+- `ui/store/` contains the community component store and widget sharing.
+  The same OWL compiler validates local loads, store installs and shared imports.
+  An import can be reached by opening the share URL or pasting it into the
+  launcher. The QR image is shared through the private `cache/share` provider
+  path under the Standalone package authority.
 
-## Rendering
+## Rendering and input
 
-A client's commit copies only the damaged rectangles of its shm buffer into
-the surface's pixel store, outside the server lock, and hands the buffer back
-right away. Each window's `WindowRenderer` runs on its own thread: at vsync it
-snapshots the surface tree, redraws only the dirty region of the SurfaceView
-(everything, if a surface moved or appeared), posts, and then sends the frame
-callbacks. The SurfaceView has a few buffers that take turns, and the whole
-window is locked each time: locking only the dirty region makes Android copy
-the rest of the frame from the buffer on screen, which cost more than the
-drawing. `BufferDamage` keeps what each buffer missed while the others were
-drawn, and that is what gets repainted. Hidden windows get no frame callbacks, so their clients stop
-drawing.
+`app/src/main/cpp/scene3d.c` and `mesh3d.c` accelerate 3D drawing and mesh
+processing. `pixels.c` accelerates frost blur and icon masks, and `aap.c`
+opens the AirPods Bluetooth socket. The JVM tests compare the rendering
+helpers with their Kotlin implementations on the host.
 
-## Browser tiles
+`Browser` embeds Android System WebView (`ui/BrowserView.kt`). It accepts
+HTTPS URLs and enables JavaScript and DOM storage only when the widget
+requests `js`. Browser tiles share the app's WebView profile. Home input
+ownership (`ui/home/HomeInput.kt`) governs touch focus, page gestures, Back
+and keyboard avoidance for Browser and OWL Input. Browser script execution
+pauses while home is backgrounded or the device sleeps.
 
-A widget's `Browser` node draws an Android System WebView inside the tile
-(`ui/BrowserView.kt`), not a client of the Wayland compositor. Nothing runs in
-the guest, so a file with a Browser needs no Linux, and its frames go into the
-tile the way any other view's do. What the page may reach is decided there and
-nowhere else: https only, no file or content access, script and DOM storage only
-when the node asks for `js`, and no JavaScript bridge. Every Browser in the app
-shares one WebView profile, so cookies and sign-ins are shared between tiles.
-Home's input owner, `TerminalTiles`, takes a Browser tile in as it takes a
-terminal: the page's view takes no touch until the tile is tapped
-(`TileWebView.dispatchTouchEvent` says so), so a swipe still turns the page and
-a long press still lifts the tile. The tap that gives it the tile, a tap
-outside it, a page turn and Back are the same code path a terminal's and a
-widget's text field are, and the page is what the home screen lifts above the
-keyboard. A field in the page keeps the WebView's own IME connection.
-
-## GPU acceleration
-
-Opt-in, in settings › linux. The device node picks the driver. Mali (v10+:
-Pixel 7 and newer, recent MediaTek) uses the pinned PanVK-kbase driver on
-`/dev/mali0`, from zenithblue-oss/panvk-kbase-android. Adreno 6xx and newer
-use the pinned Turnip KGSL driver on `/dev/kgsl-3d0`, the Arch
-`vulkan-freedreno` package from lfdevs/mesa-for-android-container
-(turnip-26.3.0-devel-20260824). The model comes from
-`/sys/class/kgsl/kgsl-3d0/gpu_model`. An older Adreno, or a model that cannot
-be read, is not offered. Arch's own Mesa talks to DRM, so it would not see
-`/dev/kgsl-3d0`. Both blobs are checked against their sha256 and installed
-under `/usr/local`, and both ICD manifests live under
-`/usr/local/share/vulkan/icd.d`, which pacman does not own. A download that
-fails deletes its temp files on the way out. Turning one on also installs
-Mesa and the Vulkan loader with pacman. OpenGL is zink. On Adreno the guest
-uses a patched Mesa 26.2.4 libEGL (`scripts/mesa/0001-egl-wayland-keep-zink-on-shm.patch`):
-the compositor only offers `wl_shm`, stock Mesa clears zink after the Wayland
-DRM path fails, and the shm buffer stays black while frames still count.
-`MESA_LOADER_DRIVER_OVERRIDE=zink` keeps zink set so kopper presents through
-Vulkan WSI. The patched libraries live under `/usr/local/omalauncher-mesa`,
-off the default linker path. Frames still arrive as wl_shm buffers
-(`MESA_VK_WSI_DEBUG=sw`), so the compositor is the same either way.
-
-`linux/Gpu.kt` only switches guest apps to the GPU (`Proot.graphicsEnv`)
-after a check passes (vulkaninfo finds PanVK or Turnip, eglinfo gets zink),
-and checks again after every system update; if that fails, the ICD manifest
-is removed and apps render in software (llvmpipe). Software mode sets `VK_ICD_FILENAMES` and `VK_DRIVER_FILES` to a manifest
-that is never created, so the loader does not scan the default ICD
-directories. The loader prefers `VK_DRIVER_FILES`, so turning the GPU on
-sets both names to the real manifest. The check unsets the software values
-before it exports those. Settings offers a
-retry. One app can opt out with `GALLIUM_DRIVER=llvmpipe app`. Terminal apps
-(foot) draw on the CPU and
-don't change.
+`voice/Speech.kt` provides OWL system dictation through Android
+`SpeechRecognizer` and the device's recognition activity fallback.
 
 ## Updates
 
-The app writes into the rootfs and keeps state of its own, so an update must
-reach existing installs without breaking them. There are four mechanisms:
-
-- **Rootfs steps** (`linux/Bootstrap.kt`): an ordered list of idempotent steps
-  (`/etc` configuration, packages, the keymap, cliamp).
-  Each one's id is recorded once it succeeds (`files/rootfs-steps.json`). To
-  change what a step does on existing installs, give it a new id, for example
-  `packages-1` → `packages-2` after changing the package list. A fresh install
-  runs every step in the background, with progress in settings › linux and
-  the notification. After an update, new offline steps run before Linux
-  starts, and steps that need the network run in the background. Their progress and failures show in settings, and they retry on
-  the next start.
-- **Launcher-provided files** (`upgrade/ManagedFiles.kt`): shims, desktop
-  entries, default configs, default widgets. Every file written is recorded
-  with its hash: the launcher's own (default widgets) in
-  `files/launcher-managed.json`, the guest's in `files/managed.json`, which
-  only syncs while Linux is installed and is forgotten with it.
-  - `Owned` files (plumbing) always match the APK.
-  - `Seeded` files are defaults the user may edit. They are updated only while
-    unchanged since we wrote them, and never brought back once deleted.
-  - Files dropped from the APK are deleted if they're unchanged.
-  - The sync runs on every start and only hashes files when nothing changed.
-- **Saved data** (`upgrade/Versioned.kt`): preferences and JSON files are
-  stored as `{"v": N, "data": …}`. A format change bumps `N` and adds a
-  migration step to the reader. Entries are parsed one at a time, so a bad
-  one is skipped instead of losing the rest.
-- **Widgets**: `Compiler.LEVEL` in the owl module is the language version.
-  Widgets that need a newer one declare `meta { owl: N }`, and store entries
-  carry it. An older launcher then shows "needs a newer launcher" instead of
-  failing. Bump the level with every addition a widget could depend on. The
-  store's `index.json` format number only changes for incompatible changes.
-
-**System updates** (`linux/SystemUpdates.kt`) are the user's own: pacman
-packages and the tools mise installed (the coding agents). The launcher
-checks at most every 6 hours while it's on screen: pacman against a private
-copy of the databases in /tmp, so the real ones and pacman's lock are
-untouched, plus `mise outdated`. When updates are pending, a dot shows on the
-app list's settings gear. "update all" in settings runs `pacman -Syyu` and then
-`mise upgrade` as one job. Nothing updates automatically.
-
-**The launcher itself** updates through whatever installed it. The `play`
-build flavor asks Google Play when settings opens (`LauncherUpdates.kt` in
-`app/src/play`) and lists a newer version in the same updates box; its
-"update" opens Play's own update screen. The `foss` flavor (GitHub releases,
-F-Droid) has a twin of that class without Play's closed-source library: it
-asks GitHub's releases API instead (at most hourly) and "update" opens the
-release page. Installs made by an F-Droid client never ask; F-Droid updates
-them.
-
-Pinned versions: `ThemeStore.OMARCHY_REF` (the Omarchy commit) and
-`CLIAMP_VERSION` in `Bootstrap.kt`. Changing the first makes every install
-download the new themes on its next start (`ThemeStore.ensureRelease`, with or
-without Linux); rerun `scripts/fetch-theme-colors.sh` with it, since first run
-fetches only the picked theme's colors and first background by the names that
-script bundles, and the download fetches the files it lists in
-`assets/omarchy-files.txt` one by one (about 80 MB, where the repo's tarball
-is 180), keeping what arrived across interrupted attempts. Changing the second updates Linux installs through the steps
-above.
-
-Guest processes die with the app (`--kill-on-exit`), so the Wayland protocol,
-the socket and the guest environment carry no state across an update.
-
-Settings › Linux can stop an installed Linux (`Runtime.stopLinux`): every
-guest process is killed, the foreground service goes, and `Proot.process`
-refuses to start another until it's started again. The `linux_stopped`
-preference keeps it stopped across restarts; meanwhile the Wayland server and
-the bridges stay up, and whatever needs Linux opens its settings.
-
-## Speech
-
-`voice/Speech.kt` turns speech into text for Voice, the prompt bar and
-widgets' dictation. It listens with Parakeet (`Parakeet.kt`) when the user has
-downloaded it in the voice settings and the language is one of its 25;
-otherwise with the phone's recognizer: Google's on-device one first, then the
-default `RecognitionService`, then a "speak now" screen. Parakeet is NVIDIA's
-Parakeet TDT 0.6B v3 run by sherpa-onnx on the CPU: the launcher records the
-microphone itself, Silero VAD splits phrases and each is decoded whole, with
-the unfinished phrase decoded again for the live text. `ParakeetModel.kt`
-downloads its 670 MB (resumable, SHA-256 checked) into `noBackupFilesDir`.
-sherpa-onnx isn't on Maven: `app/build.gradle.kts` fetches its release AAR
-into the gitignored `app/libs`. The model loads on a tap with the microphone
-already open, and stays loaded while Voice is in sight.
+- `upgrade/ManagedFiles.kt` tracks hashes for files provided by the launcher.
+  `Owned` files follow the APK. `Seeded` files receive changes while their
+  copies are unedited, and user-deleted defaults stay deleted.
+- `upgrade/Versioned.kt` reads versioned settings and JSON. Bump the
+  stored version and add a reader migration when formats change.
+- OWL widgets declare their language level in `meta { owl: N }`. Update
+  `Compiler.LEVEL`, schema history and the bundled docs together. The store
+  indexes versions and checks downloaded content before installation.
+- Theme releases use the pinned `ThemeStore.OMARCHY_REF`. If it changes,
+  run `scripts/fetch-theme-colors.sh` to refresh bundled palettes and the
+  list of files downloaded by the theme store.
+- APK updates are installed manually. See [Releasing](RELEASING.md).
 
 ## Where to change what
 
-Each recipe lists what a complete change touches. Tests go next to the code
-they cover, in `owl/src/test` or `app/src/test`.
+- OWL syntax, a node or a builtin involves `lang/` in the owl module, the
+  widget renderer or runtime, and the relevant `assets/widgets/docs/` page.
+- Add Android data sources in `widgets/runtime/`, wire them in
+  `WidgetServices.kt` and `WidgetInstance.kt`, and document them in
+  `assets/widgets/docs/android.md`. Update `market/Review.kt` for private
+  data, the permission screen when applicable, and the privacy policy.
+- Stock widgets in `assets/widgets/*.owl` are seeded. Bump the widget's
+  `meta` version and keep its translations current when editing one.
+- UI strings live in `res/values/strings_<area>.xml` and each translated
+  resource directory.
+- Widget previews use the debug renderer with `scripts/store-previews.sh`.
+  The checker jar from `:owl:owlJar` also validates widgets on a desktop.
 
-- **A coding agent**: an `Agent` entry in `linux/Agents.kt` (with an
-  `OwnInstaller` when mise has no package for it, like Hermes); its description
-  as `linux_agent_<id>` in every `strings_linux.xml`; an SVG in `art/icons/`,
-  turned into PNGs by `scripts/make-icons.sh`; an `activity-alias` in
-  `AndroidManifest.xml` so its window gets its own icon and label; a case in
-  `AgentsTest`. Voice talks to it only with an entry in `voice/AgentLink.kt`.
-- **OWL syntax, a node or a builtin**: the compiler in `lang/` (`Schema.kt`
-  for what's allowed where, plus `SINCE` with the level, `Compiler.kt`,
-  `Builtins.kt`); drawing in `widgets/render/`; state in
-  `widgets/runtime/WidgetInstance.kt`; the page in
-  `assets/widgets/docs/` and the line in `docs/versions.md`; `LangTest`.
-  See AGENTS.md for when to bump `Compiler.LEVEL`.
-- **An `android.*` source for widgets**: a file in `widgets/runtime/`, wired in
-  `WidgetServices.kt` and `WidgetInstance.kt`; its name in the compiler as
-  above; `assets/widgets/docs/android.md`. If it reads something private, add
-  a warning to `market/Review.kt` so store reviewers check the widget, and
-  update the privacy policy (`store/omalauncher.txt`). A new Android
-  permission is asked through `ui/AskPermission.kt` and listed on the
-  permissions screen (`ui/settings/PermissionsScreen.kt`).
-- **A stock widget** (`assets/widgets/*.owl`): these are `Seeded` files, so
-  an edit reaches every install that hasn't changed its copy. Raise the
-  `version` in its `meta { }` and keep its `strings { }` sets in every app language.
-- **An `omalauncher` command** (the guest's way to the phone): the script
-  `assets/omalauncher.sh` (its usage text and the argument check in its last
-  `case`), the answer in `linux/PhoneBridge.kt` (the `when (args[0])` and
-  `COMMANDS`, which `omalauncher version` lists), the paragraph about it in
-  the guest's AGENTS.md (`WidgetEngine.kt`) and the README.
-  `OmalauncherScriptTest.commandsAgree` fails until the script, its usage and
-  `PhoneBridge` list the same commands. Errors go back as `usage:`,
-  `denied:` or `error:` answers, which the script turns into exit codes 2, 3
-  and 1; keep those meanings, since scripts depend on them. Commands never
-  ask for permissions.
-- **UI text**: `res/values/strings_<area>.xml` and the same key in each
-  `values-*` folder.
-- **A message to users** (a contest, news): no app change. Edit
-  `announcements.json` in the omarchy-widgets repo, published next to the
-  store's catalog; settings shows it once in a dialog (`net/Announcements.kt`,
-  `ui/home/AnnouncementDialog.kt`). Old launchers read new files, so only add
-  fields; a message that needs a newer launcher sets `minVersionCode`. Times
-  need their `Z`. A debug build reads `files/announcements.json` instead.
-- **What Linux gets set up with**: a rootfs step in `linux/Bootstrap.kt` (a
-  changed step needs a new id), or a file the launcher writes, listed in
-  a `managed()` list (like the one in `linux/Agents.kt`, collected in
-  `Runtime.kt`), synced by `upgrade/ManagedFiles.kt`. See "Updates" above.
-- **A saved format** (preferences, JSON in `files/`): it is stored through
-  `upgrade/Versioned.kt`: bump its version and add a migration; never drop the old reader.
+The plans in [docs/plans](plans/) record upstream design history.

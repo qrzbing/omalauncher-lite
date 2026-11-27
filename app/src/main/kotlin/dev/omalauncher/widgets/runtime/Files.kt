@@ -19,7 +19,7 @@ import java.io.File
 private const val MAX_FILE_BYTES = 1 shl 20
 
 /**
- * [file]'s text now and after every change, for `source x = file(...)`.
+ * [file]'s text now and after every change, for native sources and configuration.
  * Changes arrive through inotify on its folder, so a file replaced by a rename
  * (how editors and `jq ... > tmp && mv` save) is seen too. A stat every few
  * seconds covers a folder that doesn't exist yet or was replaced. A missing

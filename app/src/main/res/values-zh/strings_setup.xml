@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">把 omarchy 放上主屏幕</string>
+    <string name="linux_welcome_body">Omarchy 的主题和壁纸、你的 Android 应用，以及主屏幕小组件。</string>
+    <string name="linux_welcome_start">开始</string>
+    <string name="linux_welcome_start_hint">现在下载这个主题的壁纸，并在后台下载 Omarchy 的其他主题（约 70 MB）。</string>
+    <string name="linux_welcome_getting">正在获取 %1$s</string>
+    <string name="linux_welcome_theme_failed">主题没有下载成功</string>
+    <string name="linux_welcome_wallpaper">下载它的壁纸</string>
+    <string name="linux_welcome_skip">不要壁纸，继续</string>
+    <string name="linux_welcome_skip_hint">主题的颜色照样生效。启动器稍后会再试，你也可以在 设置 › 外观 中下载。</string>
+
+    <string name="linux_theme_label">主题</string>
+    <string name="linux_more_themes">更多主题 ›</string>
+
+    <string name="linux_try_again">重试</string>
+
+    <string name="linux_gpu_turn_off">关闭</string>
+    <string name="linux_gpu_turn_on">开启</string>
+
+    <string name="licenses_title">开源许可</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\n它包含以下开源软件。</string>
+    <string name="licenses_website">网站</string>
+    <string name="licenses_use_omarchy">随应用附带、供首次运行使用的主题颜色</string>
+    <string name="licenses_use_nerd_fonts">符号字体</string>
+    <string name="licenses_use_weather_icons">符号字体中的天气图标</string>
+    <string name="licenses_use_mdi">符号字体中的图标</string>
+    <string name="licenses_use_compose">用户界面</string>
+    <string name="licenses_use_jetpack">activity、Compose 及其他 AndroidX 库</string>
+    <string name="licenses_use_kotlin">语言运行时</string>
+    <string name="licenses_use_commons_compress">解压下载内容</string>
+    <string name="licenses_use_androidsvg">绘制 SVG 图标</string>
+    <string name="licenses_use_zxing">绘制分享小组件用的二维码</string>
+    <string name="licenses_use_json">读写 JSON</string>
+</resources>

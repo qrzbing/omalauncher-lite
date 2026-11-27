@@ -6,18 +6,10 @@ local.properties
 *.iml
 .cxx/
 .kotlin/
-# fetched by scripts/fetch-proot.sh
-app/src/main/jniLibs/
-# built by scripts/fetch-ghostty-vt.sh
-app/src/main/cpp/ghostty-vt/
-# fetched by app/build.gradle.kts (sherpa-onnx)
-app/libs/
-# fastlane
-fastlane/play-store-key.json
-fastlane/report.xml
-fastlane/README.md
 *.jks
 *.keystore
-keystore.properties
 # captured by scripts/collage-captures.sh
 store/collage/raw/
+
+# Local APK delivery and verification artifacts.
+/dist/

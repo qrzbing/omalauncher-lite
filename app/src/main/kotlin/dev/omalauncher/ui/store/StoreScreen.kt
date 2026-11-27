@@ -1,12 +1,22 @@
 package dev.omalauncher.ui.store
 
+import dev.omalauncher.ui.keyScrolled
+import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.CodeBlock
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,15 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -70,7 +73,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
-import dev.omalauncher.linux.Agent
 import dev.omalauncher.widgets.Market
 import dev.omalauncher.widgets.StoreMessage
 import dev.omalauncher.widgets.WidgetEngine
@@ -79,10 +81,8 @@ import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.CatalogEntry
 import kotlinx.coroutines.launch
 import dev.omalauncher.ui.BracketAction
-import dev.omalauncher.ui.CodeBlock
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.ImageViewer
-import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.LocalPanelBack
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.OverlayPanel
@@ -95,13 +95,11 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.bleed
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.home.SearchField
-import dev.omalauncher.ui.keyScrolled
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
 
 /**
- * The store, with a toggle between widgets and apps. Widgets: built-in terminal tiles (a plain shell,
- * and one per installed coding agent), then reviewed widgets from the marketplace repo as a grid of previews, with search
+ * The store, with a toggle between widgets and apps, listing compatible community components with search
  * and category tabs (one for the newest, one for full-screen widgets, faces, as portrait screenshots).
  * Apps: the reviewed ones, the same way.
  * Tapping one opens its page, which shows what it installs and runs; from there a widget goes on the current page,
@@ -110,7 +108,6 @@ import dev.omalauncher.ui.takesPassedKeys
 @Composable
 fun StoreScreen(
     engine: WidgetEngine,
-    agents: List<Agent>,
     page: Int,
     /** The Omarchy theme in use, so previews show widgets in its colors. */
     theme: String?,
@@ -178,7 +175,6 @@ fun StoreScreen(
                         market = market,
                         e = e,
                         theme = theme,
-                        linux = engine.linux,
                         page = page,
                         message = message,
                         modifier = modifier,
@@ -204,7 +200,7 @@ fun StoreScreen(
                     )
                 }
                 val list = @Composable { modifier: Modifier ->
-                    StoreList(engine, market, faces, agents, page, theme, filter, if (wide) picked?.key else null, modifier, select, onDismiss, onOpenApp)
+                    StoreList(engine, market, faces, page, theme, filter, if (wide) picked?.key else null, modifier, select, onDismiss, onOpenApp)
                 }
                 when {
                     // Side by side: the grid, and the picked widget's page beside it.
@@ -272,7 +268,6 @@ private fun StoreList(
     engine: WidgetEngine,
     market: Market,
     faces: Market?,
-    agents: List<Agent>,
     page: Int,
     theme: String?,
     filter: StoreFilter,
@@ -340,41 +335,6 @@ private fun StoreList(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (market.kind == OwlKind.Widget && filter.tab == ALL && q.isEmpty()) {
-                // One row that scrolls sideways, so a long list of agents doesn't push the catalog off the screen.
-                item(key = "builtin", span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Caption(stringResource(R.string.store_builtin))
-                        // Scrolls under the panel's padding, as the tabs do.
-                        Row(
-                            Modifier.bleed(PanelPadding).horizontalScroll(rememberScrollState()).padding(horizontal = PanelPadding),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            BuiltInEntry(stringResource(R.string.store_terminal), stringResource(R.string.store_terminal_details), added = false, page = page) {
-                                scope.launch {
-                                    engine.addTerminalWidget(page)
-                                    onDismiss()
-                                }
-                            }
-                            for (agent in agents) {
-                                key(agent.bin) {
-                                    BuiltInEntry(
-                                        agent.name,
-                                        stringResource(R.string.store_agent_details, agent.command),
-                                        added = engine.hasAgentWidget(agent),
-                                        page = page,
-                                    ) {
-                                        scope.launch {
-                                            engine.addAgentWidget(agent, page)
-                                            onDismiss()
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
             // The featured row is there while the catalog loads too, empty: the grid keeps its first item in view, which
             // would otherwise be the caption below, with the row scrolled away above it once it came.
             if (featuring) {
@@ -382,7 +342,7 @@ private fun StoreList(
                     if (featured.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Caption(stringResource(R.string.store_featured))
                         LazyRow(Modifier.bleed(PanelPadding), contentPadding = PaddingValues(horizontal = PanelPadding), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(featured, key = { it.key }) { l -> FeaturedCard(l.market, l.e, theme, engine.linux, selected = l.key == selected) { onOpen(l) } }
+                            items(featured, key = { it.key }) { l -> FeaturedCard(l.market, l.e, theme, selected = l.key == selected) { onOpen(l) } }
                         }
                         Spacer(Modifier.height(4.dp))
                     }
@@ -407,11 +367,11 @@ private fun StoreList(
             }
             items(shown, key = { it.key }) { l ->
                 if (apps) {
-                    AppRow(l.market, l.e, engine.linux, selected = l.key == selected, onOpen = { onOpen(l) }, onOpenApp = onOpenApp)
+                    AppRow(l.market, l.e, selected = l.key == selected, onOpen = { onOpen(l) }, onOpenApp = onOpenApp)
                 } else if (filter.tab == FULL_SCREEN) {
-                    FullScreenCard(l.market, l.e, theme, engine.linux, selected = l.key == selected) { onOpen(l) }
+                    FullScreenCard(l.market, l.e, theme, selected = l.key == selected) { onOpen(l) }
                 } else {
-                    Card(l.market, l.e, theme, engine.linux, selected = l.key == selected) { onOpen(l) }
+                    Card(l.market, l.e, theme, selected = l.key == selected) { onOpen(l) }
                 }
             }
         }
@@ -479,7 +439,6 @@ private fun kindPlural(kind: OwlKind) =
         OwlKind.Face -> R.string.store_kind_faces
         OwlKind.App -> R.string.store_kind_apps
         OwlKind.Panel -> R.string.store_kind_panels
-        OwlKind.Keybar -> R.string.store_kind_keybars
         OwlKind.Strip -> R.string.store_kind_strips
     }
 
@@ -491,7 +450,6 @@ internal fun kindName(kind: OwlKind) =
         OwlKind.Face -> R.string.store_kind_face
         OwlKind.App -> R.string.store_kind_app
         OwlKind.Panel -> R.string.store_kind_panel
-        OwlKind.Keybar -> R.string.store_kind_keybar
         OwlKind.Strip -> R.string.store_kind_strip
     }
 
@@ -502,7 +460,6 @@ private fun pickText(kind: OwlKind) =
         OwlKind.Face -> R.string.store_pick_face
         OwlKind.App -> R.string.store_pick_app
         OwlKind.Panel -> R.string.store_pick_panel
-        OwlKind.Keybar -> R.string.store_pick_keybar
         OwlKind.Strip -> R.string.store_pick_strip
     }
 
@@ -511,8 +468,6 @@ private fun StoreMessage.resolve() = if (arg == null) stringResource(text) else 
 
 private val CardIconSize = 32.dp
 
-/** A built-in entry's width, room for "tap to add to page 10". */
-private val BuiltInWidth = 180.dp
 private val DetailIconSize = 48.dp
 private val AppDetailIconSize = 72.dp
 
@@ -581,33 +536,6 @@ private fun Modifier.runningLine(
 
 private const val RUNNING_LINE_MS = 2400
 
-/** A built-in entry, a card in the built-in row: a terminal tile, plain or running an agent's CLI, straight from the launcher rather than the catalog. */
-@Composable
-private fun BuiltInEntry(
-    name: String,
-    details: String,
-    added: Boolean,
-    page: Int,
-    onAdd: () -> Unit,
-) {
-    Column(
-        Modifier
-            .width(BuiltInWidth)
-            .frame(1.dp, Palette.border, radius = 12.dp)
-            .clickable(enabled = !added, onClick = onAdd)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        val small = Mono.copy(color = Palette.muted, fontSize = TextSize.Small)
-        BasicText(name, style = Mono.copy(fontSize = TextSize.Body), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText(details, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (added) {
-            BasicText(stringResource(R.string.store_on_home), style = small.copy(color = Palette.green), maxLines = 1)
-        } else {
-            BasicText(stringResource(R.string.store_tap_to_add, page), style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
 
 @Composable
 private fun rememberPreview(
@@ -667,7 +595,6 @@ private fun Card(
     market: Market,
     e: CatalogEntry,
     theme: String?,
-    linux: Boolean,
     selected: Boolean,
     onOpen: () -> Unit,
 ) {
@@ -688,7 +615,7 @@ private fun Card(
         // An app's icon goes before its name and status, as in the drawer; widgets have none.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EntryIcon(market, e, CardIconSize)
-            CardLabel(market, e, linux, Modifier.weight(1f))
+            CardLabel(market, e, Modifier.weight(1f))
         }
     }
 }
@@ -738,12 +665,11 @@ private fun ScreenTop(
 private fun CardLabel(
     market: Market,
     e: CatalogEntry,
-    linux: Boolean,
     modifier: Modifier = Modifier,
     shape: Boolean = true,
     description: String? = null,
 ) {
-    val (status, color) = cardStatus(market, e, linux, shape)
+    val (status, color) = cardStatus(market, e, shape)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BasicText(e.name, Modifier.weight(1f, fill = false), style = Mono.copy(fontSize = TextSize.Body), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -759,7 +685,6 @@ private fun CardLabel(
 private fun cardStatus(
     market: Market,
     e: CatalogEntry,
-    linux: Boolean,
     /** Whether it says what shape [e] is, its size or full screen, after its category. */
     shape: Boolean = true,
 ): Pair<String, Color> {
@@ -768,8 +693,7 @@ private fun cardStatus(
         busy != null -> stringResource(busy) to Palette.accent
         market.hasUpdate(e) -> stringResource(R.string.store_update_available) to Palette.accent
         market.installedVersion(e) != null -> stringResource(R.string.store_installed) to Palette.green
-        !e.supported -> stringResource(R.string.store_needs_newer) to Palette.red
-        !linux && e.needsLinux -> stringResource(R.string.store_needs_linux) to Palette.muted
+        !e.supported -> e.unsupportedReason.orEmpty() to Palette.red
         else -> "${category(e)}${if (shape) shapeText(market, e) else pagesText(e)}" to Palette.muted
     }
 }
@@ -783,7 +707,6 @@ private fun FullScreenCard(
     market: Market,
     e: CatalogEntry,
     theme: String?,
-    linux: Boolean,
     selected: Boolean,
     onOpen: () -> Unit,
 ) {
@@ -791,7 +714,7 @@ private fun FullScreenCard(
     CardFrame(selected, onOpen) {
         ScreenTop(preview, e.name, FullScreenPreviewTop)
         // The tab says they're full screen, so their status leaves it out.
-        CardLabel(market, e, linux, shape = false)
+        CardLabel(market, e, shape = false)
     }
 }
 
@@ -815,7 +738,6 @@ private fun FeaturedCard(
     market: Market,
     e: CatalogEntry,
     theme: String?,
-    linux: Boolean,
     selected: Boolean,
     onOpen: () -> Unit,
 ) {
@@ -824,7 +746,7 @@ private fun FeaturedCard(
         ScreenTop(preview, e.name, FeaturedTop)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EntryIcon(market, e, CardIconSize)
-            CardLabel(market, e, linux, Modifier.weight(1f), shape = false)
+            CardLabel(market, e, Modifier.weight(1f), shape = false)
         }
     }
 }
@@ -837,7 +759,6 @@ private fun FeaturedCard(
 private fun AppRow(
     market: Market,
     e: CatalogEntry,
-    linux: Boolean,
     selected: Boolean,
     onOpen: () -> Unit,
     onOpenApp: (String) -> Unit,
@@ -847,10 +768,10 @@ private fun AppRow(
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     EntryIcon(market, e, AppRowIconSize)
-    CardLabel(market, e, linux, Modifier.weight(1f), shape = false, description = e.description)
-    // Opens as the drawer does, unless it waits for Linux or an update; the page says why.
+    CardLabel(market, e, Modifier.weight(1f), shape = false, description = e.description)
+    // Opens as the drawer does, when its metadata is compatible and no update waits; the page says why.
     val installed = market.installedVersion(e)
-    if (installed != null && market.busy[e.id] == null && !market.hasUpdate(e) && (linux || !e.needsLinux)) {
+    if (e.supported && installed != null && market.busy[e.id] == null && !market.hasUpdate(e)) {
         BracketAction(stringResource(R.string.store_open), Palette.accent) { onOpenApp(installed.file) }
     }
 }
@@ -900,7 +821,6 @@ private fun Detail(
     market: Market,
     e: CatalogEntry,
     theme: String?,
-    linux: Boolean,
     page: Int,
     message: StoreMessage?,
     modifier: Modifier,
@@ -955,7 +875,7 @@ private fun Detail(
         }
         when {
             busy != null -> BasicText(stringResource(busy), style = Mono.copy(color = Palette.accent))
-            !e.supported -> BasicText(stringResource(R.string.store_needs_newer_detail, e.owl), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
+            !e.supported -> BasicText(e.unsupportedReason.orEmpty(), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
             // Settings leaves an edited one alone; here it's updated knowing what goes.
             update && market.edited(e) ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -966,8 +886,8 @@ private fun Detail(
                     BracketAction(stringResource(R.string.store_update_anyway, installed?.version.toString(), e.version), Palette.accent, Modifier.passesKeys(), onInstall)
                 }
             update -> BracketAction(stringResource(R.string.store_update, installed?.version.toString(), e.version), Palette.accent, Modifier.passesKeys(), onInstall)
-            // An app opens from here, unless it waits for Linux.
-            installed != null && market.kind == OwlKind.App && (linux || !e.needsLinux) ->
+            // An installed compatible app opens from here.
+            installed != null && market.kind == OwlKind.App ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AddedMark(market.kind)
                     Spacer(Modifier.width(8.dp))
@@ -987,7 +907,7 @@ private fun Detail(
                     when (market.kind) {
                         OwlKind.Widget -> stringResource(R.string.store_add_to_page, page)
                         OwlKind.Face -> stringResource(R.string.store_add_as_face)
-                        OwlKind.App, OwlKind.Panel, OwlKind.Keybar, OwlKind.Strip -> stringResource(R.string.store_install)
+                        OwlKind.App, OwlKind.Panel, OwlKind.Strip -> stringResource(R.string.store_install)
                     },
                     Palette.accent,
                     // Keys on it wait out the install, for the open an app ends with.
@@ -1018,7 +938,6 @@ private fun Detail(
             }
         }
         message?.let { BasicText(it.resolve(), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
-        if (!linux && e.needsLinux) NeedsLinuxNote(market.kind == OwlKind.App)
         if (appPage) {
             Spacer(Modifier.height(6.dp))
             shots()
@@ -1027,7 +946,7 @@ private fun Detail(
         }
 
         Spacer(Modifier.height(4.dp))
-        InstallDisclosure(e.requires, e.commands) {
+        run {
             if (market.changedSinceApproval(e)) {
                 BasicText(stringResource(R.string.store_changed_since_approval), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small))
             }
@@ -1059,40 +978,8 @@ internal fun AddedMark(kind: OwlKind) =
             OwlKind.Face -> stringResource(R.string.store_added_face)
             OwlKind.App -> stringResource(R.string.store_added_app)
             OwlKind.Panel -> stringResource(R.string.store_added_panel)
-            // Shown only as keybar.owl or strip.owl, the file's name in the widgets folder.
-            OwlKind.Keybar, OwlKind.Strip -> stringResource(R.string.store_added_keybar)
+            // The strip is saved as a configuration file in the widgets folder.
+            OwlKind.Strip -> stringResource(R.string.store_added_strip)
         },
         style = Mono.copy(color = Palette.green),
     )
-
-/** Why one that runs commands in Arch doesn't work yet, and where it waits meanwhile. */
-@Composable
-internal fun NeedsLinuxNote(app: Boolean) =
-    BasicText(
-        if (app) {
-            stringResource(R.string.store_needs_linux_app)
-        } else {
-            stringResource(R.string.store_needs_linux_widget)
-        },
-        style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-    )
-
-/**
- * What a widget or app installs and runs, shown before it's added: the store's
- * entries and shared links say it the same way. [notice] goes between the two.
- */
-@Composable
-internal fun InstallDisclosure(
-    requires: Map<String, List<String>>,
-    commands: List<String>,
-    notice: @Composable () -> Unit = {},
-) {
-    val packages = requires.entries.joinToString("; ") { (m, l) -> "$m: ${l.joinToString(", ")}" }.ifEmpty { stringResource(R.string.store_packages_none) }
-    // A stop for keys, at the end of a page that may have nothing else to scroll it there.
-    Column(Modifier.keyScrolled(around = true), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(stringResource(R.string.store_installs_packages, packages), style = Mono.copy(fontSize = TextSize.Small))
-        notice()
-        BasicText(stringResource(if (commands.isEmpty()) R.string.store_runs_no_commands else R.string.store_runs_commands), style = Mono.copy(fontSize = TextSize.Small))
-    }
-    for (c in commands) CodeBlock(c.trimEnd())
-}

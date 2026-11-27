@@ -94,7 +94,7 @@ its faces, false face by face; spheres, cylinders and terrain are smooth unless 
 | `plane(n)` | a square on the ground, facing up, of `n` x `n` cells; an `image` repeats once per cell |
 | `terrain(heights, colors)` | ground from rows of heights, one unit apart, the first row at the back (-z); `colors`, optional, are its cells', rows one shorter each way. An `image` repeats once per cell |
 | `mesh(points, faces, colors)` | your own: `points` are `[x, y, z]`, `faces` lists of three or more point numbers (from 0) going counterclockwise as seen from outside, `colors` optional, one per face |
-| `parseObj(text, materials)` | a Wavefront OBJ file's text (from `file(...)` or `http(...)`): its points, faces and texture places. `materials` maps the names its `usemtl` lines use to colors, `{hull: accent, glass: cyan}` |
+| `parseObj(text, materials)` | a Wavefront OBJ file's text (from `http(...)`): its points, faces and texture places. `materials` maps the names its `usemtl` lines use to colors, `{hull: accent, glass: cyan}` |
 
 A mesh isn't a list: it has no 1000-item limit, up to 65536 triangles. Colors in a mesh, like a face's `accent`,
 follow the theme. A file's mesh is `null` until the file has loaded, and a `model` of `null` draws nothing.

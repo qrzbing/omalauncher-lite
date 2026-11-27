@@ -5,12 +5,10 @@
     <string name="style_home_screen">ホーム画面</string>
     <string name="style_widgets">ウィジェット</string>
     <string name="style_screens">画面</string>
-    <string name="style_keybar">ターミナルのキーバー</string>
     <string name="style_system_bars">システムバー</string>
     <string name="style_launcher_widgets">ランチャーとウィジェット</string>
     <string name="style_theme">テーマ</string>
     <string name="style_background">背景</string>
-    <string name="style_terminal">ターミナル</string>
 
     <string name="style_icons">アイコン</string>
     <string name="style_monochrome">モノクロ</string>
@@ -64,15 +62,7 @@
     <string name="style_more_settings">枠線やバーの色など、その他の設定：%1$s</string>
 
     <string name="style_keys">キー</string>
-    <string name="style_keybar_removed">削除済み</string>
-    <string name="style_keybar_errors">エラーあり</string>
-    <string name="style_keybar_stock">標準</string>
-    <string name="style_keybar_edited">編集済み</string>
-    <string name="style_keybar_edit">エージェントで編集</string>
-    <string name="style_keybar_back_to_stock">標準に戻す</string>
-    <string name="style_keybar_gone">%1$s が見つからないため、標準のキーを表示しています</string>
-    <string name="style_keybar_restore_title">標準のキーに戻しますか？</string>
-    <string name="style_keybar_restore_message">現在の keybar.owl は、このランチャーに付属のものに置き換えられます。</string>
+    <string name="style_file_errors">エラーあり</string>
     <string name="style_strip">アプリのバー</string>
     <string name="style_strip_removed">削除済み</string>
     <string name="style_strip_stock">標準</string>
@@ -92,7 +82,7 @@
     <string name="style_remove">削除</string>
     <string name="style_remove_theme_title">%1$s を削除しますか？</string>
     <string name="style_remove_theme_builtin">加えた変更は失われますが、Omarchy 版は残ります。</string>
-    <string name="style_remove_deleted">スマートフォンと Linux の両方から削除されます。</string>
+    <string name="style_remove_deleted">スマートフォンから削除されます。</string>
     <string name="style_themes_downloading">Omarchy のほかのテーマを github.com/omacom/omarchy からダウンロードしています（約 70 MB）。</string>
     <string name="style_themes_not_installed">Omarchy のテーマはまだインストールされていません。github.com/omacom/omarchy からダウンロードします（約 70 MB）。</string>
     <string name="style_downloading">ダウンロード中… %1$d MB</string>
@@ -105,14 +95,7 @@
     <string name="style_wallpaper_use">android の壁紙とシステムカラーに使う</string>
     <string name="style_remove_background_title">背景を削除しますか？</string>
 
-    <string name="style_terminal_hint">これから開くターミナルに適用 · フォントは pacman で追加できます（例：ttf-cascadia-code）</string>
     <string name="style_keyboard_suggestions">入力候補</string>
-    <string name="style_keyboard_suggestions_hint">入力候補、グライド入力、音声入力が使えます。テキストは単語ごとにターミナルへ送られます · 次にキーボードを開いたときから適用</string>
-    <string name="style_terminal_opens_in">開くターミナル</string>
-    <string name="style_terminal_built_in_hint">omaterminal：Omalauncher 自身のターミナル。ほかのアプリと同じくスマホのキーボードで入力できます · これから開くターミナルに適用</string>
-    <plurals name="style_terminal_size">
-        <item quantity="other">%1$s pt · 縦向きで %2$d 桁</item>
-    </plurals>
 
     <string name="pages_title">ページ</string>
     <string name="pages_intro">ホームのページを左から順に並べています。≡ をドラッグすると移動できます。キーボードでは、Enter で ≡ をつかみ、矢印キーで移動します。ホームは、タイルのある最初のページで開きます。それより前にある全画面ウィジェットは、その左側に並びます。</string>
@@ -139,18 +122,10 @@
     <string name="gestures_has_errors">%1$s（エラーあり）</string>
     <string name="gestures_missing">%1$s（ファイルなし）</string>
     <string name="gestures_edit">編集</string>
-    <string name="gestures_hint">パネルは owl ファイルで、ドロワーもそのひとつです。ウィジェットと同じように編集でき、ホームのメニューからエージェントで新しく作ることもできます。上スワイプが「なし」でも、バーをタップすればドロワーが開きます</string>
+    <string name="gestures_hint">パネルは owl ファイルで、ドロワーもそのひとつです。ウィジェットと同じように編集できます。上スワイプが「なし」でも、バーをタップすればドロワーが開きます</string>
     <string name="gestures_stock_drawer">標準のドロワー</string>
     <string name="gestures_drawer_shows">ドロワーは「%1$s」になります</string>
     <string name="gestures_swipe_down_nothing">下スワイプでは何も開きません</string>
     <string name="gestures_until_fixed">修正されるまで、%1$s：%2$s</string>
-    <string name="gestures_keybar_until_fixed">修正されるまで、ターミナルのキーバーは標準のものになります：%1$s</string>
     <string name="gestures_strip_until_fixed">修正されるまで、アプリのバーは標準のものになります：%1$s</string>
-
-    <string name="agents_title">コーディングエージェント</string>
-    <string name="agents_intro">Omarchy と同じ方法でインストールします（ほとんどは mise を使用）。ログイン画面はブラウザで開きます。API キーは、キーボードのクリップボードから貼り付けてください。</string>
-    <string name="agents_open">開く</string>
-    <string name="agents_remove">削除</string>
-    <string name="agents_still_running">%1$s はまだ実行中です。閉じてから、もう一度削除してください</string>
-    <string name="agents_install">インストール</string>
 </resources>

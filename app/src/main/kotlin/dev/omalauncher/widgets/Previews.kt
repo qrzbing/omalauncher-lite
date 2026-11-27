@@ -23,7 +23,6 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.omalauncher.ui.LauncherDirection
-import dev.omalauncher.ui.KeybarPreview
 import dev.omalauncher.ui.home.StripPreview
 import dev.omalauncher.ui.home.LocalOffscreen
 import dev.omalauncher.ui.home.OwlAppWindow
@@ -39,13 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
-/**
- * Renders widgets to PNGs off screen, for agents editing them in the guest:
- * they can't see the phone, so `.preview/<file>.png` shows them what the
- * tile looks like. The tile is drawn exactly as on the home screen, on a
- * private virtual display the size of the tile, so it works while the home
- * screen is hidden behind the agent's terminal.
- */
+/** Renders native widgets to PNGs for previews and static checks. */
 internal class Previews(
     private val context: Context,
 ) {
@@ -70,10 +63,6 @@ internal class Previews(
                 focused = false,
                 modifier = Modifier.fillMaxSize(),
                 onTap = {},
-                needs = emptyList(),
-                install = null,
-                onInstall = {},
-                onFix = {},
             )
         }
 
@@ -90,7 +79,6 @@ internal class Previews(
             when (instance.program.kind) {
                 OwlKind.App -> OwlAppWindow(spec, instance)
                 OwlKind.Panel -> PanelPreview(instance)
-                OwlKind.Keybar -> KeybarPreview(instance)
                 OwlKind.Strip -> StripPreview(instance)
                 else -> WidgetScreenPanel(spec, instance, onDismiss = {})
             }

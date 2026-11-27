@@ -1,14 +1,16 @@
 package dev.omalauncher.widgets.runtime
 
-import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Num
 import dev.omalauncher.widgets.lang.Value
+import dev.omalauncher.widgets.lang.Str
+import dev.omalauncher.widgets.lang.WidgetError
 import kotlinx.coroutines.flow.Flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.io.File
 
@@ -21,10 +23,6 @@ class WidgetInstanceFrameTest {
             zoom: Double,
         ): EmbeddedBrowser = error("no browser")
 
-        override suspend fun cmd(
-            command: String,
-            timeoutSeconds: Int,
-        ): ShellResult = error("no shell")
 
         override suspend fun http(
             url: String,
@@ -33,17 +31,9 @@ class WidgetInstanceFrameTest {
             body: ByteArray?,
             method: String,
             pin: String?,
-        ): ShellResult = error("no http")
+        ): HttpResult = error("no http")
 
-        override fun run(
-            command: String,
-            done: (ShellResult?) -> Unit,
-        ) = error("no run")
 
-        override suspend fun stream(
-            command: String,
-            onLine: (String) -> Unit,
-        ) = error("no stream")
 
         override fun android(name: String): Value = error("no android")
 
@@ -53,20 +43,28 @@ class WidgetInstanceFrameTest {
             done: () -> Unit,
         ) = error("no act")
 
-        override fun guestFile(path: String): File = error("no guest")
 
-        override fun fileUpdates(path: String): Flow<String> = error("no files")
 
-        override fun terminal(
-            command: String?,
-            fontSize: Double?,
-        ): EmbeddedTerminal = error("no terminal")
+
     }
 
     private fun widget(
         src: String,
         errors: MutableList<String>,
     ) = WidgetInstance(Compiler.compile(src), Nothing(), { errors += it })
+
+    @Test fun dataDrivenLegacyAppReferencesFailBeforeReachingNativeServices() {
+        val errors = ArrayList<String>()
+        val w = widget("widget { meta { owl: 28 }\n state menu = null\n Text { text: 1 } }", errors)
+        for (key in listOf("l:foot", "linux:foot")) {
+            assertTrue(assertThrows(WidgetError::class.java) { w.act("open", listOf(Str(key))) }.message!!.contains("Linux app reference"))
+            assertThrows(WidgetError::class.java) { w.act("appAction", listOf(Str("pin"), Str(key))) }
+            assertThrows(WidgetError::class.java) { w.shortcutsInto(key, 0) }
+            assertNull(w.image("icon:$key"))
+        }
+        assertTrue(assertThrows(WidgetError::class.java) { w.act("appAction", listOf(Str("voice"), Str("o:app.owl"))) }.message!!.contains("appAction(voice)"))
+        assertTrue(errors.any { it.contains("Linux app reference") })
+    }
 
     @Test fun everyFrameMovesByTheTimeSinceTheLastFrame() {
         val errors = ArrayList<String>()

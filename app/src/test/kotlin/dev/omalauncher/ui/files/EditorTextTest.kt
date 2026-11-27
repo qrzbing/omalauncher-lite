@@ -23,7 +23,7 @@ class EditorTextTest {
         assertArrayEquals("a=1\r\nb=2\r\n".toByteArray(), encodeEditorText(read.text, read.crlf))
     }
 
-    @Test fun binaryAndBigFilesAreLeftToMicro() {
+    @Test fun binaryAndBigFilesAreRejected() {
         assertEquals(EditorFile.Binary, readEditorFile(tmp.newFile("nul").apply { writeBytes(byteArrayOf(65, 0, 66)) }))
         assertEquals(EditorFile.Binary, readEditorFile(tmp.newFile("latin1").apply { writeBytes(byteArrayOf(0x63, 0xe9.toByte())) }))
         assertEquals(EditorFile.TooBig, readEditorFile(tmp.newFile("big").apply { writeBytes(ByteArray(EDITOR_MAX_BYTES.toInt() + 1) { 65 }) }))
@@ -54,9 +54,8 @@ class EditorTextTest {
         assertNull(findMatch(text, "", 0))
     }
 
-    @Test fun gitMessagesAreProse() {
-        assertTrue(isProse("COMMIT_EDITMSG"))
+    @Test fun notesAreProse() {
         assertTrue(isProse("notes.md"))
-        assertFalse(isProse("hyprland.conf"))
+        assertFalse(isProse("colors.toml"))
     }
 }

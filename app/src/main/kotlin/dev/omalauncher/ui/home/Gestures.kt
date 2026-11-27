@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -32,7 +31,6 @@ import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.editWidgetCommand
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -51,7 +49,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 
 /**
- * What swiping up and swiping down on home open, kept in style.toml so agents can set them too: the file name of a
+ * What swiping up and swiping down on home open, kept in style.toml for manual editing: the file name of a
  * panel (`panel "…" { }`; swiping up opens drawer.owl, the app drawer, by default), or "none".
  */
 class Gestures(
@@ -93,7 +91,7 @@ internal fun Runtime.gestureLabel(choice: String) =
     if (choice == Gestures.NONE) gestures.context.getString(R.string.gestures_nothing) else widgets.panels().firstOrNull { it.file.name == choice }?.name ?: choice.removeSuffix(".owl")
 
 /**
- * Picked panels that don't compile, drawer.owl, keybar.owl and strip.owl, for home's error banner: without a tile, nothing else would say so,
+ * Picked panels that don't compile, drawer.owl and strip.owl, for home's error banner: without a tile, nothing else would say so,
  * and the drawer quietly shows another until they're fixed.
  */
 internal fun Runtime.gestureProblems(): List<Pair<String, List<String>>> {
@@ -110,13 +108,11 @@ internal fun Runtime.gestureProblems(): List<Pair<String, List<String>>> {
             val spec = widgets.panels().firstOrNull { it.file.name == choice && it.error != null } ?: return@mapNotNull null
             spec.file.name to listOf(context.getString(R.string.gestures_until_fixed, what, spec.error!!.lineSequence().first()))
         }
-    // keybar.owl too: the stock keys stand in for it as quietly.
-    val keys = widgets.specs.firstOrNull { it.file.name == WidgetEngine.KEYBAR && it.error != null }?.let { it.file.name to listOf(context.getString(R.string.gestures_keybar_until_fixed, it.error!!.lineSequence().first())) }
     // strip.owl as well, while home shows a strip: the stock one stands in.
     val strip =
         widgets.specs.firstOrNull { it.file.name == WidgetEngine.STRIP && it.error != null && LauncherStyle.recentApps }
             ?.let { it.file.name to listOf(context.getString(R.string.gestures_strip_until_fixed, it.error!!.lineSequence().first())) }
-    return panels + listOfNotNull(keys, strip)
+    return panels + listOfNotNull(strip)
 }
 
 /**
@@ -249,14 +245,14 @@ internal fun Modifier.pullSwipe(state: LauncherState): Modifier {
 
 /**
  * Gesture settings: what swiping up and swiping down on home open, each picked from a dropdown of choices and panels,
- * owl files to edit with the agent.
+ * OWL files to edit.
  */
 @Composable
 fun GesturesScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
-    /** Opens the agent on a panel, as settings › pages does on a face. */
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    /** Opens a panel file in the native editor. */
+    onEdit: (String) -> Unit,
 ) {
     val gestures = runtime.gestures
     // A panel that doesn't compile is still listed, marked, so a pick that stopped working shows why.
@@ -264,10 +260,10 @@ fun GesturesScreen(
     val nothing = Gestures.NONE to stringResource(R.string.gestures_nothing)
     OverlayPanel(stringResource(R.string.gestures_title), onDismiss, contentWidth = ReadingWidth) {
         GestureRow(stringResource(R.string.gestures_swipe_up), panels + listOf(nothing), gestures.swipeUp) { gestures.swipeUp = it }
-        EditPanel(runtime, gestures.swipeUp, onAgent)
+        EditPanel(runtime, gestures.swipeUp, onEdit)
         Spacer(Modifier.height(8.dp))
         GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + panels, gestures.swipeDown) { gestures.swipeDown = it }
-        EditPanel(runtime, gestures.swipeDown, onAgent)
+        EditPanel(runtime, gestures.swipeDown, onEdit)
         BasicText(
             stringResource(R.string.gestures_hint),
             Modifier.padding(top = 12.dp, start = 14.dp, end = 14.dp),
@@ -276,30 +272,30 @@ fun GesturesScreen(
     }
 }
 
-/** Under a gesture opening a panel: [edit] starts the agent on its file, as one edits a face or a widget. */
+/** Under a gesture opening a panel: [edit] opens its file in the native editor, as one edits a face or a widget. */
 @Composable
 private fun EditPanel(
     runtime: Runtime,
     choice: String,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onEdit: (String) -> Unit,
 ) {
-    EditFile(runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return, onAgent)
+    EditFile(runtime.widgets.panels().firstOrNull { it.file.name == choice } ?: return, onEdit)
 }
 
 /**
- * [edit] starts the agent on [spec]'s file, as one edits a face or a widget. The whole line takes it, file name too: the
+ * [edit] opens [spec]'s file in the native editor, as one edits a face or a widget. The whole line takes it, file name too: the
  * keys' arrows then stop on it between the gestures, where a short [ edit ] at its start lost to the full row past it.
  */
 @Composable
 private fun EditFile(
     spec: WidgetSpec,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onEdit: (String) -> Unit,
 ) {
     Row(
         Modifier
             .padding(start = 6.dp, top = 2.dp)
             .fillMaxWidth()
-            .clickable { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
+            .clickable { onEdit(spec.file.absolutePath) }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

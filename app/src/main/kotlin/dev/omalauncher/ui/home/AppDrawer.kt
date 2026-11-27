@@ -40,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
@@ -59,7 +58,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.runtime.NotificationDots
 import dev.omalauncher.ui.EdgeGap
@@ -71,7 +69,7 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.leavesUpDown
 
-/** One app the drawer lists: an owl app, a Linux or Android app, or a shortcut. */
+/** One app the drawer lists: an OWL or Android app, or a shortcut. */
 internal sealed interface AppHit {
     /** Stable id, also the [dev.omalauncher.apps.AppUsage] key. */
     val key: String
@@ -91,13 +89,6 @@ internal sealed interface AppHit {
 
     /** It has a notification Android would put a dot on it for. */
     val hasDot: Boolean get() = false
-
-    data class Linux(
-        val app: LinuxApp,
-    ) : AppHit {
-        override val key get() = "l:" + app.id
-        override val label get() = app.name
-    }
 
     data class Android(
         val app: AndroidApp,
@@ -136,7 +127,7 @@ internal sealed interface AppHit {
 }
 
 internal fun allApps(runtime: Runtime): List<AppHit> =
-    runtime.widgets.apps().map { AppHit.Owl(it) } + runtime.linuxApps.apps.map { AppHit.Linux(it) } + runtime.androidApps.apps.map { AppHit.Android(it) } +
+    runtime.widgets.apps().map { AppHit.Owl(it) } + runtime.androidApps.apps.map { AppHit.Android(it) } +
         runtime.androidApps.shortcuts.map { AppHit.Shortcut(it) }
 
 /** What the app cells do: open, pin to home, the Android app's info and uninstall, removing a shortcut, and an owl app's edit, share and remove. */
@@ -148,10 +139,8 @@ internal class AppHandlers(
     val remove: (AndroidShortcut) -> Unit,
     /** An Android app's shortcuts, for its long-press menu. */
     val shortcuts: (AndroidApp) -> ShortcutMenu,
-    /** Opens the default agent on an owl app's file. */
+    /** Opens an OWL app's file in the native editor. */
     val edit: (WidgetSpec) -> Unit,
-    /** Opens Voice on an owl app's file, to say what to change. */
-    val voice: (WidgetSpec) -> Unit,
     /** Shares an owl app as a link or QR code, as a widget is shared. */
     val share: (WidgetSpec) -> Unit,
     /** Removes an owl app's file, and its icon from home. */
@@ -163,7 +152,6 @@ internal val AppHit.kind: String
     get() =
         when (this) {
             is AppHit.Android -> "android"
-            is AppHit.Linux -> "linux"
             is AppHit.Owl -> "owl"
             is AppHit.Shortcut -> "shortcut"
         }
@@ -178,13 +166,11 @@ internal val AppHit.profileKind: String?
         }
 
 /**
- * The long-press menu's entries, as the words `appAction(word, key)` takes: pin to home, for owl apps editing (with
- * an agent in a terminal, or by [voice] while Voice can talk), sharing and removing, for Android apps their info and uninstall, and for shortcuts removing them.
+ * The long-press menu's entries, as the words `appAction(word, key)` takes: pin to home, for OWL apps editing, sharing and removing, for Android apps their info and uninstall, and for shortcuts removing them.
  */
-internal fun AppHit.actionWords(voice: Boolean = true): List<String> =
+internal fun AppHit.actionWords(): List<String> =
     when (this) {
-        is AppHit.Linux -> listOf("pin")
-        is AppHit.Owl -> listOfNotNull("pin", "edit", if (voice) "voice" else null, "share", "remove")
+        is AppHit.Owl -> listOf("pin", "edit", "share", "remove")
         is AppHit.Android -> listOfNotNull("pin", "info", if (app.system) null else "uninstall")
         is AppHit.Shortcut -> listOf("pin", "remove")
     }
@@ -206,7 +192,6 @@ internal fun AppHit.act(
                 else -> {}
             }
         "edit" -> (this as? AppHit.Owl)?.let { handlers.edit(it.spec) }
-        "voice" -> (this as? AppHit.Owl)?.let { handlers.voice(it.spec) }
         "share" -> (this as? AppHit.Owl)?.let { handlers.share(it.spec) }
     }
 }
@@ -214,7 +199,6 @@ internal fun AppHit.act(
 /** The app's icon and its silhouette, each null until loaded or if it has none. */
 internal fun AppHit.icons(runtime: Runtime): Pair<ImageBitmap?, ImageBitmap?> =
     when (this) {
-        is AppHit.Linux -> runtime.linuxApps.icons[app.id] to runtime.linuxApps.masks[app.id]
         is AppHit.Owl -> runtime.owlIcon(spec, mono = false) to runtime.owlIcon(spec, mono = true)
         is AppHit.Android -> runtime.androidApps.icons[app.key] to runtime.androidApps.masks[app.key]
         is AppHit.Shortcut -> runtime.androidApps.icons[shortcut.key] to runtime.androidApps.masks[shortcut.key]
@@ -224,7 +208,6 @@ internal fun AppHit.icons(runtime: Runtime): Pair<ImageBitmap?, ImageBitmap?> =
 internal fun AppHit.open(runtime: Runtime) {
     runtime.usage.record(key)
     when (this) {
-        is AppHit.Linux -> runtime.launch(app)
         is AppHit.Android -> runtime.androidApps.open(app)
         is AppHit.Shortcut -> runtime.androidApps.open(shortcut)
         is AppHit.Owl -> runtime.openOwlApp(spec.file.name)
@@ -243,7 +226,6 @@ internal fun appIconOf(
     val id = key.substringAfter(':')
     return when (key.substringBefore(':')) {
         "a", "s" -> (if (mono) runtime.androidApps.masks else runtime.androidApps.icons)[id]
-        "l" -> (if (mono) runtime.linuxApps.masks else runtime.linuxApps.icons)[id]
         "o" -> runtime.widgets.apps().firstOrNull { it.file.name == id }?.let { runtime.owlIcon(it, mono) }
         else -> null
     }
@@ -373,7 +355,6 @@ internal fun recentApps(
             when (key.substringBefore(':')) {
                 "a" -> android.byKey[id]?.let(AppHit::Android)
                 "s" -> android.shortcuts.lastOrNull { it.key == id }?.let(AppHit::Shortcut)
-                "l" -> runtime.linuxApps.apps.lastOrNull { it.id == id }?.let(AppHit::Linux)
                 "o" -> owl.lastOrNull { it.file.name == id }?.let(AppHit::Owl)
                 else -> null
             }
@@ -448,10 +429,9 @@ internal fun SearchField(
     )
 }
 
-/** The gear that opens settings, in the drawer and the home menu; a dot while system updates wait. */
+/** The gear that opens settings in the drawer and home menu. */
 @Composable
 internal fun SettingsButton(
-    runtime: Runtime,
     onClick: () -> Unit,
 ) {
     Box(
@@ -463,15 +443,5 @@ internal fun SettingsButton(
         contentAlignment = Alignment.Center,
     ) {
         Image(Icons.Gear, stringResource(R.string.home_settings), Modifier.size(22.dp), colorFilter = ColorFilter.tint(Palette.accent))
-        // Updates are waiting: settings › system updates lists them.
-        if ((runtime.updates.pending?.count ?: 0) > 0) {
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .size(8.dp)
-                    .background(Palette.red, CircleShape),
-            )
-        }
     }
 }

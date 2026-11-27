@@ -32,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -49,17 +48,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
-import dev.omalauncher.linux.AGENTS
-import dev.omalauncher.linux.Agent
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.LinuxState
-import dev.omalauncher.linux.Stage
 import dev.omalauncher.theme.BundledTheme
 import dev.omalauncher.theme.ThemeStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Glyph
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
@@ -73,19 +67,11 @@ import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.takesPassedKeys
 
-/**
- * The first-run screen: pick a theme and, optionally, set up Linux. Start
- * fetches Omarchy's themes, then the home screen opens; a Linux install
- * carries on in the background.
- */
+/** First run picks and downloads a theme before opening the home screen. */
 @Composable
 internal fun SetupScreen(runtime: Runtime) {
     val themes = runtime.themes
-    var linux by rememberSaveable { mutableStateOf(false) }
-    // Claude Code first, like Omarchy's default agent; the first picked becomes the launcher's default.
-    var picked by rememberSaveable { mutableStateOf(listOf(AGENTS.first().bin)) }
     var started by remember { mutableStateOf(false) }
-    val install = rememberLinuxInstall(runtime)
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -111,17 +97,16 @@ internal fun SetupScreen(runtime: Runtime) {
                 if (started) {
                     ThemeDownloadProgress(themes.choices.firstOrNull { it.name == themes.picked }?.title?.lowercase() ?: themes.picked, error, onRetry = ::fetchTheme, onSkip = runtime::finishWelcome)
                 } else {
-                    Welcome(themes, pickedFocus, linux, { linux = !linux }, picked) { bin -> picked = if (bin in picked) picked - bin else picked + bin }
+                    Welcome(themes, pickedFocus)
                 }
             }
         }
-        // The start button stays in reach while the agent list scrolls.
+        // The start button stays in reach while the theme selection scrolls.
         if (!started) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(start = Gutter, end = Gutter, top = 12.dp, bottom = 16.dp)) {
                 Appear(3) {
-                    StartButton(linux) {
+                    StartButton() {
                         started = true
-                        if (linux) install(picked)
                         fetchTheme()
                     }
                 }
@@ -146,10 +131,6 @@ private fun Wordmark() {
 private fun Welcome(
     themes: ThemeStore,
     pickedFocus: FocusRequester,
-    linux: Boolean,
-    onToggleLinux: () -> Unit,
-    picked: List<String>,
-    onToggle: (String) -> Unit,
 ) {
     Appear(0) {
         Column {
@@ -175,49 +156,17 @@ private fun Welcome(
         // A key moving along the strip picks as it goes, as a tap does.
         ThemeStrip(themes, pickOnFocus = true, pickedFocus = pickedFocus)
     }
-    Spacer(Modifier.height(32.dp))
-    Appear(2) {
-        Column {
-            Label(stringResource(R.string.linux_welcome_linux))
-            Spacer(Modifier.height(12.dp))
-            Choice(stringResource(R.string.linux_welcome_choice), stringResource(R.string.linux_welcome_choice_detail), linux, onToggleLinux)
-            if (linux) {
-                Spacer(Modifier.height(24.dp))
-                AgentPicker(picked, onToggle)
-            }
-        }
-    }
-}
-
-/** The coding agents to install with Linux; the first picked becomes the default. */
-@Composable
-internal fun AgentPicker(
-    picked: List<String>,
-    onToggle: (String) -> Unit,
-) {
-    Column {
-        Label(stringResource(R.string.linux_agents_label))
-        BasicText(
-            stringResource(R.string.linux_agents_hint),
-            Modifier.padding(top = 4.dp, bottom = 14.dp),
-            style = Mono.copy(color = Subtle, fontSize = TextSize.Small),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (agent in AGENTS) Choice(agent.name, stringResource(agent.description), agent.bin in picked) { onToggle(agent.bin) }
-        }
-    }
 }
 
 @Composable
 private fun StartButton(
-    linux: Boolean,
     onStart: () -> Unit,
 ) {
     Column {
         // Keys on it wait out the theme's download, for try again should it fail.
-        PrimaryButton(stringResource(if (linux) R.string.linux_welcome_start_linux else R.string.linux_welcome_start), Modifier.passesKeys(), onStart)
+        PrimaryButton(stringResource(R.string.linux_welcome_start), Modifier.passesKeys(), onStart)
         BasicText(
-            stringResource(if (linux) R.string.linux_welcome_start_linux_hint else R.string.linux_welcome_start_hint),
+            stringResource(R.string.linux_welcome_start_hint),
             Modifier.padding(top = 10.dp).fillMaxWidth(),
             style = Mono.copy(color = Subtle, fontSize = TextSize.Small, lineHeight = 16.sp),
         )
@@ -260,43 +209,6 @@ private fun ThemeDownloadProgress(
     }
 }
 
-/** A toggle as a bordered row: [title], a one-line [description], and a check box. */
-@Composable
-private fun Choice(
-    title: String,
-    description: String,
-    on: Boolean,
-    onToggle: () -> Unit,
-) {
-    val border by animateColorAsState(if (on) Palette.accent else Palette.border, label = "border")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .frame(if (on) 2.dp else 1.dp, border, if (on) Palette.accent.copy(alpha = 0.08f) else Palette.background, radius = 12.dp)
-            .clickable(onClick = onToggle)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            BasicText(title, style = Mono.copy(fontSize = TextSize.Body, color = if (on) Palette.foreground else Palette.foreground.copy(alpha = 0.8f)))
-            BasicText(description, style = Mono.copy(color = Subtle, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Spacer(Modifier.width(12.dp))
-        Check(on)
-    }
-}
-
-@Composable
-private fun Check(on: Boolean) {
-    val fill by animateColorAsState(if (on) Palette.accent else Color.Transparent, label = "check")
-    Box(
-        Modifier.size(22.dp).frame(1.5.dp, if (on) Palette.accent else Palette.border, fill, radius = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (on) BasicText("✓", style = Mono.copy(color = Palette.background, fontSize = 13.sp, fontWeight = FontWeight.Bold))
-    }
-}
-
 @Composable
 internal fun PrimaryButton(
     label: String,
@@ -312,61 +224,6 @@ internal fun PrimaryButton(
         contentAlignment = Alignment.Center,
     ) {
         BasicText(label, style = Mono.copy(color = Palette.background, fontSize = TextSize.Item, fontWeight = FontWeight.Bold))
-    }
-}
-
-/** Linux setup's stages as a checklist: done, running (with its step and progress), failed or still to come. */
-@Composable
-internal fun LinuxProgress(
-    state: LinuxState,
-    agents: List<Agent>,
-    onRetry: () -> Unit,
-    /** Stops the install and deletes what it put on disk; null once it can't be (an update of an installed system). */
-    onCancel: (() -> Unit)?,
-) {
-    val failed = state as? LinuxState.Failed
-    val working = state as? LinuxState.Installing
-    val current = working?.stage ?: failed?.stage ?: Stage.Download
-    val log = working?.log ?: failed?.log.orEmpty()
-    BasicText(
-        stringResource(if (failed != null) R.string.linux_progress_stopped else R.string.linux_progress_title),
-        style = Mono.copy(fontSize = TextSize.Large, color = if (failed != null) Palette.red else Palette.foreground),
-    )
-    Spacer(Modifier.height(24.dp))
-    val stages = Stage.entries.filter { it != Stage.Agents || agents.isNotEmpty() }
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        for (stage in stages) {
-            val status =
-                when {
-                    stage.ordinal < current.ordinal -> StageStatus.Done
-                    stage != current -> StageStatus.Pending
-                    failed != null -> StageStatus.Failed
-                    else -> StageStatus.Running
-                }
-            StageRow(
-                label = if (stage == Stage.Agents) stringResource(R.string.linux_stage_agents_named, agents.joinToString { it.name }) else stringResource(stage.label),
-                status = status,
-                detail = working?.takeIf { stage == current }?.step ?: failed?.takeIf { stage == current }?.message,
-                progress = working?.takeIf { stage == current }?.progress,
-            )
-        }
-    }
-    Spacer(Modifier.height(24.dp))
-    if (failed != null) {
-        PrimaryButton(stringResource(R.string.linux_try_again), Modifier.takesPassedKeys().passesKeys(), onRetry)
-        Spacer(Modifier.height(16.dp))
-    }
-    if (onCancel != null) {
-        BracketAction(stringResource(R.string.linux_cancel_install), Palette.red, Modifier.takesPassedKeys().passesKeys(), onCancel)
-        Spacer(Modifier.height(16.dp))
-    }
-    LogTail(log, expandedByDefault = failed != null)
-    if (failed == null) {
-        BasicText(
-            stringResource(R.string.linux_progress_background),
-            Modifier.padding(top = 16.dp),
-            style = Mono.copy(color = Subtle, fontSize = TextSize.Small),
-        )
     }
 }
 
@@ -421,7 +278,7 @@ private fun StageRow(
     }
 }
 
-/** A braille spinner, as terminal apps draw them. */
+/** A braille spinner while the theme downloads. */
 @Composable
 private fun Spinner() {
     val frames = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
@@ -433,33 +290,6 @@ private fun Spinner() {
         }
     }
     BasicText(frames[i].toString(), style = Mono.copy(color = Palette.accent, fontWeight = FontWeight.Bold))
-}
-
-/** The last lines of setup's output; tap for more. */
-@Composable
-private fun LogTail(
-    log: List<String>,
-    expandedByDefault: Boolean,
-) {
-    if (log.isEmpty()) return
-    var expanded by remember(expandedByDefault) { mutableStateOf(expandedByDefault) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .frame(1.dp, Palette.border, Palette.surface, radius = 10.dp)
-            .clickable { expanded = !expanded }
-            .padding(12.dp),
-    ) {
-        Row {
-            Label(stringResource(R.string.linux_output))
-            Spacer(Modifier.weight(1f))
-            BasicText(stringResource(if (expanded) R.string.linux_output_less else R.string.linux_output_more), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Small))
-        }
-        Spacer(Modifier.height(6.dp))
-        for (line in log.takeLast(if (expanded) 40 else 3)) {
-            BasicText(line, style = Mono.copy(color = Subtle, fontSize = TextSize.Small), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
 }
 
 /**

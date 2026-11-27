@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">omarchy na sua tela inicial</string>
+    <string name="linux_welcome_body">Os temas e papéis de parede do Omarchy, seus apps Android e widgets na tela inicial.</string>
+    <string name="linux_welcome_start">começar</string>
+    <string name="linux_welcome_start_hint">Baixa agora o papel de parede do tema e os outros temas do Omarchy (cerca de 70 MB) em segundo plano.</string>
+    <string name="linux_welcome_getting">obtendo %1$s</string>
+    <string name="linux_welcome_theme_failed">o tema não foi baixado</string>
+    <string name="linux_welcome_wallpaper">baixar o papel de parede</string>
+    <string name="linux_welcome_skip">continuar sem papéis de parede</string>
+    <string name="linux_welcome_skip_hint">As cores do tema são aplicadas mesmo assim. O launcher tenta de novo mais tarde, ou baixe-os em configurações › estilo.</string>
+
+    <string name="linux_theme_label">tema</string>
+    <string name="linux_more_themes">mais temas ›</string>
+
+    <string name="linux_try_again">tentar de novo</string>
+
+    <string name="linux_gpu_turn_off">desativar</string>
+    <string name="linux_gpu_turn_on">ativar</string>
+
+    <string name="licenses_title">licenças</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\nInclui o software de código aberto abaixo.</string>
+    <string name="licenses_website">site</string>
+    <string name="licenses_use_omarchy">cores dos temas incluídas para a primeira execução</string>
+    <string name="licenses_use_nerd_fonts">fonte de símbolos</string>
+    <string name="licenses_use_weather_icons">glifos de clima na fonte de símbolos</string>
+    <string name="licenses_use_mdi">glifos na fonte de símbolos</string>
+    <string name="licenses_use_compose">interface do usuário</string>
+    <string name="licenses_use_jetpack">activity, Compose e outras bibliotecas AndroidX</string>
+    <string name="licenses_use_kotlin">runtime da linguagem</string>
+    <string name="licenses_use_commons_compress">descompacta os downloads</string>
+    <string name="licenses_use_androidsvg">desenha ícones SVG</string>
+    <string name="licenses_use_zxing">desenha os QR codes com que os widgets são compartilhados</string>
+    <string name="licenses_use_json">lê e escreve JSON</string>
+</resources>

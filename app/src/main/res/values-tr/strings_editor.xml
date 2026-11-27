@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Yalnızca 1 MiB boyutuna kadar olan UTF-8 metin dosyaları düzenlenebilir.</string>
+    <string name="editor_config_only">Bu başlatıcının yapılandırma klasörlerinden bir dosya seç.</string>
+    <string name="editor_configs">yapılandırma dosyaları</string>
+</resources>

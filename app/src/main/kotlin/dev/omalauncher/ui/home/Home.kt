@@ -9,14 +9,11 @@ import android.app.WallpaperManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 import dev.omalauncher.widgets.FACE_PAGE
 import dev.omalauncher.widgets.isFacePage
-import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.Screen
@@ -37,7 +34,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -48,7 +44,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
@@ -79,33 +74,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.LinuxState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import dev.omalauncher.widgets.render.LocalHomeTiles
-import dev.omalauncher.widgets.editWidgetCommand
-import dev.omalauncher.widgets.fixDependenciesCommand
-import dev.omalauncher.widgets.newOwlCommand
 import dev.omalauncher.ui.LauncherDirection
 import dev.omalauncher.ui.LeftToRight
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.EdgeGap
-import dev.omalauncher.ui.ExtraKeys
-import dev.omalauncher.ui.ExtraKeysHeight
 import dev.omalauncher.ui.HomeGap
-import dev.omalauncher.ui.KeyboardSink
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.ui.MenuItems
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
-import dev.omalauncher.ui.extraKeysWanted
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.settings.SettingsPage
@@ -119,7 +105,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val engine = runtime.widgets
-    val linuxState = linuxPhase(runtime)
     val arrange = remember { Arrange() }
     // A foldable's cover screen has a layout of its own (its cells and pages in the layout, [cover] in layout.toml), and
     // with home.unfolded-layout so does a Fold's unfolded inner screen ([unfolded]): home shows that one there, and the
@@ -176,17 +161,17 @@ fun HomeScreen(
     }
     var menuFor by remember { mutableStateOf<HomeItem?>(null) }
 
-    val terminals = runtime.terminals
+    val input = runtime.input
     // A page that has the tile holds the screen still, so its drags stay its own; editing lets go so a page can be moved.
     val editing = state.editing != null || arrange.folder != null
-    SideEffect { terminals.editing = editing }
+    SideEffect { input.editing = editing }
     // Composed last, a BackHandler takes Back first; this one goes before the others to take it only when nothing else on
-    // home wants it, so a tile typing (a terminal's control, a page's history) gets it as it does now.
-    BackHandler(enabled = terminals.locked) { terminals.unlock() }
-    BackHandler(enabled = terminals.typing) { terminals.deactivate() }
+    // home wants it, so a tile typing or browsing its history gets it as it does now.
+    BackHandler(enabled = input.locked) { input.unlock() }
+    BackHandler(enabled = input.typing) { input.deactivate() }
     // A focused page takes Back for its own history first, as any web view does, and only then lets go of the tile.
     // Composed after the one above, so it is asked first: a BackHandler takes Back before the ones before it.
-    val page = terminals.browser
+    val page = input.browser
     BackHandler(enabled = page != null && page.canGoBack) { page?.back() }
     BackHandler(enabled = state.homeMenuOpen) { state.homeMenuOpen = false }
     BackHandler(enabled = arrange.folder != null && !state.homeMenuOpen) { arrange.folder = null }
@@ -201,10 +186,9 @@ fun HomeScreen(
             when (action) {
                 // "themes" from before the screen was style; widgets still send it.
                 "style", "themes" -> state.show(SettingsPage.Style)
-                "agents" -> state.show(SettingsPage.Agents)
                 "store" -> state.show(SettingsPage.Store)
                 "store:apps" -> state.show(SettingsPage.AppStore)
-                "linux" -> state.show(SettingsPage.Linux)
+                "store:faces" -> state.show(SettingsPage.FaceStore)
                 "drawer" -> state.open()
                 "settings" -> state.show()
                 // "page:0": turns home to that page, a face left of page 1 too, as Super+1…9 does. What covers home
@@ -263,8 +247,8 @@ fun HomeScreen(
         state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
     }
     val shown = slots.getOrElse(pager.currentPage) { listOf(1) }
-    // A face showing has the keyboard, for one of its fields, terminals or pages: it isn't lifted, it makes room itself.
-    val faceTyping = shown.mapNotNull(::faceOn).any { f -> engine.instance(f.spec)?.let(terminals::typingIn) == true }
+    // A face showing has the keyboard, for one of its fields or pages: it isn't lifted, it makes room itself.
+    val faceTyping = shown.mapNotNull(::faceOn).any { f -> engine.instance(f.spec)?.let(input::typingIn) == true }
     val faceShowing = shown.all(::full)
     val statusBarAway = shown.all { faceOn(it)?.let { f -> engine.instance(f.spec) }?.showsStatusBar() == false }
     // The widgets showing whose lock: holds keep the screen still, read here rather than in composition, so a game's state
@@ -273,7 +257,7 @@ fun HomeScreen(
         snapshotFlow {
             val showing = shown.flatMap(engine::itemsOn).filterIsInstance<WidgetItem>().mapNotNullTo(HashSet()) { engine.instance(it.spec) }
             showing to showing.filterTo(HashSet()) { it.holdsHome() }
-        }.collect { (showing, holding) -> terminals.holdWidgets(showing, holding) }
+        }.collect { (showing, holding) -> input.holdWidgets(showing, holding) }
     }
     // Which pager slots are full screen, for the bar to slide with the others.
     val fullSlots = slots.map { it.all(::full) }
@@ -305,11 +289,8 @@ fun HomeScreen(
             }
         }
     }
-    // A terminal tile keeps the keyboard only while its page shows.
-    LaunchedEffect(pager.currentPage) { terminals.deactivate() }
-    // Its shell exited, or the app lost focus: the soft keyboard goes too.
-    val typing = terminals.active != null
-    LaunchedEffect(typing) { if (!typing) terminals.keyboard?.hide() }
+    // A tile keeps input focus only while its page shows.
+    LaunchedEffect(pager.currentPage) { input.deactivate() }
     DisposableEffect(state) {
         state.onHomeAgain = { if (arrange.folder != null) arrange.folder = null else state.requestedPage = homePage() }
         onDispose { state.onHomeAgain = {} }
@@ -333,98 +314,80 @@ fun HomeScreen(
         engine.layout.remove(item.key)
     }
 
-    /** Opens the default agent on the file; with no agent installed, the agents screen instead. */
+    /** Opens the widget file in the native editor. */
     fun edit(spec: WidgetSpec) {
         state.editing = null
-        state.withAgent(runtime, "Edit ${spec.name}") { editWidgetCommand(it, spec) }
-    }
-
-    /** Opens Voice on the file: the user says what to change. */
-    fun editByVoice(spec: WidgetSpec) {
-        state.editing = null
-        runtime.editByVoice(spec)
+        runtime.edit(spec.file.absolutePath)
     }
 
     // Overlays below are siblings of the pager inside this Box, so they never change the page's size.
     val density = LocalDensity.current
     val ime = WindowInsets.ime
-    // Where the keyboard ends up, so a terminal tile resizes once rather than with every frame of its animation.
+    // Where the keyboard ends up, so a typing tile resizes once rather than with every frame of its animation.
     @OptIn(ExperimentalLayoutApi::class)
     val imeTarget = WindowInsets.imeAnimationTarget
     val statusBar = WindowInsets.statusBars.union(WindowInsets.displayCutout)
-    // Back with the soft keyboard up only reaches the keyboard app, which closes itself. Closed like that
-    // (not by the tile's ⌨ button), the tile lets go too, so the bar and recent apps come back. Only once it's gone:
-    // hiding it again mid-way, while a back swipe still drives its animation, left home taking no touches.
-    // A widget's text field the same: its keyboard closed without it losing focus.
-    LaunchedEffect(terminals) {
+    // Android handles Back while the keyboard is up. Once it closes, release the field so the bar returns.
+    // Wait until the animation ends, so a predictive Back does not leave home taking no touches.
+    LaunchedEffect(input) {
         snapshotFlow { ime.getBottom(density) > 0 }.collect { shown ->
-            if (!shown && (terminals.keyboard?.wanted == true || terminals.field != null)) terminals.deactivate()
+            if (!shown && input.field != null) input.deactivate()
         }
     }
     // The bar and recent apps don't wait for that: back as the keyboard starts closing, like the pages.
-    LaunchedEffect(terminals) {
-        snapshotFlow { imeTarget.getBottom(density) == 0 && (terminals.keyboard?.wanted == true || terminals.field != null) }
-            .collect { terminals.keyboardLeaving = it }
+    LaunchedEffect(input) {
+        snapshotFlow { imeTarget.getBottom(density) == 0 && input.field != null }
+            .collect { input.keyboardLeaving = it }
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val extraKeys = terminals.active != null && extraKeysWanted()
     val side = homeSide()
     val focusManager = LocalFocusManager.current
     val turned = homeTurned()
     val sideRoom = sideWidth(runtime)
     val barRoom = with(density) { state.barHeight.takeIf { it > 0 }?.toDp() ?: (PromptBarHeight + HomeGap + EdgeGap) }
-    LaunchedEffect(extraKeys) { if (!extraKeys) terminals.extraKeys = null }
     Box(
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
-            // Sees every press first, without taking it: one outside the active terminal tile ends its turn.
-            .pointerInput(terminals) {
-                awaitEachGesture { terminals.pressAt(origin + awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position) }
+            // Sees every press first, without taking it: one outside the typing tile ends its turn.
+            .pointerInput(input) {
+                awaitEachGesture { input.pressAt(origin + awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position) }
             },
     ) {
-        // Owns the soft keyboard for terminal tiles.
-        AndroidView(
-            factory = { KeyboardSink(it, runtime.keyboard).also { sink -> terminals.keyboard = sink } },
-            onRelease = { if (terminals.keyboard === it) terminals.keyboard = null },
-            modifier = Modifier.size(1.dp),
-        )
-    // A widget's text field on a tile lifts it like a terminal does.
-    CompositionLocalProvider(LocalHomeTiles provides terminals) {
+    // A widget's text field on a tile lifts it above the keyboard.
+    CompositionLocalProvider(LocalHomeTiles provides input) {
     Column(
         Modifier
             .fillMaxSize()
             // Swiping up opens the drawer, like stock launchers, or what gesture settings say; not while editing, in a
             // folder or typing in a tile, nor while a widget holds the screen still. A long-press drag takes its touches
             // first, and the pager only wants sideways ones.
-            .homeSwipe(runtime, state, enabled = !terminals.typing && state.editing == null && arrange.folder == null && !terminals.locked)
-            // Typing in a tile (its terminal or a widget's text field): lift the pages so the tile stays above the keyboard,
+            .homeSwipe(runtime, state, enabled = !input.typing && state.editing == null && arrange.folder == null && !input.locked)
+            // Typing in a tile (its Browser or a widget's text field): lift the pages so the tile stays above the keyboard,
             // but not under the status bar; a tile too tall for both gives up the rest at its bottom.
             .graphicsLayer {
-                val keys = if (extraKeys) terminals.extraKeysHeight.takeIf { it > 0f } ?: ExtraKeysHeight.toPx() else 0f
                 translationY =
-                    -terminals.liftFor(
+                    -input.liftFor(
                         imeHeight = ime.getBottom(density),
                         imeTarget = imeTarget.getBottom(density),
                         windowHeight = view.height,
-                        margin = 8.dp.toPx() + keys,
+                        margin = 8.dp.toPx(),
                         top = statusBar.getTop(density) + EdgeGap.toPx(),
                         minHeight = 64.dp.toPx(),
                     )
             }
-            // Nothing below where the typing tile ends, above the extra keys, so the gaps around them show the wallpaper, and
+            // Nothing below where the typing tile ends above the keyboard, so its margin shows the wallpaper, and
             // nothing lifted under the status bar. A face typing is the whole screen: it isn't lifted and keeps drawing
             // under the status bar and down to the keyboard.
             .drawWithContent {
                 // Typing first: reading the keyboard's inset would draw this again on each frame it slides, typing or not.
-                val keyboard = if (!terminals.typing || faceTyping) 0 else ime.getBottom(density)
+                val keyboard = if (!input.typing || faceTyping) 0 else ime.getBottom(density)
                 if (keyboard == 0) {
                     drawContent()
                 } else {
-                    val keys = if (extraKeys) terminals.extraKeysHeight.takeIf { it > 0f } ?: ExtraKeysHeight.toPx() else 0f
-                    val lift = terminals.lift - origin.y
+                    val lift = input.lift - origin.y
                     clipRect(
                         top = statusBar.getTop(density) + lift,
-                        bottom = view.height - keyboard - keys - 8.dp.toPx() + lift,
+                        bottom = view.height - keyboard - 8.dp.toPx() + lift,
                     ) { this@drawWithContent.drawContent() }
                 }
             }
@@ -485,7 +448,7 @@ fun HomeScreen(
                     .focusRequester(state.homeEntry)
                     .focusGroup(),
             selected = state.editing,
-            locked = terminals.locked,
+            locked = input.locked,
             onSelect = { state.editing = it },
             actions = { item ->
                 // A pinned Android app offers its shortcuts above the bar, as its long-press menu in the drawer does.
@@ -506,10 +469,8 @@ fun HomeScreen(
                         // A widget's own file, or the owl app a pinned shortcut opens.
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
-                        // Right after edit, as its spoken twin: only while there's an agent to talk to and a way to hear the user.
-                        if (spec != null && runtime.voice.canTalk) VoiceEditAction { editByVoice(spec) }
-                        // As a QR code or link, or (your own) to the store. An agent's tile is a terminal, not a widget to pass on.
-                        if (spec != null && !engine.isAgentWidget(spec)) {
+                        // Share as a QR code or link, or submit your own widget to the store.
+                        if (spec != null) {
                             EditAction(stringResource(R.string.home_share)) {
                                 state.editing = null
                                 state.sharing = spec
@@ -521,7 +482,7 @@ fun HomeScreen(
             },
             // A function of its own, which skips when its tile didn't change: a lambda's body here would run again for
             // every tile each time home recomposes, as on each page turn.
-            render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned, linuxState) },
+            render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned) },
             // The recent apps strip's room: kept while it's empty, so tiles don't reflow when it fills, and still
             // home's to swipe and long-press there until it does.
             room = if (LauncherStyle.recentApps && side == null) stripRoom(runtime, vertical = false) else 0.dp,
@@ -529,38 +490,14 @@ fun HomeScreen(
             side = side,
             per = per,
             onLongPressEmpty = { openMenu(null) },
-            feed = { page ->
-                val agent = runtime.agents.default?.name
+            feed = {
                 LauncherDirection {
-                PageInvite(
-                    stringResource(R.string.home_face_invite_title),
-                    agent?.let { stringResource(R.string.home_face_invite_text, it) } ?: stringResource(R.string.home_face_invite_text_no_agent),
-                    agent,
-                    onBrowse = { state.show(SettingsPage.FaceStore) },
-                ) {
-                    if (linuxState == LinuxPhase.Installed) {
-                        state.withAgent(runtime, "New face") { newOwlCommand(it, OwlKind.Face, page) }
-                    } else {
-                        state.show(SettingsPage.Linux)
-                    }
-                }
+                    PageInvite(stringResource(R.string.home_face_invite_title)) { state.show(SettingsPage.FaceStore) }
                 }
             },
             invite = {
-                val agent = runtime.agents.default?.name
                 LauncherDirection {
-                PageInvite(
-                    stringResource(R.string.home_widget_invite_title),
-                    agent?.let { stringResource(R.string.home_widget_invite_text, it) } ?: stringResource(R.string.home_widget_invite_text_no_agent),
-                    agent,
-                    onBrowse = { state.show(SettingsPage.Store) },
-                ) {
-                    if (linuxState == LinuxPhase.Installed) {
-                        state.withAgent(runtime, "New widget") { newOwlCommand(it, OwlKind.Widget) }
-                    } else {
-                        state.show(SettingsPage.Linux)
-                    }
-                }
+                    PageInvite(stringResource(R.string.home_widget_invite_title)) { state.show(SettingsPage.Store) }
                 }
             },
             // Home turns to where a tile the user just added went; a shipped one that doesn't fit, as on a short
@@ -584,42 +521,27 @@ fun HomeScreen(
 
     // A widget holds the home screen still: the border, and the way out of it, over the pages and above them here, so
     // a widget that covers the tile area can't cover the way out.
-    if (terminals.locked) {
+    if (input.locked) {
         LockCue(
             face = faceShowing,
-            onUnlock = terminals::unlock,
+            onUnlock = input::unlock,
         )
     }
 
-    if (extraKeys) {
-        ExtraKeys(
-            runtime,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .imePadding()
-                .onGloballyPositioned {
-                    terminals.extraKeys = it.boundsInWindow()
-                    terminals.extraKeysHeight = it.size.height.toFloat()
-                },
-        )
-    }
 
     }
 }
 
 
 /**
- * An invitation on an empty page to have [agent] build something, or to take one from the store: on the page left
+ * An invitation on an empty page to browse the store: on the page left
  * of the first, while it's empty, a face of the user's own, where a stock launcher has its news feed; on an empty
  * tile page, the one after the last or page 1 of an empty home, a widget.
  */
 @Composable
 private fun PageInvite(
     title: String,
-    text: String,
-    agent: String?,
     onBrowse: () -> Unit,
-    onCreate: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
@@ -631,20 +553,13 @@ private fun PageInvite(
         ) {
             BasicText(title, style = Mono.copy(color = Palette.accent))
             // The theme's own text color: muted is too faint on some themes' card.
-            BasicText(text, style = Mono)
             // Pulled left by the buttons' own padding, so the first bracket lines up with the text.
             Column(Modifier.offset(x = (-8).dp)) {
-                BracketAction(createWithLabel(agent), Palette.accent, onClick = onCreate)
                 BracketAction(stringResource(R.string.home_browse_store), Palette.accent, onClick = onBrowse)
             }
         }
     }
 }
-
-/** "create with claude code", or with an agent while none is the default. */
-@Composable
-internal fun createWithLabel(agent: String?): String =
-    agent?.let { stringResource(R.string.home_create_with, it.lowercase()) } ?: stringResource(R.string.home_create_with_an_agent)
 
 /**
  * Home's page numbers as the pager has them: [pages], with the empty page waiting left of the leftmost for a new face
@@ -730,10 +645,9 @@ private fun HomeTile(
     arrange: Arrange,
     /** As homeTurned(): cells are shown on their side. */
     turned: Boolean,
-    linuxState: LinuxPhase,
 ) {
     val engine = runtime.widgets
-    val terminals = runtime.terminals
+    val input = runtime.input
     val density = LocalDensity.current
     val open: () -> Unit =
         when (item) {
@@ -756,35 +670,29 @@ private fun HomeTile(
     val highlighted = selected || keyed
     when (item) {
         is WidgetItem -> {
-            // Whose terminal has the keyboard: the tile gives up what the keyboard covers once the lift is spent.
+            // Whose field or Browser has input focus: the tile gives up what the keyboard covers once the lift is spent.
             val instance = engine.instance(item.spec)
-            val typing = instance != null && terminals.typingIn(instance)
+            val typing = instance != null && input.typingIn(instance)
             WidgetTile(
                 spec = item.spec,
                 instance = engine.instance(item.spec),
                 // As shown: on its side in landscape. A face is the whole grid.
                 cells = (if (item.isFace) engine.layout.grid else engine.layout.cell(item.key)?.let { it.w to it.h })?.let { (w, h) -> if (turned) h to w else w to h },
-                // Accent like Hyprland's active border: only while one of its terminals has the keyboard. A face
+                // Accent like Hyprland's active border: only while one of its input has the keyboard. A face
                 // has none, being the whole screen; its screenInset grows by what the keyboard covers instead.
                 focused = highlighted || (typing && !item.isFace),
-                keyboard = if (typing && item.isFace) terminals.cut else 0f,
+                keyboard = if (typing && item.isFace) input.cut else 0f,
                 modifier =
                     if (typing && item.isFace) {
-                        tile.onGloballyPositioned { terminals.tile = it.boundsInWindow().translate(0f, terminals.lift) }
+                        tile.onGloballyPositioned { input.tile = it.boundsInWindow().translate(0f, input.lift) }
                     } else if (typing) {
                         tile
-                            .onGloballyPositioned { terminals.tile = it.boundsInWindow().translate(0f, terminals.lift) }
-                            .padding(bottom = with(density) { terminals.cut.toDp() })
+                            .onGloballyPositioned { input.tile = it.boundsInWindow().translate(0f, input.lift) }
+                            .padding(bottom = with(density) { input.cut.toDp() })
                     } else {
                         tile
                     },
                 onTap = open,
-                needs = engine.missing[item.spec.file.name].orEmpty(),
-                install = engine.installs[item.spec.file.name],
-                onInstall = { engine.installDependencies(item.spec) },
-                waitsForLinux = if (engine.waitsForLinux(item.spec)) linuxState else null,
-                onInstallLinux = { state.show(SettingsPage.Linux) },
-                onFix = { log -> state.withAgent(runtime, "Fix ${item.spec.name}") { fixDependenciesCommand(it, item.spec, log) } },
             )
         }
         is Shortcut ->
@@ -811,39 +719,3 @@ private fun HomeTile(
             )
     }
 }
-
-/** What home and its bar show of Linux: [LinuxState] without an install's progress and log, which change with every line it logs. */
-enum class LinuxPhase {
-    Checking,
-    Installing,
-    Installed,
-
-    /** Installed, but stopped in settings; what needs it sends the user there to start it. */
-    Stopped,
-
-    /** Not installed, failed or being removed. */
-    Absent,
-}
-
-/** Linux's [LinuxPhase], recomposing the caller only when that changes. */
-@Composable
-fun linuxPhase(runtime: Runtime): LinuxPhase {
-    val bootstrap = runtime.bootstrap
-    val phases = remember(bootstrap) { bootstrap.state.phases() }
-    val initial = remember(bootstrap) { linuxPhase(bootstrap.state.value) }
-    return phases.collectAsState(initial).value.stopped(runtime.linuxStopped)
-}
-
-/** [LinuxPhase.Stopped] for an installed Linux that was stopped; any other phase as it is. */
-internal fun LinuxPhase.stopped(stopped: Boolean) = if (stopped && this == LinuxPhase.Installed) LinuxPhase.Stopped else this
-
-/** These states' phases, each once until it changes. */
-internal fun Flow<LinuxState>.phases(): Flow<LinuxPhase> = map(::linuxPhase).distinctUntilChanged()
-
-private fun linuxPhase(state: LinuxState) =
-    when (state) {
-        LinuxState.Checking -> LinuxPhase.Checking
-        is LinuxState.Installing -> LinuxPhase.Installing
-        LinuxState.Installed -> LinuxPhase.Installed
-        LinuxState.NotInstalled, is LinuxState.Failed, LinuxState.Removing -> LinuxPhase.Absent
-    }

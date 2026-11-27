@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">ホーム画面に omarchy を</string>
+    <string name="linux_welcome_body">Omarchy のテーマと壁紙、Android アプリ、そしてホーム画面のウィジェット。</string>
+    <string name="linux_welcome_start">はじめる</string>
+    <string name="linux_welcome_start_hint">テーマの壁紙を今すぐダウンロードし、Omarchy のほかのテーマ（約 70 MB）はバックグラウンドでダウンロードします。</string>
+    <string name="linux_welcome_getting">%1$s を取得中</string>
+    <string name="linux_welcome_theme_failed">テーマをダウンロードできませんでした</string>
+    <string name="linux_welcome_wallpaper">壁紙をダウンロード</string>
+    <string name="linux_welcome_skip">壁紙なしで続ける</string>
+    <string name="linux_welcome_skip_hint">テーマの色は壁紙がなくても適用されます。ランチャーがあとでもう一度試します。設定 › スタイル からダウンロードすることもできます。</string>
+
+    <string name="linux_theme_label">テーマ</string>
+    <string name="linux_more_themes">ほかのテーマ ›</string>
+
+    <string name="linux_try_again">再試行</string>
+
+    <string name="linux_gpu_turn_off">オフにする</string>
+    <string name="linux_gpu_turn_on">オンにする</string>
+
+    <string name="licenses_title">ライセンス</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\n以下のオープンソースソフトウェアが含まれています。</string>
+    <string name="licenses_website">ウェブサイト</string>
+    <string name="licenses_use_omarchy">初回起動用に同梱しているテーマカラー</string>
+    <string name="licenses_use_nerd_fonts">記号フォント</string>
+    <string name="licenses_use_weather_icons">記号フォント内の天気グリフ</string>
+    <string name="licenses_use_mdi">記号フォント内のグリフ</string>
+    <string name="licenses_use_compose">ユーザーインターフェース</string>
+    <string name="licenses_use_jetpack">Activity、Compose などの AndroidX ライブラリ</string>
+    <string name="licenses_use_kotlin">言語ランタイム</string>
+    <string name="licenses_use_commons_compress">ダウンロードの展開</string>
+    <string name="licenses_use_androidsvg">SVG アイコンの描画</string>
+    <string name="licenses_use_zxing">ウィジェット共有用 QR コードの描画</string>
+    <string name="licenses_use_json">JSON の読み書き</string>
+</resources>

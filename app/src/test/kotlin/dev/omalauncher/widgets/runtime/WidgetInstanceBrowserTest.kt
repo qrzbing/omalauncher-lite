@@ -1,8 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
-import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.ui.EmbeddedBrowser
-import dev.omalauncher.ui.home.EmbeddedTerminal
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Value
@@ -24,10 +22,6 @@ class WidgetInstanceBrowserTest {
             zoom: Double,
         ) = EmbeddedBrowser(null, url, js, zoom).also { made += it }
 
-        override suspend fun cmd(
-            command: String,
-            timeoutSeconds: Int,
-        ): ShellResult = error("no shell")
 
         override suspend fun http(
             url: String,
@@ -36,17 +30,9 @@ class WidgetInstanceBrowserTest {
             body: ByteArray?,
             method: String,
             pin: String?,
-        ): ShellResult = error("no http")
+        ): HttpResult = error("no http")
 
-        override fun run(
-            command: String,
-            done: (ShellResult?) -> Unit,
-        ) = error("no run")
 
-        override suspend fun stream(
-            command: String,
-            onLine: (String) -> Unit,
-        ) = error("no stream")
 
         override fun android(name: String): Value = error("no android")
 
@@ -56,14 +42,9 @@ class WidgetInstanceBrowserTest {
             done: () -> Unit,
         ) = error("no act")
 
-        override fun guestFile(path: String): File = error("no guest")
 
-        override fun fileUpdates(path: String): Flow<String> = error("no files")
 
-        override fun terminal(
-            command: String?,
-            fontSize: Double?,
-        ): EmbeddedTerminal = error("no terminal")
+
     }
 
     private fun widget(errors: MutableList<String>): WidgetInstance =
@@ -75,9 +56,6 @@ class WidgetInstanceBrowserTest {
                 globals = emptyList(),
                 triggers = emptyList(),
                 commands = emptyList(),
-                requires = emptyMap(),
-                needsLinux = false,
-                programs = emptySet(),
                 animated = false,
                 nodeCount = 0,
             ),

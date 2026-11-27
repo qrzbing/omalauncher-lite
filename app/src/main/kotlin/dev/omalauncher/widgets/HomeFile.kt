@@ -44,7 +44,7 @@ data class HomeLayout(
 
 /**
  * layout.toml: where home's tiles are and its pages' order, as a file the launcher writes as you rearrange home,
- * and agents and the user edit. Pages are `[[page]]` tables in order; see [numbers] for the page numbers they get.
+ * and the user edits. Pages are `[[page]]` tables in order; see [numbers] for the page numbers they get.
  * A foldable's cover screen has its own under `[cover]`: `columns` and `[[cover.page]]` tables, the same shape; without
  * the section, home on the cover screen starts from the main pages (see [WidgetLayout.show]). Keys it doesn't know at
  * the top are kept, as in style.toml.
@@ -74,7 +74,7 @@ object HomeFile {
         |# at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work
-        |# profile's), "linux:<desktop id>" or "owl:<file>".
+        |# profile's), "owl:<file>".
         |# A foldable's cover screen has pages of its own under [cover], as [[cover.page]]; without them it
         |# starts from the pages above. With home.unfolded-layout, a Fold's inner screen has its own under
         |# [unfolded] (its columns home.unfolded-columns), starting from the pages above side by side.

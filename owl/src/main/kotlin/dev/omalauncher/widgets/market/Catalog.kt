@@ -61,14 +61,17 @@ data class CatalogEntry(
     /** The other screens drawn in [theme], or in the default theme, like [preview], for a theme the store has none in. */
     fun screensFor(theme: String?) = screens[theme] ?: screens[Catalog.DEFAULT_THEME].orEmpty()
 
-    val supported get() = owl <= Compiler.LEVEL
+    /** Catalog hints only; downloaded files are always compiled before installation. */
+    val unsupportedReason: String?
+        get() = when {
+            owl > Compiler.LEVEL -> "this widget needs owl $owl; the launcher supports up to ${Compiler.LEVEL}"
+            requires.isNotEmpty() -> "unsupported in Android-only OWL: requires"
+            commands.any { c -> ANDROID_COMMANDS.none(c::startsWith) } -> "unsupported in Android-only OWL: Linux or agent commands"
+            else -> null
+        }
 
-    /**
-     * Runs commands in the guest or installs packages, like [dev.omalauncher.widgets.lang.Program.needsLinux]; http
-     * requests, web pages, web images, sounds, fonts and what Android tells it (notifications, apps, recent apps) don't
-     * count.
-     */
-    val needsLinux get() = requires.isNotEmpty() || commands.any { c -> NO_LINUX.none { c.startsWith(it) } && !c.startsWith(Compiler.IF_LINUX) }
+    val supported get() = unsupportedReason == null
+
 }
 
 /** One of a face's other pages: its file relative to the catalog, and the file's SHA-256 the launcher checks. */
@@ -77,8 +80,13 @@ data class FacePage(
     val sha256: String,
 )
 
-/** What a store item's listed commands start with when they don't run in Linux; see [CatalogEntry.needsLinux]. */
-private val NO_LINUX = listOf("http GET ", "http POST ", "browser GET ", "image GET ", "sound GET ", "font GET ", "read Android ", "read installed Android apps", "read the recently opened apps")
+private val ANDROID_COMMANDS = listOf(
+    "http GET ", "http POST ", "http PUT ", "http PATCH ", "http DELETE ", "websocket ", "browser GET ",
+    "image GET ", "sound GET ", "font GET ", "read Android ", "read installed Android apps", "read the recently opened apps",
+    "read the launcher's apps", "listen through the microphone", "read the phone's approximate location", "read events in the phone's calendars",
+    "read and change the AirPods", "read how the phone is tilted", "read an app's shortcuts", "reply to notifications as you", "press the buttons on notifications",
+    "act on an app from the drawer's menu: ",
+)
 
 object Catalog {
     /**

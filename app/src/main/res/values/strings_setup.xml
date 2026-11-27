@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">omarchy on your home screen</string>
+    <string name="linux_welcome_body">Omarchy\'s themes and wallpapers, your Android apps, and home-screen widgets.</string>
+    <string name="linux_welcome_start">start</string>
+    <string name="linux_welcome_start_hint">Downloads the theme\'s wallpaper now and Omarchy\'s other themes (about 70 MB) in the background.</string>
+    <string name="linux_welcome_getting">getting %1$s</string>
+    <string name="linux_welcome_theme_failed">the theme didn\'t download</string>
+    <string name="linux_welcome_wallpaper">download its wallpaper</string>
+    <string name="linux_welcome_skip">continue without wallpapers</string>
+    <string name="linux_welcome_skip_hint">The theme\'s colors apply anyway. The launcher tries again later, or download them in settings › style.</string>
+
+    <string name="linux_theme_label">theme</string>
+    <string name="linux_more_themes">more themes ›</string>
+
+    <string name="linux_try_again">try again</string>
+
+    <string name="linux_gpu_turn_off">turn off</string>
+    <string name="linux_gpu_turn_on">turn on</string>
+
+    <string name="licenses_title">licenses</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\nIt includes the open source software below.</string>
+    <string name="licenses_website">website</string>
+    <string name="licenses_use_omarchy">theme colors bundled for first run</string>
+    <string name="licenses_use_nerd_fonts">symbol font</string>
+    <string name="licenses_use_weather_icons">weather glyphs in the symbol font</string>
+    <string name="licenses_use_mdi">glyphs in the symbol font</string>
+    <string name="licenses_use_compose">user interface</string>
+    <string name="licenses_use_jetpack">activity, Compose and other AndroidX libraries</string>
+    <string name="licenses_use_kotlin">language runtime</string>
+    <string name="licenses_use_commons_compress">unpacks downloads</string>
+    <string name="licenses_use_androidsvg">draws SVG icons</string>
+    <string name="licenses_use_zxing">draws the QR codes widgets are shared with</string>
+    <string name="licenses_use_json">reads and writes JSON</string>
+</resources>

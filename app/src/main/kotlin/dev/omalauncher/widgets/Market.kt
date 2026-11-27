@@ -20,6 +20,7 @@ import dev.omalauncher.ui.decodeSvgIcon
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapEntries
 import dev.omalauncher.upgrade.strings
+import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.market.Catalog
 import dev.omalauncher.widgets.market.CatalogEntry
@@ -165,7 +166,7 @@ class Market(
     private val editedFiles = HashMap<String, Pair<Pair<Long, Long>, Boolean>>()
 
     /**
-     * Changed since it was installed, by the user or their agent, so an update would throw their changes away. One
+     * Changed since it was installed, by the user, so an update would throw their changes away. One
      * installed before installs were recorded with their hash may have been: it counts as edited.
      */
     fun edited(e: CatalogEntry): Boolean {
@@ -219,6 +220,7 @@ class Market(
         @StringRes status: Int,
         which: (Boolean) -> Boolean,
     ): StoreMessage? {
+        e.unsupportedReason?.let { return StoreMessage(R.string.store_install_failed, it) }
         busy[e.id] = status
         try {
             val names = pageFiles(e)
@@ -231,6 +233,11 @@ class Market(
                     picked.associateWith { n -> httpGet(BASE + paths[n].first) }
                 }
             if (bytes.any { (n, b) -> sha256Hex(b) != paths[n].second }) return StoreMessage(R.string.store_download_mismatch)
+            // Catalog metadata is only a hint: compile every fetched page before changing layout or files.
+            for ((_, data) in bytes) {
+                val program = Compiler.compile(String(data, Charsets.UTF_8))
+                require(program.kind == kind) { "expected ${kind.word}, got ${program.kind.word}" }
+            }
             // A page on home keeps its place; a new one goes where the user is. Apps go in the drawer, on no page, and a face's
             // pages left of page 1, side by side from the empty page waiting there leftwards, page 1 leftmost. A face's pages
             // added back take the ones still there along, so they stay in order. Their pages are all picked first: home
@@ -246,7 +253,6 @@ class Market(
             try {
                 withContext(Dispatchers.IO) {
                     for (n in picked) {
-                        engine.installDependenciesWhenLoaded(names[n])
                         File(engine.dir, names[n]).writeBytes(bytes.getValue(n))
                         written += n
                     }

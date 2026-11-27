@@ -1,28 +1,20 @@
 package dev.omalauncher.ui.home
 
-import dev.omalauncher.linux.ShellResult
+import dev.omalauncher.widgets.runtime.HttpResult
 import dev.omalauncher.widgets.lang.Compiler
-import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.WidgetInstance
-import kotlinx.coroutines.flow.Flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import dev.omalauncher.ui.EmbeddedBrowser
 
 /** A widget's `lock:`, and the holds the home screen keeps from it. */
 class ScreenLockTest {
     /** A widget's services with nothing behind them; one that only runs actions never asks for the rest. */
     private class NoServices : Services {
-        override suspend fun cmd(
-            command: String,
-            timeoutSeconds: Int,
-        ): ShellResult = error("no shell")
-
         override suspend fun http(
             url: String,
             headers: Map<String, String>,
@@ -30,17 +22,7 @@ class ScreenLockTest {
             body: ByteArray?,
             method: String,
             pin: String?,
-        ): ShellResult = error("no http")
-
-        override fun run(
-            command: String,
-            done: (ShellResult?) -> Unit,
-        ) = error("no run")
-
-        override suspend fun stream(
-            command: String,
-            onLine: (String) -> Unit,
-        ) = error("no stream")
+        ): HttpResult = error("no http")
 
         override fun android(name: String): Value = error("no android")
 
@@ -49,15 +31,6 @@ class ScreenLockTest {
             args: List<Value>,
             done: () -> Unit,
         ) = error("no act")
-
-        override fun guestFile(path: String): File = error("no guest")
-
-        override fun fileUpdates(path: String): Flow<String> = error("no files")
-
-        override fun terminal(
-            command: String?,
-            fontSize: Double?,
-        ): EmbeddedTerminal = error("no terminal")
 
         override fun browser(
             url: String?,

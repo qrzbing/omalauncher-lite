@@ -180,8 +180,6 @@ sealed interface Decl {
         override val pos: Int,
         /** `status`: the value is {out, err, code, ok} instead of just the output. */
         val status: Boolean = false,
-        /** `optional`: a guest source that waits for Linux instead of making the widget need it. */
-        val optional: Boolean = false,
     ) : Decl
 
     class State(
@@ -250,13 +248,6 @@ sealed interface Decl {
         override val name get() = STRINGS
     }
 
-    /** `requires { pacman: ["jq"] }`: packages per package manager. */
-    class Requires(
-        val fields: List<Prop>,
-        override val pos: Int,
-    ) : Decl {
-        override val name get() = "requires"
-    }
 }
 
 /** The name a widget reads its [Decl.Strings] by: `str.feels`. */
@@ -265,13 +256,13 @@ const val STRINGS = "str"
 class WidgetAst(
     val name: String?,
     val body: Body,
-    /** What the file is, from its first word: widget, face, app, panel or keys; see [OwlKind]. */
+    /** What the file is, from its first word: widget, face, app, panel or strip; see [OwlKind]. */
     val kind: OwlKind = OwlKind.Widget,
 )
 
 /**
  * What an owl file is: a home-screen tile, a face (a whole home page), an app in the drawer, a panel a swipe on home
- * opens, the extra keys over the soft keyboard while typing in a terminal, or the strip of apps above home's prompt bar.
+ * opens, or the strip of apps above home's prompt bar.
  */
 enum class OwlKind(
     val word: String,
@@ -280,7 +271,6 @@ enum class OwlKind(
     Face("face"),
     App("app"),
     Panel("panel"),
-    Keybar("keybar"),
     Strip("strip"),
     ;
 

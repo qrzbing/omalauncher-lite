@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Hanya berkas teks UTF-8 hingga 1 MiB yang dapat diedit.</string>
+    <string name="editor_config_only">Pilih berkas dalam folder konfigurasi peluncur ini.</string>
+    <string name="editor_configs">berkas konfigurasi</string>
+</resources>

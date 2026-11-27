@@ -10,10 +10,8 @@
 # The first is its preview as above; the rest go to apps/<author>/<name>/screens/<n>/<theme>.webp.
 # A face's other pages (page-2.owl, ...) go the same way, to faces/<author>/<name>/screens/<n>/<theme>.webp.
 #
-# Needs a debug build on an emulator (adb root) with Linux installed, so widgets
-# that run commands show real data, and the packages they require (curl, jq,
-# python, sqlite, github-cli). Widgets that need an account show demo data instead; see
-# store-previews-demo.sh. The launcher renders each tile off screen
+# Needs a Standalone debug build on an emulator (adb root). The launcher
+# checks each widget before rendering it off screen
 # (WidgetEngine.previewThemes) and takes every theme's colors while it does.
 #
 #   scripts/store-previews.sh [store repo, default ../omarchy-widgets] [widget, face or app name, or author/name...]
@@ -24,9 +22,10 @@ STORE="${1:-$HERE/../../omarchy-widgets}"
 shift || true
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 DEFAULT_THEME=tokyo-night
-APP=/data/data/dev.omalauncher/files/widgets
-STATE=/data/data/dev.omalauncher/files/widget-state
+APP=/data/data/dev.omalauncher.standalone/files/widgets
+STATE=/data/data/dev.omalauncher.standalone/files/widget-state
 WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 
 adb root >/dev/null
 adb wait-for-device
@@ -86,16 +85,6 @@ webp() {
   echo "  $(basename "$out") is over 100 KB even at quality 40" >&2
 }
 
-# Runs store-previews-demo.sh in the guest (through the debug build's exec intent) and waits for it.
-demo() {
-  printf 'bash ~/.config/omalauncher/widgets/.demo.sh %s; touch ~/.config/omalauncher/widgets/.demo.done\n' "$1" > "$WORK/run.sh"
-  put "$HERE/store-previews-demo.sh" .demo.sh
-  put "$WORK/run.sh" .demo-run.sh
-  adb shell "rm -f $APP/.demo.done"
-  adb shell am start -n dev.omalauncher/.MainActivity --es exec "'bash .config/omalauncher/widgets/.demo-run.sh'" >/dev/null
-  wait_for 60 "test -f $APP/.demo.done" || echo "demo $1 didn't finish" >&2
-  adb shell "rm -f $APP/.demo.sh $APP/.demo-run.sh $APP/.demo.done"
-}
 # Saved `persist` state for widgets whose demo data hangs off settings the user makes, written
 # where the launcher keeps it (filesDir/widget-state) before the widget loads.
 seed() {
@@ -135,10 +124,8 @@ seed() {
     tafel) json='{"marks":[{"c":5,"p":[[30,890],[180,875],[330,895],[480,878],[630,894],[780,876],[970,890]]},{"c":0,"p":[[120,885],[120,560],[400,560],[400,885]]},{"c":4,"p":[[90,585],[260,330],[430,585]]},{"c":4,"p":[[340,455],[340,375],[380,375],[380,515]]},{"c":0,"p":[[360,340],[338,300],[372,262],[348,222],[382,186]]},{"c":1,"p":[[230,885],[230,720],[300,720],[300,885]]},{"c":3,"p":[[150,620],[205,620],[205,680],[150,680],[150,620]]},{"c":3,"p":[[320,620],[375,620],[375,680],[320,680],[320,620]]},{"c":4,"p":[[640,885],[640,645]]},{"c":5,"p":[[640,650],[575,640],[540,580],[560,505],[615,465],[680,470],[730,520],[735,590],[700,640],[640,650]]},{"c":0,"p":[[470,230],[500,180],[560,175],[590,130],[660,140],[690,190],[730,210],[710,262],[490,265],[470,230]]},{"c":0,"p":[[780,330],[805,305],[830,330],[855,305],[880,330]]}],"stamps":[{"c":1,"k":0,"x":880,"y":150},{"c":2,"k":8,"x":820,"y":790},{"c":1,"k":8,"x":930,"y":800},{"c":1,"k":9,"x":850,"y":560}],"chalk":1}' ;;
     # android.apps keys (the launcher activity's short component name), all on a stock emulator.
     folder) json='{"title":"daily","picks":["com.android.chrome/com.google.android.apps.chrome.Main","com.google.android.gm/.ConversationListActivityGmail","com.google.android.apps.maps/com.google.android.maps.MapsActivity","com.google.android.apps.photos/.home.HomeActivity","com.google.android.calendar/com.android.calendar.AllInOneActivity","com.android.camera2/com.android.camera.CameraLauncher","com.google.android.deskclock/com.android.deskclock.DeskClock","com.google.android.apps.messaging/.ui.ConversationListActivity"]}' ;;
-    # A Berlin station picked; the demo script makes it look like it's playing.
+    # A Berlin station picked.
     radio) json='{"cc":"DE","ccName":"Germany","station":{"id":"9f899cb2-8dd7-11e8-aa66-52543be04c81","name":"Radioeins","url":"http://d131.rndfnk.com/ard/rbb/radioeins/live/mp3/128/stream.mp3","tags":"","kbps":128,"cc":"DE"}}' ;;
-    # A photo already set; the demo script downloads it.
-    photo) json='{"activePhoto":"~/.cache/omalauncher-photos/downloads/photo_demo.jpg"}' ;;
     # A week in, with daily goals: today part way to all three, with its taps there to undo.
     vice-tracker)
       json=$(python3 -c '
@@ -151,17 +138,6 @@ days = [day(6, 5, 10, 2), day(5, 4, 5, 1), day(4, 5, 0, 3), day(3, 2, 5, 0), day
 taps = [("cigarette", 1), ("cigarette", 1), ("whiskey", 5), ("cigarette", 1), ("beer", 1)]
 print(json.dumps({"days": days, "entries": [{"date": today.isoformat(), "v": v, "a": a} for v, a in taps],
                   "goals": {"cigarette": 5, "whiskey": 10, "beer": 2}, "pour": 5}))' "$(adb shell date +%F)") ;;
-    # The shell profile renamed and set to greet with fastfetch (the demo script's), plus two more:
-    # activeId always starts at the default profile's id, so the seed edits the "shell" one.
-    terminal-profiles) json='{"profiles":[{"id":"shell","name":"fastfetch","command":"fastfetch; exec bash -l"},{"id":"p1","name":"btop","command":"btop"},{"id":"p2","name":"python","command":"python3"}],"defaultId":"shell","seq":3}' ;;
-    # Two Private Space apps on the tile; the demo's adb lists them.
-    private-space) json='{"shortcuts":["com.whatsapp","com.instagram.android"]}' ;;
-    # A made-up tailnet host; the demo's ssh answers its collector command.
-    server-pulse) json='{"host":"homelab.tailnet.ts.net","lanHost":"","user":"serverpulse","port":"22","displayName":"homelab","language":"en","trafficLimit":"150","motionEnabled":true}' ;;
-    # A made-up nostr account (a hex key) that the demo's websocat answers for; the last day is new.
-    nostr-inbox)
-      local now; now=$(date +%s)
-      json=$(printf '{"who":"009ce97e22b376c406740f9b842f780ca2e92c2093a5f11d12f43f6150d8e6a1","seen":%s,"alerts":true,"notifiedAt":%s}' $((now - 86400)) "$now") ;;
     # A stop in Berlin's Mitte with trams and buses every few minutes, any line, four minutes away.
     next-bus) json='{"stopId":"de-VBB_de:11000:900100503::2","stopName":"Berlin, Invalidenpark","route":"","dir":"","walk":4}' ;;
     # A game under way: three spades, two hearts and a diamond up, runs on most columns.
@@ -223,6 +199,10 @@ draw_page() {
     adb shell "rm -f $APP/$pname"
     return 1
   fi
+  if ! adb shell "grep -qx 'result ok' $APP/.check/$pname.txt"; then
+    adb shell "cat $APP/.check/$pname.txt; rm -f $APP/$pname" >&2
+    return 1
+  fi
   adb push "$WORK/empty.txt" /data/local/tmp/store-preview-screens.txt >/dev/null
   adb shell "cp /data/local/tmp/store-preview-screens.txt $APP/.check/$pname.themes"
   if ! wait_for 120 "test -f $APP/.preview/themes/$pname.done"; then
@@ -237,9 +217,6 @@ draw_page() {
   done
   adb shell "rm -f $APP/$pname; rm -rf $APP/.preview/themes"
 }
-
-demo on
-trap 'demo off; rm -rf "$WORK"' EXIT
 
 dirs=()
 if [ $# -gt 0 ]; then
@@ -267,6 +244,11 @@ for dir in "${dirs[@]}"; do
   put "$owl" "$name"
   if ! wait_for 30 "grep -q $hash $APP/.check/$name.txt"; then
     echo "  didn't compile in time; skipped" >&2
+    adb shell "rm -f $APP/$name"
+    continue
+  fi
+  if ! adb shell "grep -qx 'result ok' $APP/.check/$name.txt"; then
+    adb shell "cat $APP/.check/$name.txt; rm -f $APP/$name" >&2
     continue
   fi
   # The screens to draw, if any; each takes a few seconds per theme.

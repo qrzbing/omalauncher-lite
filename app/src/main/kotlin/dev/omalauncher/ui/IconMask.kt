@@ -34,7 +34,7 @@ fun iconMask(
     return bmp.extractAlpha().also { bmp.recycle() }
 }
 
-/** Silhouette of a plain bitmap (Linux icons). */
+/** Silhouette of a plain bitmap. */
 fun bitmapMask(source: Bitmap): Bitmap {
     val bmp = source.copy(Bitmap.Config.ARGB_8888, true)
     brightnessToAlpha(bmp)

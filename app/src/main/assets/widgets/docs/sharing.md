@@ -4,19 +4,20 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 
 The **widget store** (long-press empty space on the home screen) installs reviewed widgets from
 https://github.com/SimonSchubert/omarchy-widgets. To publish one you made, long-press it and tap
-**publish**: the default agent opens a pull request there with the GitHub CLI (or an issue, if it
-can't). By hand, open a pull request that adds it as `widgets/<github-username>/<name>/widget.owl`
-(a face as `faces/<github-username>/<name>/face.owl`). A face can have several pages, installed side
-by side: the others go beside it as `page-2.owl`, `page-3.owl`, ..., as the store's README says.
+**share**: the native share screen creates a link or QR code, runs a static check, and can open
+a browser issue form for manual submission. The browser form uploads the file to a temporary paste;
+the user completes the issue. Files can also be submitted manually as `widgets/<github-username>/<name>/widget.owl`
+(or `apps/.../app.owl`, `faces/.../face.owl`, with later pages as `page-2.owl`, ...).
+The store installs only files accepted by this branch's final compiler, including every page of a face.
+Catalog metadata is a preview of compatibility, and downloaded contents are always checked.
+
 The store needs:
 
 - `meta` with a `description` (10-200 characters), a `version` and a `license`, and ideally a `category`:
   `news`, `dev`, `productivity`, `time`, `world`, `sport`, `finance`, `media`, `games`, `pets`, `fun`, `home` or `system`
-- every package in `requires`
-- values in commands passed through `sh()` (see Values in commands in docs/declarations.md)
 - nothing personal: no tokens, personal paths or hard-coded location
 - a higher `version` for each update
-- ideally a `preview.png` next to it: the one `owl-check` points to will do
+- ideally a `preview.png` next to it: a rendered widget preview will do
 
 The repo's CI checks the rules and summarizes every command for the reviewer. Store installs go on
 the page you're on; `page:` and `order:` in the file only apply to widgets you add yourself.
@@ -28,3 +29,5 @@ widgets under 6 KB fit. Scanning it opens the launcher, which lists every comman
 flags risky ones before it adds it as `shared-<name>.owl`: nobody reviewed it. On Omarchy, the Widgets
 app's **Share…** shows the code, and `omarchy-widgets share` / `omarchy-widgets import` make and read
 links.
+
+Links retain the upstream format. The standalone package may need its manual link-import entry because the upstream web page targets the original application.

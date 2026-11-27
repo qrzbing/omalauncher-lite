@@ -16,8 +16,7 @@ data class ReleaseFile(
 )
 
 /**
- * The files to fetch from Omarchy at [ref]: themes, config templates and app
- * configs, the list scripts/fetch-theme-colors.sh writes to assets/omarchy-files.txt.
+ * The files to fetch from Omarchy at [ref]: theme colors, previews and backgrounds, the list scripts/fetch-theme-colors.sh writes to assets/omarchy-files.txt.
  */
 data class ReleaseFiles(
     val ref: String,
@@ -39,7 +38,7 @@ data class ReleaseFiles(
 
 /**
  * Omarchy's repo at [ThemeStore.OMARCHY_REF], the parts the launcher uses,
- * where Omarchy keeps it (~/.local/share/omarchy). A download replaces the
+ * in the application's private theme directory. A download replaces the
  * whole directory in one rename once complete: an interrupted one leaves the
  * previous version, and nothing lingers from it after a successful one.
  * [fetch] gets a file's bytes by its path in the repo.

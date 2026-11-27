@@ -18,13 +18,8 @@ import dev.omalauncher.system.AppLanguage
 import dev.omalauncher.BuildConfig
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.Agent
-import dev.omalauncher.linux.Proot
-import dev.omalauncher.linux.pacmanInstall
-import dev.omalauncher.linux.runJob
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.theme.Style
-import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.ui.LauncherStyle
 import dev.omalauncher.upgrade.Managed
 import dev.omalauncher.upgrade.Policy
@@ -51,7 +46,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -82,45 +76,33 @@ class WidgetSpec(
 /** The owl app in file [file], as a pinned shortcut names it; null once it's gone or no longer an app. */
 fun List<WidgetSpec>.app(file: String) = firstOrNull { it.file.name == file && it.kind == OwlKind.App }
 
-/**
- * Loads widgets (`*.owl`) from [dir], ~/.config/omalauncher/widgets in the guest,
- * reloads files as they change, and runs each widget's sources while its
- * page is on screen. Commands run inside the guest, never with Android
- * permissions.
- */
+/** Loads native OWL files from [dir], reloads edits and runs sources while their pages show. */
 class WidgetEngine(
     private val context: Context,
-    private val proot: Proot,
     private val runtime: Runtime,
 ) {
-    /** Outside the rootfs, so widgets work without Linux; the guest sees it at ~/[GUEST_DIR]. */
+    /** The app's private widget files. */
     val dir = LauncherData.widgetsDir(context)
     private val errorDir get() = File(dir, ".errors")
 
     /** What `owl-check` reads: per file, the SHA-256 the launcher last compiled, the result and the preview. */
     private val checkDir get() = File(dir, ".check")
 
-    /** Where `owl-send` drops requests (<id>.req) and reads the answers (<id>.done); see [receive]. */
-    private val inboxDir get() = File(dir, ".inbox")
-
-    /** Tiles rendered off screen for agents, who can't see the phone; see [Previews]. */
+    /** Tiles rendered off screen for previews; see [Previews]. */
     private val previewDir get() = File(dir, ".preview")
 
     /** SHA-256 of each widget file as last compiled. */
     private val hashes = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    /** `persist` values, launcher-side like the grid layout, so widget files stay the agent's. */
+    /** `persist` values, launcher-side like the grid layout, separate from widget files. */
     private val stateDir = File(context.filesDir, "widget-state")
     val specs = mutableStateListOf<WidgetSpec>()
-    /**
-     * Observed: Linux coming up after the first load recomposes a tile that needs it before the reload starts its
-     * instance, and when that reload changes no spec nothing else would draw the tile again.
-     */
+    /** Snapshot state so a reloaded instance redraws its tile. */
     private val instances = mutableStateMapOf<String, WidgetInstance>()
     val layout = WidgetLayout(context)
     val shortcuts = Shortcuts(context, layout)
 
-    /** layout.toml, which [layout] and [shortcuts] write to and an agent's edits come in through. */
+    /** layout.toml, which [layout] and [shortcuts] write to which the native editor can change. */
     val home =
         HomeStore(context, this, runtime).also { home ->
             layout.onSave = home::changed
@@ -129,9 +111,9 @@ class WidgetEngine(
     /** Widgets' sources, triggers and posts run here: one that fails on something a widget did mustn't take home down. */
     private val scope =
         CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e("widgets", "a widget's job failed", e) })
-    private val services = WidgetServices(context, proot, runtime, scope)
+    private val services = WidgetServices(context, runtime, scope)
 
-    /** Opens launcher screens ("style" or "themes", "agents", "store" or "store:apps", "drawer"); set by the UI. */
+    /** Opens launcher screens ("style" or "themes", "store" or "store:apps", "drawer"); set by the UI. */
     var launcherAction by services::launcherAction
 
     /** What the drawer's long-press menu does, for appAction(...); set by the UI. */
@@ -191,23 +173,6 @@ class WidgetEngine(
         }
     }
 
-    /** Widgets whose packages the user already agreed to (store installs): install them without asking again. */
-    private val autoInstall = HashSet<String>()
-
-    /** Declared packages that aren't installed, per widget file. Such widgets wait instead of running. */
-    val missing = mutableStateMapOf<String, List<String>>()
-
-    /** Package installs in progress or failed, per widget file. */
-    val installs = mutableStateMapOf<String, Install>()
-
-    sealed interface Install {
-        data object Running : Install
-
-        data class Failed(
-            val log: String,
-        ) : Install
-    }
-
     /**
      * Home screens currently started. A count, not a flag: when Android replaces
      * the home activity, the old one's onStop can arrive after the new one's
@@ -225,28 +190,6 @@ class WidgetEngine(
     fun homeStopped() {
         started = (started - 1).coerceAtLeast(0)
     }
-
-    /**
-     * Linux is installed and running. Without it, widgets that need it
-     * ([Program.needsLinux]) don't run and show as placeholders in their cells.
-     */
-    var linux by mutableStateOf(false)
-        private set
-
-    /** Linux was installed or removed: starts or stops the widgets that need it; their cells stay theirs either way. */
-    fun linuxChanged(on: Boolean) {
-        if (linux == on) return
-        linux = on
-        if (!on) {
-            missing.clear()
-            installs.clear()
-        }
-        // Through the reload loop, so it never runs alongside a reload for a file change.
-        changes.trySend(false)
-    }
-
-    /** [spec] needs Linux, which isn't installed: it shows as a placeholder. */
-    fun waitsForLinux(spec: WidgetSpec) = !linux && spec.program?.needsLinux == true
 
     /** File name of the widget whose screen { } is open, full screen over home; see [screenInstance]. */
     var openScreen by mutableStateOf<String?>(null)
@@ -284,7 +227,7 @@ class WidgetEngine(
     val appCloses = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
     /** App files that compile and can run here, for the app drawer. */
-    fun apps(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.App && it.program != null && !waitsForLinux(it) }
+    fun apps(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.App && it.program != null }
 
     /** Panel files, which gesture settings offer for swiping up and down; ones that don't compile too, to say so. Not the stock drawer. */
     fun panels(): List<WidgetSpec> = specs.filter { it.kind == OwlKind.Panel && it.file.name != STOCK_DRAWER }
@@ -298,7 +241,6 @@ class WidgetEngine(
     /** The running panel [name] with its spec, for home to show; null if it's gone, doesn't compile or can't run here. */
     fun panelInstance(name: String): Pair<WidgetSpec, WidgetInstance>? {
         val spec = specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Panel } ?: return null
-        if (waitsForLinux(spec)) return null
         return instances[name]?.takeIf { it.program.kind == OwlKind.Panel }?.let { spec to it }
     }
 
@@ -310,21 +252,6 @@ class WidgetEngine(
 
     /** The panels gestures open: kept live while home shows, so one is ready the moment a swipe starts. */
     private fun gesturePanels() = setOfNotNull(drawerPanel(), LauncherStyle.style[Style.SWIPE_DOWN])
-
-    /**
-     * The extra keys over the soft keyboard: keybar.owl, else the stock ones, so keys that are gone or broken never leave a
-     * terminal without esc or the arrows. Null until one runs.
-     */
-    fun keybarInstance(): WidgetInstance? =
-        // Through specs, which are snapshot state, so the keys on screen follow a reload.
-        listOf(KEYBAR, STOCK_KEYBAR).firstNotNullOfOrNull { name -> specs.firstOrNull { it.file.name == name && it.kind == OwlKind.Keybar }?.let(::instance) }
-
-    /** How many places show the extra keys now (home, a Linux window); they're live only then. */
-    private var keybarShown by mutableIntStateOf(0)
-
-    fun keybarShown(shown: Boolean) {
-        keybarShown += if (shown) 1 else -1
-    }
 
     /**
      * The strip above home's prompt bar: strip.owl, else the stock one, so a strip that's gone or broken still shows the
@@ -489,46 +416,17 @@ class WidgetEngine(
         if (i >= 0) specs[i] = specs[i].onPage(page)
     }
 
-    private fun agentWidgetFile(agent: Agent) = "$AGENT_PREFIX${agent.bin}.owl"
-
-    /** An agent's terminal tile, which [addAgentWidget] made. */
-    fun isAgentWidget(spec: WidgetSpec) = spec.file.name.startsWith(AGENT_PREFIX)
-
     /** File names of the widgets this app ships, defaults and examples alike. */
     private val bundledFiles by lazy {
         listOf("widgets", "widgets/examples").flatMap { context.assets.list(it).orEmpty().filter { n -> n.endsWith(".owl") } }.toSet()
     }
 
-    /** The user (or their agent) wrote it: not shipped with the app, installed from the store, shared with them, or an agent's tile. */
+    /** The user wrote it: not shipped with the app, installed from the store, shared with them, . */
     fun isOwnWidget(spec: WidgetSpec): Boolean {
         val name = spec.file.name
-        return name !in bundledFiles && !isAgentWidget(spec) && !name.startsWith(TERMINAL_PREFIX) && !name.startsWith(Shared.FILE_PREFIX) &&
+        return name !in bundledFiles && !name.startsWith(Shared.FILE_PREFIX) &&
             markets.none { m -> m.installed.values.any { i -> i.files.any { it.file == name } } }
     }
-
-    /** [agent]'s terminal tile is on the home screen. */
-    fun hasAgentWidget(agent: Agent) = specs.any { it.file.name == agentWidgetFile(agent) }
-
-    /** Adds a terminal tile running [agent] to [page]; see [agentWidget]. */
-    suspend fun addAgentWidget(
-        agent: Agent,
-        page: Int,
-    ) = withContext(Dispatchers.IO) {
-        val name = agentWidgetFile(agent)
-        setPage(name, page)
-        File(dir, name).writeText(agentWidget(agent))
-    }
-
-    /**
-     * Adds another plain terminal tile to [page], a copy of the default one. Each is a file of its own, so there
-     * can be any number, and one removed (the default included) is always a tap away in the store.
-     */
-    suspend fun addTerminalWidget(page: Int) =
-        withContext(Dispatchers.IO) {
-            val name = TERMINAL_PREFIX + System.currentTimeMillis().toString(36) + ".owl"
-            setPage(name, page)
-            File(dir, name).writeBytes(context.assets.open("widgets/$TERMINAL_ASSET").use { it.readBytes() })
-        }
 
     /** What a widget from a share link is saved as is there already, with the same text (null when it isn't there). */
     fun sharedWidgetIsSame(shared: Shared): Boolean? = File(dir, shared.fileName).takeIf { it.exists() }?.let { it.readText() == shared.text }
@@ -542,26 +440,15 @@ class WidgetEngine(
         shared: Shared,
         page: Int,
     ) = withContext(Dispatchers.IO) {
+        Compiler.compile(shared.text)
         val name = shared.fileName
         if (!File(dir, name).exists()) setPage(name, if (OwlKind.of(shared.text) == OwlKind.Face) newFacePage() else page)
-        installDependenciesWhenLoaded(name)
         File(dir, name).writeText(shared.text)
-    }
-
-    /** A copy of a shared widget for an agent to review ([Shared.forReview]), where nothing loads it; its path from ~/[GUEST_DIR]. */
-    suspend fun saveForReview(shared: Shared): String =
-        withContext(Dispatchers.IO) {
-            File(dir, ".review").apply { mkdirs() }.resolve(shared.fileName).writeText(shared.forReview)
-            ".review/${shared.fileName}"
-        }
-
-    fun installDependenciesWhenLoaded(fileName: String) {
-        autoInstall += fileName
     }
 
     /**
      * Takes a widget off the home screen, or an app out of the drawer (and its icon off home). Its file moves to
-     * .removed/ rather than being deleted: it may be an agent's work, and this is easy to undo by hand.
+     * .removed/ rather than being deleted: it may be edited by the user, and this is easy to undo by hand.
      */
     fun removeWidget(spec: WidgetSpec) {
         val trash = File(dir, ".removed").apply { mkdirs() }
@@ -628,18 +515,11 @@ class WidgetEngine(
     @Suppress("unused") // The same, for preview requests.
     private var checkObserver: FileObserver? = null
 
-    @Suppress("unused") // The same, for owl-send.
-    private var inboxObserver: FileObserver? = null
-
     fun start() {
         scope.launch {
             withContext(Dispatchers.IO) {
                 dir.mkdirs()
                 checkDir.mkdirs()
-                // Requests from before this start have been given up on: owl-send waits a few seconds at most.
-                // The guest can write here: a link in the inbox's place must not take what it points to with it.
-                runCatching { LauncherData.deleteTree(inboxDir) }
-                inboxDir.mkdirs()
                 markets.forEach { it.load() }
             }
             // owl-check asks for a preview the launcher hasn't made yet by writing the file's hash to <file>.want.
@@ -665,15 +545,6 @@ class WidgetEngine(
                     }
                 }.also { it.startWatching() }
             launch { for (name in previewQueue) preview(name) }
-            inboxObserver =
-                object : FileObserver(inboxDir, CLOSE_WRITE or MOVED_TO) {
-                    override fun onEvent(
-                        event: Int,
-                        path: String?,
-                    ) {
-                        if (path != null && path.endsWith(".req")) scope.launch { receive(path.removeSuffix(".req")) }
-                    }
-                }.also { it.startWatching() }
             observer =
                 object : FileObserver(dir, CLOSE_WRITE or MOVED_TO or MOVED_FROM or DELETE or CREATE) {
                     override fun onEvent(
@@ -706,7 +577,6 @@ class WidgetEngine(
             changes.trySend(false)
             for (written in changes) {
                 // Editors write in several steps (truncate, write, rename); let them finish. Only then: home waits on the
-                // first load, and on the one that starts the widgets that need Linux.
                 if (written) delay(200)
                 changes.tryReceive()
                 reload(withContext(Dispatchers.IO) { widgetFiles() })
@@ -714,7 +584,7 @@ class WidgetEngine(
         }
     }
 
-    private fun widgetFiles() = dir.listFiles { f -> (!f.name.startsWith(".") || f.name == STOCK_DRAWER || f.name == STOCK_KEYBAR || f.name == STOCK_STRIP) && f.extension == "owl" }.orEmpty().sortedBy { it.name }
+    private fun widgetFiles() = dir.listFiles { f -> (!f.name.startsWith(".") || f.name == STOCK_DRAWER || f.name == STOCK_STRIP) && f.extension == "owl" }.orEmpty().sortedBy { it.name }
 
     /** New files that haven't compiled yet: home placed them at the default size. Main thread. */
     private val unsized = HashSet<String>()
@@ -748,7 +618,6 @@ class WidgetEngine(
         for (spec in parsed) {
             val program = spec.program ?: continue
             // Stopped below with the other leftovers.
-            if (program.needsLinux && !linux) continue
             val prev = previous.remove(spec.file.name)
             if (prev?.program === program) {
                 instances[spec.file.name] = prev
@@ -771,7 +640,6 @@ class WidgetEngine(
                             openScreen == name -> openScreen = null
                         }
                     },
-                    linux = { linux },
                     foreground = { (shownApps[name] ?: 0) > 0 || openScreen == name || name in shownPanels },
                 )
             prev?.let(inst::adopt)
@@ -783,12 +651,12 @@ class WidgetEngine(
         if (openScreen?.let { instances[it]?.program?.screen } == null) openScreen = null
         // Stopped first: stopping saves persisted values, which forget() then deletes.
         previous.values.forEach { it.stop() }
-        // A file deleted outside the launcher (an agent, rm) frees its spot, so it doesn't come back on top of
+        // A file deleted outside the launcher frees its spot, so it doesn't come back on top of
         // whatever moved in. Only while running: an empty listing at startup must not wipe the layout.
         if (old.isNotEmpty() && files.isNotEmpty()) {
             for (name in old.keys - parsed.map { it.file.name }.toSet()) forget(name)
         }
-        // Not at startup, when every file compiles: only what changed while the launcher runs, which is an agent at work.
+        // Not at startup, when every file compiles: only what changed while the launcher runs.
         if (loaded) changed.forEach(::requestPreview)
         if (!loaded) {
             runtime.drawOwlIcons(parsed.filter { it.kind == OwlKind.App })
@@ -798,36 +666,6 @@ class WidgetEngine(
             val first = pages.firstOrNull { p -> itemsOn(p).any { !it.isFace } }
             if (first != null && first != 1) arrangePages(pages)
             home.loaded()
-        }
-        // A guest shell call: after home has its widgets rather than before.
-        checkDependencies(parsed)
-    }
-
-    /**
-     * Answers an `owl-send` request: lines of the widget's file name, the
-     * command (set or refresh), and for set the state's name, then its value
-     * to the end. The answer, `ok` or `error: ...`, goes to <id>.done.
-     */
-    private suspend fun receive(id: String) {
-        val request = File(inboxDir, "$id.req")
-        val text = withContext(Dispatchers.IO) { runCatching { request.readText() }.getOrNull().also { request.delete() } } ?: return
-        val parts = text.split("\n", limit = 4)
-        val name = parts[0]
-        val spec = specs.firstOrNull { it.file.name == name }
-        val inst = spec?.let(::instance)
-        val reply =
-            when {
-                spec == null -> "error: the launcher hasn't loaded it"
-                spec.program == null -> "error: it doesn't compile; run owl-check $name"
-                inst == null -> "error: it isn't running" + if (waitsForLinux(spec)) ", because it needs Linux" else ""
-                parts.getOrNull(1) == "refresh" -> "ok".also { inst.refreshNow() }
-                parts.getOrNull(1) == "set" -> inst.setState(parts.getOrNull(2).orEmpty(), Json.parseOrText(parts.getOrNull(3).orEmpty()))?.let { "error: $it" } ?: "ok"
-                else -> "error: unknown command '${parts.getOrNull(1).orEmpty()}'"
-            }
-        // The picture owl-check has is of the widget before this: without its preview line, the next check asks for a new one.
-        if (reply == "ok") hashes[name]?.let { writeCheck(spec!!.file, it, "ok").join() }
-        withContext(Dispatchers.IO) {
-            runCatching { writeAtomically(File(inboxDir, "$id.done"), (reply + "\n").toByteArray()) }
         }
     }
 
@@ -858,10 +696,7 @@ class WidgetEngine(
         val hash = hashes[name] ?: return
         val skip =
             when {
-                program.terminal -> "Terminal tiles aren't previewed"
                 program.browser -> "Browser tiles aren't previewed"
-                waitsForLinux(spec) -> "it needs Linux, which isn't installed"
-                !missing[name].isNullOrEmpty() -> "it needs ${missing[name]!!.joinToString(" ")}; install with pacman -S --needed"
                 instance(spec) == null -> "it isn't running"
                 else -> null
             }
@@ -930,7 +765,6 @@ class WidgetEngine(
             "preview-skipped $hash " +
                 when (spec.kind) {
                     OwlKind.Panel -> "a panel has no tile"
-                    OwlKind.Keybar -> "the terminal key bar has no tile"
                     OwlKind.Strip -> "the strip has no tile"
                     else -> "an app has no tile"
                 }
@@ -1000,13 +834,10 @@ class WidgetEngine(
     private fun assignments(screen: String) = SCREEN_STATE.findAll(screen).map { it.groupValues[1] to it.groupValues[2].trim() }.toList()
 
     private fun isLive(spec: WidgetSpec): Boolean {
-        if (!missing[spec.file.name].isNullOrEmpty()) return false
-        // A preview needs real values, even while the home screen is hidden behind the agent's terminal.
+        // A preview needs real values, even while the home screen is hidden.
         if (spec.file.name in previewing) return true
         // An app in its own task: live while that's showing, whatever home does.
         if ((shownApps[spec.file.name] ?: 0) > 0) return true
-        // Over a Linux window too, while home is hidden.
-        if (spec.kind == OwlKind.Keybar) return keybarShown > 0
         if (!visible) return false
         // The strip shows with home, the one of strip.owl and the stock strip that home shows.
         if (spec.kind == OwlKind.Strip) return LauncherStyle.recentApps && stripSpec()?.file?.name == spec.file.name
@@ -1061,10 +892,7 @@ class WidgetEngine(
     /** Error files are written in order: a clear must never land after the error that follows it. */
     private val errorWriter = Dispatchers.IO.limitedParallelism(1)
 
-    /**
-     * Errors also go to .errors/<file>.txt, so an agent editing widgets in the
-     * guest can read what went wrong without seeing the phone.
-     */
+    /** Compile and runtime errors for the native editor and static checks. */
     private fun writeError(
         file: File,
         error: String?,
@@ -1108,60 +936,9 @@ class WidgetEngine(
     }
 
     /**
-     * Checks, in one guest shell call, which declared pacman packages are
-     * missing and which programs the commands use that aren't installed. A
-     * program that's missing and undeclared is reported, so the author adds it
-     * to `requires`.
-     */
-    private suspend fun checkDependencies(specs: List<WidgetSpec>) {
-        if (!linux) return
-        val programs = specs.mapNotNull { it.program }
-        val packages = programs.flatMap { it.requires["pacman"].orEmpty() }.distinct()
-        val bins = programs.flatMap { it.programs }.distinct()
-        if (packages.isEmpty() && bins.isEmpty()) {
-            missing.clear()
-            return
-        }
-        val out = runCatching { services.shells.run(DependencyCheck.script(packages, bins), 20).out }.getOrElse { return }
-        val found = DependencyCheck.parse(out)
-        val missingPkgs = found.packages
-        val missingBins = found.programs
-        for (spec in specs) {
-            val p = spec.program ?: continue
-            val need = p.requires["pacman"].orEmpty().filter { it in missingPkgs }
-            if (need.isEmpty()) missing.remove(spec.file.name) else missing[spec.file.name] = need
-            if (need.isNotEmpty() && autoInstall.remove(spec.file.name)) installDependencies(spec)
-            // With declared packages still missing, their programs are expected to be absent.
-            val undeclared = if (need.isEmpty()) p.programs.filter { it in missingBins } else emptyList()
-            for (bin in undeclared) {
-                if (warned.add("${spec.file.name}:${spec.stamp}:$bin")) {
-                    writeError(spec.file, "warning: runs `$bin`, which isn't installed; add its package to requires { pacman: [...] }", append = true)
-                }
-            }
-        }
-    }
-
-    /** Warnings already written, per file version, so reloads don't repeat them. */
-    private val warned = HashSet<String>()
-
-    /** Installs a widget's missing packages the way the bootstrap does: a full sync, so no partial upgrades. */
-    fun installDependencies(spec: WidgetSpec) {
-        val name = spec.file.name
-        val packages = missing[name].orEmpty()
-        if (packages.isEmpty() || installs[name] == Install.Running) return
-        installs[name] = Install.Running
-        scope.launch {
-            val (ok, tail) = runtime.pacman.lock.withLock { withContext(Dispatchers.IO) { proot.runJob(pacmanInstall(packages)) } }
-            if (ok) installs.remove(name) else installs[name] = Install.Failed(tail.toString())
-            // Other widgets may have been waiting on the same packages.
-            checkDependencies(specs.toList())
-        }
-    }
-
-    /**
      * The widget docs, examples and default widgets. Defaults are the user's
      * once edited or removed; the docs always match this app's language, as
-     * reference for agents. Examples aren't loaded until moved up into [dir].
+     * reference for editing. Examples aren't loaded until moved up into [dir].
      */
     fun managed(): List<Managed> {
         fun asset(
@@ -1176,19 +953,11 @@ class WidgetEngine(
             for (name in assets.list("widgets/docs").orEmpty()) add(asset("widgets/docs/$name", File(dir, "docs/$name"), Policy.Owned))
             for (name in assets.list("widgets/examples").orEmpty()) add(asset("widgets/examples/$name", File(dir, "examples/$name"), Policy.Seeded))
             for (name in assets.list("widgets").orEmpty().filter { it.endsWith(".owl") }) add(asset("widgets/$name", File(dir, name), Policy.Seeded))
-            // Always as this launcher ships them, whatever became of drawer.owl, keybar.owl and strip.owl.
+            // Always as this launcher ships them, whatever became of drawer.owl and strip.owl.
             add(asset("widgets/$DRAWER", File(dir, STOCK_DRAWER), Policy.Owned))
-            add(asset("widgets/$KEYBAR", File(dir, STOCK_KEYBAR), Policy.Owned))
             add(asset("widgets/$STRIP", File(dir, STOCK_STRIP), Policy.Owned))
         }
     }
-
-    /** Agents look for AGENTS.md / CLAUDE.md in the guest home; these point them at the widget docs. */
-    fun guestManaged(): List<Managed> =
-        listOf("AGENTS.md", "CLAUDE.md").map { Managed.text(File(proot.home, it), Policy.Seeded) { AGENT_POINTER } } +
-            listOf("owl-check", "owl-send").map { bin ->
-                Managed.asset(context, "$bin.sh", File(proot.rootfs, "usr/local/bin/$bin"), Policy.Owned, executable = true)
-            }
 
     companion object {
         /** A store preview screen's `name = value`, up to the next `;` outside quotes. */
@@ -1197,23 +966,14 @@ class WidgetEngine(
         /** How long a store preview screen gets to fetch what it shows before its sources count as loaded. */
         private const val SCREEN_SETTLE_MS = 3_000L
 
-        /** The default terminal tile, which [addTerminalWidget] copies. */
-        private const val TERMINAL_ASSET = "45-terminal.owl"
-
         /** The app drawer, a panel: the user's to change, from the stock one the launcher ships. */
         const val DRAWER = "drawer.owl"
 
         /**
          * The drawer as this launcher ships it, kept that way: what the drawer shows while drawer.owl is gone or broken,
-         * and what an agent can compare an edited drawer.owl with. Hidden, so it isn't offered as a panel of its own.
+         * and what an edited drawer.owl can be compared with. Hidden, so it isn't offered as a panel of its own.
          */
         const val STOCK_DRAWER = ".stock-drawer.owl"
-
-        /** The extra keys over the soft keyboard while typing in a terminal: the user's to change, like the drawer. */
-        const val KEYBAR = "keybar.owl"
-
-        /** The extra keys as this launcher ships them, kept that way: the fallback, and what an edited keybar.owl compares with. */
-        const val STOCK_KEYBAR = ".stock-keybar.owl"
 
         /** The strip of apps above home's prompt bar: the user's to change, like the drawer. */
         const val STRIP = "strip.owl"
@@ -1222,61 +982,5 @@ class WidgetEngine(
         const val STOCK_STRIP = ".stock-strip.owl"
         private const val STRIP_HEIGHT = "strip_height_px"
         private const val STRIP_WIDTH = "strip_width_px"
-        private const val TERMINAL_PREFIX = "terminal-"
-        private const val AGENT_PREFIX = "agent-"
-
-        /** The widgets dir, relative to the guest home. */
-        const val GUEST_DIR = ".config/omalauncher/widgets"
-
-        private const val AGENT_POINTER =
-            "# omalauncher\n\nThis Arch system runs inside an Android launcher, omalauncher; its source is at " +
-                "https://github.com/SimonSchubert/omalauncher, should you need to understand how the launcher works.\n\n" +
-                "It's Arch Linux ARM under proot, not a booted system: you are root already (no sudo needed), and there is " +
-                "no systemd (systemctl, services and timers don't work), no cron, no Docker and no kernel modules. A server, " +
-                "bot or gateway keeps running in the background, but only as long as the terminal or window it was started in " +
-                "stays open, and nothing starts it again: run it in the foreground there. An agent's own scheduler is such a " +
-                "program: Hermes's cron jobs and messaging bots only run while a window with Hermes is open. Install " +
-                "packages with pacman or yay, command-line tools with mise. A Chromium that a tool downloads (Playwright, " +
-                "an agent's browser) needs --no-sandbox, as you are root, and its libraries from pacman: nss at-spi2-core " +
-                "libcups libxcomposite libxdamage libxrandr mesa cairo pango. /sdcard is the phone's own storage, but it shows only " +
-                "the files Linux put there itself: save files for the user's other apps in /sdcard/Download or /sdcard/Documents " +
-                "(pictures in /sdcard/Pictures). The user's other files are in the phone folders they let Linux reach, which have " +
-                "no path: `omalauncher folders` lists them, `omalauncher ls`, `get` and `put` list and copy files in and out, and " +
-                "`omalauncher pick` lets the user choose any file on the phone. What the user shares to Linux from another app's " +
-                "share sheet is saved in ~/Downloads, text and links as a shared-<date>-<time>.txt file. xdg-open opens http(s) links in Android's browser; `omarchy-edit <file>` opens a file in the " +
-                "launcher's editor and `omarchy-files [folder]` its file manager; GUI apps (Wayland) open as windows on the launcher.\n\n" +
-                "Home-screen widgets are `.owl` files in " +
-                "~/$GUEST_DIR, written in a small declarative language documented in README.md there (and docs/ next to it); so are apps for the " +
-                "app drawer (`app \"name\" { }`) and panels that swiping up or down on home opens (`panel \"name\" { }`, picked with " +
-                "gestures.swipe-up and gestures.swipe-down in ~/${StyleStore.GUEST_DIR}/style.toml). When the user asks for an " +
-                "app, a game or a tool for the phone, write it as an owl app unless they ask for something else, such as a web page " +
-                "or a Linux program; README.md lists games and other examples to start from. The app drawer is the panel " +
-                "drawer.owl there: to change the drawer, edit it; .stock-drawer.owl is the drawer as this launcher ships it. " +
-                "Likewise keybar.owl (`keybar \"name\" { }`) is the terminal key bar over the soft keyboard while typing in a terminal, " +
-                "and .stock-keybar.owl the bar as shipped; strip.owl (`strip \"name\" { }`) is the strip of recent apps above home's " +
-                "prompt bar, and .stock-strip.owl the strip as shipped. " +
-                "Saved files show up on the phone within seconds. After saving, run `owl-check <file>`: it prints the errors " +
-                "and the path of a PNG of the tile or view, drawn with live data; look at it to check the layout. " +
-                "examples/ holds more widgets to learn from or move up to use. Scripts and hooks can set a running " +
-                "widget's state or refresh it with `owl-send <file> set <state> <value>` and `owl-send <file> refresh`.\n\n" +
-                "The launcher's look (theme, background, tile spacing and borders, corners, the system bars' colors, the " +
-                "terminals' font) is ~/${StyleStore.GUEST_DIR}/${StyleStore.FILE}; ${StyleStore.DEFAULTS} next to it lists every " +
-                "setting with its default and range. Changes show within a second; ${StyleStore.ERRORS} there says what was ignored and why.\n\n" +
-                "Where everything on home is (pages in order, faces, widgets, pinned apps and folders, each tile's cell) is " +
-                "~/${HomeStore.GUEST_DIR}/${HomeStore.FILE}; edit it to move, resize or pin things or reorder pages. " +
-                "docs/home.md in the widgets folder explains it.\n\n" +
-                "The phone's approximate location, its calendar, the AirPods connected to it and its battery are `omalauncher location`, " +
-                "`omalauncher calendar [days]`, `omalauncher airpods` and `omalauncher battery` (JSON; `omalauncher --help` says more), where the " +
-                "launcher was allowed them. `omalauncher notify <title> [text]` puts a notification on the phone, to tell the user something " +
-                "they should know while away, such as a long task being done; `omalauncher share <file>...` opens Android's share sheet for " +
-                "files, to send them on with an app the user picks.\n\n" +
-                "Connected devices (the user's other phones and Omarchy computers with the Omalauncher plugin) keep widgets, their " +
-                "`persist` values, the theme and the background the same as this phone, over SSH on the local network. " +
-                "`omalauncher devices` lists them both ways, with what syncs with each; `omalauncher devices sync <device> theme|background " +
-                "on|off` and `… widget <name> on|off` change that, `omalauncher devices disconnect <device>` forgets one, and " +
-                "`omalauncher devices connect` puts a code on the screen for the user to scan with the other device. Only the user can " +
-                "accept a device, by confirming on the one that scans. `omalauncher-sync call <request>…` sends one request to a " +
-                "device this phone follows and prints its JSON answer (`omalauncher-sync --help` lists them: its widgets, a widget's " +
-                "file or values, its theme…); `--device=<name>` picks one when there are several.\n"
     }
 }

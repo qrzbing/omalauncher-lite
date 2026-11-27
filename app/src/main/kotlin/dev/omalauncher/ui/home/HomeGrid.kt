@@ -359,7 +359,7 @@ internal fun HomeGrid(
     val scope = rememberCoroutineScope()
     val claims = remember { LongPressClaim() }
     // Each tile's composition, by its key, moves to wherever the tile is drawn: lifted, it goes above the pager and back
-    // keeping its state, rather than being made anew each way (a terminal tile its view).
+    // keeping its state, rather than being made anew each way (a Browser tile its view).
     val latestRender by rememberUpdatedState(render)
     val tiles = remember { HashMap<String, MovableTile>() }
     val tile: @Composable (HomeItem, Modifier, Boolean) -> Unit =

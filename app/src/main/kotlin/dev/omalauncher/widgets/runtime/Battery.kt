@@ -13,7 +13,7 @@ import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.bool
 
 /**
- * android.battery, and `omalauncher battery`: Android hides the battery from the guest (/sys/class/power_supply), so
+ * android.battery: the battery is read through the native Android API, so
  * it's exposed here.
  */
 fun battery(context: Context): Value {

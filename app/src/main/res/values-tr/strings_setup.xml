@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">ana ekranında omarchy</string>
+    <string name="linux_welcome_body">Omarchy’nin temaları ve duvar kâğıtları, Android uygulamaların ve ana ekran widget’ları.</string>
+    <string name="linux_welcome_start">başla</string>
+    <string name="linux_welcome_start_hint">Temanın duvar kâğıdını şimdi, Omarchy’nin diğer temalarını (yaklaşık 70 MB) arka planda indirir.</string>
+    <string name="linux_welcome_getting">%1$s indiriliyor</string>
+    <string name="linux_welcome_theme_failed">tema indirilemedi</string>
+    <string name="linux_welcome_wallpaper">duvar kâğıdını indir</string>
+    <string name="linux_welcome_skip">duvar kâğıtları olmadan devam et</string>
+    <string name="linux_welcome_skip_hint">Temanın renkleri yine de uygulanır. Başlatıcı daha sonra tekrar dener; istersen ayarlar › görünüm bölümünden indir.</string>
+
+    <string name="linux_theme_label">tema</string>
+    <string name="linux_more_themes">diğer temalar ›</string>
+
+    <string name="linux_try_again">tekrar dene</string>
+
+    <string name="linux_gpu_turn_off">kapat</string>
+    <string name="linux_gpu_turn_on">aç</string>
+
+    <string name="licenses_title">lisanslar</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\nAşağıdaki açık kaynak yazılımları içerir.</string>
+    <string name="licenses_website">web sitesi</string>
+    <string name="licenses_use_omarchy">ilk açılış için gelen tema renkleri</string>
+    <string name="licenses_use_nerd_fonts">sembol yazı tipi</string>
+    <string name="licenses_use_weather_icons">sembol yazı tipindeki hava durumu simgeleri</string>
+    <string name="licenses_use_mdi">sembol yazı tipindeki simgeler</string>
+    <string name="licenses_use_compose">kullanıcı arayüzü</string>
+    <string name="licenses_use_jetpack">activity, Compose ve diğer AndroidX kütüphaneleri</string>
+    <string name="licenses_use_kotlin">dil çalışma zamanı</string>
+    <string name="licenses_use_commons_compress">indirilenleri açar</string>
+    <string name="licenses_use_androidsvg">SVG simgeleri çizer</string>
+    <string name="licenses_use_zxing">widget paylaşımında kullanılan QR kodlarını çizer</string>
+    <string name="licenses_use_json">JSON okur ve yazar</string>
+</resources>

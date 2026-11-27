@@ -56,7 +56,6 @@ class OwlAppActivity : InstantActivity() {
     override fun onStart() {
         super.onStart()
         name?.let(runtime.widgets::appStarted)
-        runtime.screenStarted()
     }
 
     override fun onResume() {
@@ -72,7 +71,6 @@ class OwlAppActivity : InstantActivity() {
     override fun onStop() {
         super.onStop()
         name?.let(runtime.widgets::appStopped)
-        runtime.screenStopped()
     }
 
     companion object {

@@ -28,8 +28,7 @@ import java.util.Locale
 
 /**
  * Android speech recognition for the prompt bar and widgets' dictation (see
- * [dev.omalauncher.widgets.runtime.Dictation]). The guest has no microphone,
- * so speech becomes text here and only text reaches Linux. Prefers the
+ * [dev.omalauncher.widgets.runtime.Dictation]). Prefers the
  * on-device recognizer (offline, fast, silent) and falls back to the regular
  * one when there's none or it has no model for the language. Not the regular
  * one first: Google's Speech Services beeps, and pauses what's playing, each
@@ -39,7 +38,7 @@ import java.util.Locale
  */
 class Speech(
     private val context: Context,
-    /** The language to listen in: the launcher's, or the voice screen's pick. */
+    /** The language to listen in: the launcher's current locale. */
     private val wanted: () -> Locale = { Locale.getDefault() },
 ) {
     var listening by mutableStateOf(false)
@@ -56,10 +55,6 @@ class Speech(
             if (changed) heard()
         }
 
-    /** Listening, but the recognizer is still loading: what's said is kept, and turns into text once it's loaded. */
-    var preparing by mutableStateOf(false)
-        private set
-
     /** Input loudness, 0..1. */
     var level by mutableFloatStateOf(0f)
         private set
@@ -69,8 +64,6 @@ class Speech(
 
     private var recognizer: SpeechRecognizer? = null
 
-    /** Listening with Parakeet instead of Android's recognizers, when its models are on the phone. */
-    private var parakeet: Parakeet? = null
     private var onDevice = onDeviceAvailable(context) && !pickedOther(context)
     private var finished = ""
 
@@ -134,52 +127,9 @@ class Speech(
         retried = false
         heard()
         when {
-            ParakeetModel.used(context, wanted()) -> listenWithParakeet()
             !onDeviceAvailable && regularService(context) == null -> speakNow()
             else -> listen()
         }
-    }
-
-    private fun listenWithParakeet() {
-        lateinit var p: Parakeet
-        p =
-            Parakeet(
-                context,
-                held,
-                object : Parakeet.Events {
-                    private val current get() = p === parakeet
-
-                    override fun ready() {
-                        if (current) preparing = false
-                    }
-
-                    override fun partial(text: String) {
-                        if (!current) return
-                        partial = text
-                        this@Speech.text = join(finished, text)
-                    }
-
-                    override fun phrase(text: String) {
-                        if (!current) return
-                        finished = join(finished, text)
-                        partial = ""
-                        this@Speech.text = finished
-                    }
-
-                    override fun level(level: Float) {
-                        if (current) this@Speech.level = level
-                    }
-
-                    override fun ended(error: String?) {
-                        if (!current) return
-                        if (error != null && this@Speech.text.isBlank()) this@Speech.error = error
-                        finish()
-                    }
-                },
-            )
-        parakeet = p
-        preparing = true
-        p.start()
     }
 
     /**
@@ -209,7 +159,6 @@ class Speech(
     /** Ends recognition now; the text so far goes to onDone. */
     fun stop() {
         held = false
-        parakeet?.let { return it.stop() }
         // The speak-now screen is in front, with its own stop.
         if (listening && recognizer == null && pending == null && speakingNow != null) return
         // Not listening yet, still asking for the languages: there's nothing to wait for.
@@ -226,7 +175,6 @@ class Speech(
         finished = ""
         partial = ""
         text = ""
-        parakeet?.let { return it.erase() }
         val r = recognizer?.takeIf { pending == null } ?: return
         guarded {
             r.cancel()
@@ -242,9 +190,6 @@ class Speech(
         partial = ""
         text = ""
         main.removeCallbacks(quiet)
-        preparing = false
-        parakeet?.cancel()
-        parakeet = null
         recognizer?.destroy()
         recognizer = null
         pending = null
@@ -421,8 +366,6 @@ class Speech(
 
     private fun finish() {
         main.removeCallbacks(quiet)
-        preparing = false
-        parakeet = null
         recognizer?.destroy()
         recognizer = null
         pending = null
@@ -564,7 +507,7 @@ class Speech(
         private const val TAG = "speech"
 
         /** Whether the phone has a speech recognizer at all: on-device, or the default one. */
-        fun available(context: Context) = ParakeetModel.used(context, Locale.getDefault()) || onDeviceAvailable(context) || regularService(context) != null || canSpeakNow(context)
+        fun available(context: Context) = onDeviceAvailable(context) || regularService(context) != null || canSpeakNow(context)
 
         /**
          * The recognizer to listen with, other than Google's on-device one: the phone's pick, else any real one. Real
@@ -634,7 +577,7 @@ class Speech(
          */
         private const val SESSION_MS = 5 * 60 * 1000
 
-        /** The launcher's own names, said to agents: see [RecognizerIntent.EXTRA_BIASING_STRINGS]. */
+        /** The launcher's own names: see [RecognizerIntent.EXTRA_BIASING_STRINGS]. */
         private val BIASING = arrayListOf("omalauncher", "Omarchy", "owl")
 
         /** Google's own extra, in both its recognizers, for no start and end beeps. */

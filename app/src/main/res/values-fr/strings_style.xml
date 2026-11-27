@@ -5,12 +5,10 @@
     <string name="style_home_screen">écran d’accueil</string>
     <string name="style_widgets">widgets</string>
     <string name="style_screens">écrans</string>
-    <string name="style_keybar">barre de touches du terminal</string>
     <string name="style_system_bars">barres système</string>
     <string name="style_launcher_widgets">launcher &amp; widgets</string>
     <string name="style_theme">thème</string>
     <string name="style_background">fond d’écran</string>
-    <string name="style_terminal">terminal</string>
 
     <string name="style_icons">icônes</string>
     <string name="style_monochrome">monochrome</string>
@@ -64,15 +62,7 @@
     <string name="style_more_settings">plus de réglages, comme les couleurs de bordure et de barre : %1$s</string>
 
     <string name="style_keys">touches</string>
-    <string name="style_keybar_removed">retirée</string>
-    <string name="style_keybar_errors">a des erreurs</string>
-    <string name="style_keybar_stock">d’origine</string>
-    <string name="style_keybar_edited">modifiée</string>
-    <string name="style_keybar_edit">modifier avec l’agent</string>
-    <string name="style_keybar_back_to_stock">remettre celle d’origine</string>
-    <string name="style_keybar_gone">%1$s n’existe plus, les touches d’origine s’affichent</string>
-    <string name="style_keybar_restore_title">revenir aux touches d’origine ?</string>
-    <string name="style_keybar_restore_message">Ton keybar.owl est remplacé par celui fourni avec ce launcher.</string>
+    <string name="style_file_errors">a des erreurs</string>
     <string name="style_strip">barre d’applis</string>
     <string name="style_strip_removed">retirée</string>
     <string name="style_strip_stock">d’origine</string>
@@ -92,7 +82,7 @@
     <string name="style_remove">supprimer</string>
     <string name="style_remove_theme_title">supprimer %1$s ?</string>
     <string name="style_remove_theme_builtin">Tes modifications disparaissent ; la version d’Omarchy reste.</string>
-    <string name="style_remove_deleted">Il est supprimé du téléphone et de Linux.</string>
+    <string name="style_remove_deleted">Il est supprimé du téléphone.</string>
     <string name="style_themes_downloading">Les autres thèmes d’Omarchy se téléchargent depuis github.com/omacom/omarchy (~70 Mo).</string>
     <string name="style_themes_not_installed">Les thèmes d’Omarchy ne sont pas encore installés. Ils se téléchargent depuis github.com/omacom/omarchy (~70 Mo).</string>
     <string name="style_downloading">téléchargement… %1$d Mo</string>
@@ -105,16 +95,7 @@
     <string name="style_wallpaper_use">utiliser comme fond d’écran android + couleurs système</string>
     <string name="style_remove_background_title">supprimer le fond d’écran ?</string>
 
-    <string name="style_terminal_hint">terminaux ouverts à partir de maintenant · d’autres polices avec pacman, comme ttf-cascadia-code</string>
     <string name="style_keyboard_suggestions">suggestions du clavier</string>
-    <string name="style_keyboard_suggestions_hint">suggestions, saisie gestuelle et dictée ; le texte arrive dans le terminal mot par mot · dès la prochaine ouverture du clavier</string>
-    <string name="style_terminal_opens_in">s’ouvre dans</string>
-    <string name="style_terminal_built_in_hint">omaterminal : le terminal d’Omalauncher, avec le clavier du téléphone comme dans toute app · terminaux ouverts à partir de maintenant</string>
-    <plurals name="style_terminal_size">
-        <item quantity="one">%1$s pt · %2$d colonne en portrait</item>
-        <item quantity="many">%1$s pt · %2$d colonnes en portrait</item>
-        <item quantity="other">%1$s pt · %2$d colonnes en portrait</item>
-    </plurals>
 
     <string name="pages_title">pages</string>
     <string name="pages_intro">Les pages de l’accueil, de gauche à droite. Fais-en glisser une par ≡ pour la déplacer, ou au clavier, prends ≡ avec Entrée et déplace-la avec les flèches. L’accueil s’ouvre sur la première page avec des tuiles ; les widgets plein écran placés avant sont à sa gauche.</string>
@@ -143,18 +124,10 @@
     <string name="gestures_has_errors">%1$s (a des erreurs)</string>
     <string name="gestures_missing">%1$s (manquant)</string>
     <string name="gestures_edit">modifier</string>
-    <string name="gestures_hint">les panneaux sont des fichiers owl, le tiroir aussi : modifie-les comme des widgets, ou crées-en un avec ton agent depuis le menu de l’accueil. sans rien sur « balayer vers le haut », toucher la barre ouvre quand même le tiroir</string>
+    <string name="gestures_hint">les panneaux sont des fichiers owl, le tiroir aussi : modifie-les comme des widgets. sans rien sur « balayer vers le haut », toucher la barre ouvre quand même le tiroir</string>
     <string name="gestures_stock_drawer">le tiroir d’origine</string>
     <string name="gestures_drawer_shows">le tiroir affiche %1$s</string>
     <string name="gestures_swipe_down_nothing">balayer vers le bas n’ouvre rien</string>
     <string name="gestures_until_fixed">%1$s jusqu’à ce que ce soit corrigé : %2$s</string>
-    <string name="gestures_keybar_until_fixed">la barre de touches du terminal est celle d’origine jusqu’à ce que ce soit corrigé : %1$s</string>
     <string name="gestures_strip_until_fixed">la barre d’applis récentes est celle d’origine jusqu’à ce que ce soit corrigé : %1$s</string>
-
-    <string name="agents_title">agents de code</string>
-    <string name="agents_intro">Installés comme le fait Omarchy, la plupart avec mise. Les connexions s’ouvrent dans ton navigateur ; colle les clés avec le presse-papiers du clavier.</string>
-    <string name="agents_open">ouvrir</string>
-    <string name="agents_remove">désinstaller</string>
-    <string name="agents_still_running">%1$s tourne encore : ferme-le, puis désinstalle-le à nouveau</string>
-    <string name="agents_install">installer</string>
 </resources>

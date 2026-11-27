@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Chỉ có thể chỉnh sửa tệp văn bản UTF-8 có dung lượng tối đa 1 MiB.</string>
+    <string name="editor_config_only">Chọn một tệp trong các thư mục cấu hình của trình khởi chạy này.</string>
+    <string name="editor_configs">tệp cấu hình</string>
+</resources>

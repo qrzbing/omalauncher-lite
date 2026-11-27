@@ -124,7 +124,7 @@ object Palette {
 object LauncherStyle {
     var style by mutableStateOf(Style())
 
-    /** What [Mono] draws in: Android's monospace, or a Linux font LauncherFont loaded for [Style.FONT]. */
+    /** What [Mono] draws in: Android's monospace, or a system font LauncherFont loaded for [Style.FONT]. */
     var font by mutableStateOf<FontFamily>(FontFamily.Monospace)
 
     /** App icons as silhouettes in the accent color (Omarchy) rather than their own colors. */
@@ -278,7 +278,7 @@ val Mono: TextStyle
         return style.also { monoCache = MonoCache(palette, font, rtl, it) }
     }
 
-/** [Mono] for text that starts at the left in every language: code, commands, a terminal's lines. */
+/** [Mono] for text that starts at the left in every language: code and configuration. */
 val MonoLtr: TextStyle get() = if (AppLanguage.rightToLeft) Mono.copy(textDirection = TextDirection.Ltr, textAlign = TextAlign.Left) else Mono
 
 /** Where text that ends a row lines up, like a number in its column: the far side from where the launcher's text starts. */

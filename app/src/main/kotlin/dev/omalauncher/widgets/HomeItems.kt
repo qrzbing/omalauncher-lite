@@ -6,7 +6,6 @@ import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.AndroidShortcut
 import dev.omalauncher.apps.ShortcutRef
 import androidx.compose.runtime.mutableStateListOf
-import dev.omalauncher.linux.LinuxApp
 import dev.omalauncher.upgrade.Versioned
 import dev.omalauncher.upgrade.mapObjects
 import org.json.JSONArray
@@ -39,7 +38,7 @@ data class WidgetItem(
 }
 
 /**
- * An app pinned from the drawer: an Android activity, a Linux .desktop entry, an owl app, or a shortcut an Android
+ * An app pinned from the drawer: an Android activity, an owl app, or a shortcut an Android
  * app made (see [AndroidShortcut]). In [folder], it has no cell of its own.
  */
 data class Shortcut(
@@ -49,7 +48,6 @@ data class Shortcut(
     val component: ComponentName? = null,
     /** [component]'s or [androidShortcut]'s profile, as in [AndroidApp.profile]. */
     val profile: Long? = null,
-    val linux: LinuxApp? = null,
     val androidShortcut: ShortcutRef? = null,
     /** An owl app's file name. */
     val owl: String? = null,
@@ -212,24 +210,12 @@ class Shortcuts(
     }
 
     private fun parse(o: JSONObject): Shortcut {
-        val linux =
-            o.optJSONObject("linux")?.let {
-                LinuxApp(
-                    name = it.getString("name"),
-                    exec = it.getString("exec"),
-                    terminal = it.optBoolean("terminal"),
-                    id = it.getString("id"),
-                    wmClass = it.optString("wmClass").ifEmpty { null },
-                    icon = it.optString("icon").ifEmpty { null },
-                )
-            }
         return Shortcut(
             key = o.getString("key"),
             page = o.optInt("page", 1),
             label = o.getString("label"),
             component = o.optString("component").ifEmpty { null }?.let(ComponentName::unflattenFromString),
             profile = if (o.has("profile")) o.getLong("profile") else null,
-            linux = linux,
             androidShortcut = o.optJSONObject("shortcut")?.let { ShortcutRef(it.getString("package"), it.getString("id")) },
             owl = o.optString("owl").ifEmpty { null },
             folder = o.optString("folder").ifEmpty { null },
@@ -240,11 +226,6 @@ class Shortcuts(
         app: AndroidApp,
         page: Int,
     ) = add(Shortcut("app:" + app.key, page, app.label, component = app.component, profile = app.profile))
-
-    fun addLinux(
-        app: LinuxApp,
-        page: Int,
-    ) = add(Shortcut("linux:" + app.id, page, app.name, linux = app))
 
     fun addAndroidShortcut(
         shortcut: AndroidShortcut,
@@ -369,19 +350,6 @@ class Shortcuts(
             s.component?.let { o.put("component", it.flattenToString()) }
             s.profile?.let { o.put("profile", it) }
             s.androidShortcut?.let { o.put("shortcut", JSONObject().put("package", it.packageName).put("id", it.id)) }
-            // A snapshot of the desktop entry, for when it's gone; while it exists, the launcher runs the current one.
-            s.linux?.let {
-                o.put(
-                    "linux",
-                    JSONObject()
-                        .put("name", it.name)
-                        .put("exec", it.exec)
-                        .put("terminal", it.terminal)
-                        .put("id", it.id)
-                        .putOpt("wmClass", it.wmClass)
-                        .putOpt("icon", it.icon),
-                )
-            }
             array.put(o)
         }
         val folders = JSONArray()

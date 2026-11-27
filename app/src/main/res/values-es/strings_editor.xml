@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Solo se pueden editar archivos de texto UTF-8 de hasta 1 MiB.</string>
+    <string name="editor_config_only">Elige un archivo de las carpetas de configuración de este lanzador.</string>
+    <string name="editor_configs">archivos de configuración</string>
+</resources>

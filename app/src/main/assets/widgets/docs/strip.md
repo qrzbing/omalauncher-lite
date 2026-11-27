@@ -68,4 +68,4 @@ its edge.
 
 `strip.owl` is the stock strip: the recent apps, the long-press menu with shortcuts, and both directions.
 `examples/strip-pinned` keeps apps in place first, sized to share the strip, with the recent ones after them; move it
-up into this folder as `strip.owl` to use it. `owl-check strip.owl` draws the strip above where the bar would be.
+up into this folder as `strip.owl` to use it.

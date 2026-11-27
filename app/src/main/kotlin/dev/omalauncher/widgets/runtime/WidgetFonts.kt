@@ -17,7 +17,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * A widget's own fonts by src (owl 10): a TTF or OTF from an asset, a file in this system or the web,
+ * A widget's own fonts by src (owl 10): a TTF or OTF from an asset or HTTPS,
  * loaded off the main thread. A variable font with a weight axis gets a face at each hundred from 100
  * to 900, so `fontWeight` picks a real weight instead of a smeared bold.
  */
@@ -60,7 +60,7 @@ internal class WidgetFonts(
             when {
                 src.startsWith("asset:") -> program.asset(src.removePrefix("asset:"))?.let(::kept)
                 src.startsWith("https://") -> services.remoteFile(src)
-                else -> services.guestFile(src)?.takeIf { it.isFile }
+                else -> throw IllegalStateException("unsupported in Android-only OWL: font file path")
             } ?: throw IllegalStateException(if (src.startsWith("https://")) "couldn't be downloaded" else "couldn't be found")
         if (file.length() > MAX_FILE_BYTES) throw IllegalStateException("is over ${MAX_FILE_BYTES shr 20} MB")
         val bytes = file.readBytes()

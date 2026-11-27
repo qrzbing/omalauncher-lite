@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Seuls les fichiers texte UTF-8 de 1 Mio au maximum peuvent être modifiés.</string>
+    <string name="editor_config_only">Choisis un fichier dans les dossiers de configuration de ce lanceur.</string>
+    <string name="editor_configs">fichiers de configuration</string>
+</resources>

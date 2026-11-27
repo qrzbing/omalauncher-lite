@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">omarchy auf deinem startbildschirm</string>
+    <string name="linux_welcome_body">Die Themes und Hintergründe von Omarchy, deine Android-Apps und Widgets für den Startbildschirm.</string>
+    <string name="linux_welcome_start">starten</string>
+    <string name="linux_welcome_start_hint">Lädt jetzt den Hintergrund des Themes und nebenbei die anderen Themes von Omarchy (etwa 70 MB).</string>
+    <string name="linux_welcome_getting">lädt %1$s</string>
+    <string name="linux_welcome_theme_failed">das theme hat nicht geladen</string>
+    <string name="linux_welcome_wallpaper">hintergrund herunterladen</string>
+    <string name="linux_welcome_skip">ohne hintergründe fortfahren</string>
+    <string name="linux_welcome_skip_hint">Die Farben des Themes gibt\'s trotzdem. Der Launcher probiert\'s später nochmal, oder du holst sie dir unter einstellungen › stil.</string>
+
+    <string name="linux_theme_label">theme</string>
+    <string name="linux_more_themes">weitere themes ›</string>
+
+    <string name="linux_try_again">nochmal versuchen</string>
+
+    <string name="linux_gpu_turn_off">ausschalten</string>
+    <string name="linux_gpu_turn_on">einschalten</string>
+
+    <string name="licenses_title">lizenzen</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\nEnthalten ist die folgende Open-Source-Software.</string>
+    <string name="licenses_website">website</string>
+    <string name="licenses_use_omarchy">theme-farben, gebündelt für den ersten start</string>
+    <string name="licenses_use_nerd_fonts">symbolschrift</string>
+    <string name="licenses_use_weather_icons">wettersymbole in der symbolschrift</string>
+    <string name="licenses_use_mdi">glyphen in der symbolschrift</string>
+    <string name="licenses_use_compose">benutzeroberfläche</string>
+    <string name="licenses_use_jetpack">activity, Compose und andere AndroidX-bibliotheken</string>
+    <string name="licenses_use_kotlin">laufzeitumgebung der sprache</string>
+    <string name="licenses_use_commons_compress">entpackt downloads</string>
+    <string name="licenses_use_androidsvg">zeichnet SVG-icons</string>
+    <string name="licenses_use_zxing">zeichnet die QR-codes, mit denen widgets geteilt werden</string>
+    <string name="licenses_use_json">liest und schreibt JSON</string>
+</resources>

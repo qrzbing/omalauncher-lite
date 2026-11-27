@@ -42,11 +42,4 @@ object HostNative {
         loaded += key
     }
 
-    /** libghostty-vt's host build (scripts/fetch-ghostty-vt.sh), for cpp/vt.c; skips the test without it. */
-    fun ghosttyVt(): List<String> {
-        val vt = File("src/main/cpp/ghostty-vt")
-        val lib = File(vt, "host/libghostty-vt.a")
-        assumeTrue("no $lib: run scripts/fetch-ghostty-vt.sh", lib.isFile)
-        return listOf("-I${File(vt, "include").path}", "-DGHOSTTY_STATIC", lib.path)
-    }
 }

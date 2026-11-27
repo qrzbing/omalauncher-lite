@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Puoi modificare solo file di testo UTF-8 fino a 1 MiB.</string>
+    <string name="editor_config_only">Scegli un file nelle cartelle di configurazione di questo launcher.</string>
+    <string name="editor_configs">file di configurazione</string>
+</resources>

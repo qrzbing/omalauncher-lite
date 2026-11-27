@@ -5,12 +5,10 @@
     <string name="style_home_screen">startbildschirm</string>
     <string name="style_widgets">widgets</string>
     <string name="style_screens">bildschirme</string>
-    <string name="style_keybar">terminal-tastenleiste</string>
     <string name="style_system_bars">systemleisten</string>
     <string name="style_launcher_widgets">launcher &amp; widgets</string>
     <string name="style_theme">theme</string>
     <string name="style_background">hintergrund</string>
-    <string name="style_terminal">terminal</string>
 
     <string name="style_icons">symbole</string>
     <string name="style_monochrome">monochrom</string>
@@ -64,15 +62,7 @@
     <string name="style_more_settings">mehr einstellungen, etwa rahmen- und leistenfarben: %1$s</string>
 
     <string name="style_keys">tasten</string>
-    <string name="style_keybar_removed">entfernt</string>
-    <string name="style_keybar_errors">hat fehler</string>
-    <string name="style_keybar_stock">standard</string>
-    <string name="style_keybar_edited">bearbeitet</string>
-    <string name="style_keybar_edit">mit agent bearbeiten</string>
-    <string name="style_keybar_back_to_stock">zurück zum standard</string>
-    <string name="style_keybar_gone">%1$s fehlt, also gibt\'s die standardtasten</string>
-    <string name="style_keybar_restore_title">zurück zu den standardtasten?</string>
-    <string name="style_keybar_restore_message">Deine keybar.owl wird durch die vom Launcher ersetzt.</string>
+    <string name="style_file_errors">hat fehler</string>
     <string name="style_strip">app-leiste</string>
     <string name="style_strip_removed">entfernt</string>
     <string name="style_strip_stock">standard</string>
@@ -92,7 +82,7 @@
     <string name="style_remove">entfernen</string>
     <string name="style_remove_theme_title">%1$s entfernen?</string>
     <string name="style_remove_theme_builtin">Deine Änderungen daran gehen verloren; Omarchys Version bleibt.</string>
-    <string name="style_remove_deleted">Es wird vom Smartphone und aus Linux gelöscht.</string>
+    <string name="style_remove_deleted">Es wird vom Smartphone gelöscht.</string>
     <string name="style_themes_downloading">Omarchys andere Themes laden gerade von github.com/omacom/omarchy (~70 MB).</string>
     <string name="style_themes_not_installed">Omarchys Themes sind noch nicht da. Sie kommen von github.com/omacom/omarchy (~70 MB).</string>
     <string name="style_downloading">lädt… %1$d MB</string>
@@ -105,15 +95,7 @@
     <string name="style_wallpaper_use">als android-hintergrund + systemfarben nutzen</string>
     <string name="style_remove_background_title">hintergrund entfernen?</string>
 
-    <string name="style_terminal_hint">für ab jetzt geöffnete terminals · mehr mit pacman, z. b. ttf-cascadia-code</string>
     <string name="style_keyboard_suggestions">tastaturvorschläge</string>
-    <string name="style_keyboard_suggestions_hint">vorschläge, wischen und diktieren; text kommt wortweise im terminal an · ab dem nächsten öffnen der tastatur</string>
-    <string name="style_terminal_opens_in">öffnet in</string>
-    <string name="style_terminal_built_in_hint">omaterminal: das eigene terminal von Omalauncher, mit der tastatur des handys wie in jeder app · für ab jetzt geöffnete terminals</string>
-    <plurals name="style_terminal_size">
-        <item quantity="one">%1$s pt · %2$d spalte im hochformat</item>
-        <item quantity="other">%1$s pt · %2$d spalten im hochformat</item>
-    </plurals>
 
     <string name="pages_title">seiten</string>
     <string name="pages_intro">Die Seiten des Startbildschirms, von links nach rechts. Zieh eine an ≡, um sie zu verschieben, oder nimm ≡ per Tastatur mit Enter auf und verschieb sie mit den Pfeiltasten. Der Startbildschirm öffnet mit der ersten Seite mit Kacheln; Vollbild-Widgets davor liegen links davon.</string>
@@ -141,18 +123,10 @@
     <string name="gestures_has_errors">%1$s (hat fehler)</string>
     <string name="gestures_missing">%1$s (fehlt)</string>
     <string name="gestures_edit">bearbeiten</string>
-    <string name="gestures_hint">panels sind owl-dateien, die app-übersicht auch: bearbeite sie wie widgets oder lass deinen agenten eins bauen, übers menü des startbildschirms. ist nach oben wischen frei, öffnet ein tipp auf die leiste trotzdem die app-übersicht</string>
+    <string name="gestures_hint">panels sind owl-dateien, die app-übersicht auch: bearbeite sie wie widgets. ist nach oben wischen frei, öffnet ein tipp auf die leiste trotzdem die app-übersicht</string>
     <string name="gestures_stock_drawer">die standard-app-übersicht</string>
     <string name="gestures_drawer_shows">die app-übersicht zeigt %1$s</string>
     <string name="gestures_swipe_down_nothing">nach unten wischen öffnet nichts</string>
     <string name="gestures_until_fixed">%1$s, bis der fehler behoben ist: %2$s</string>
-    <string name="gestures_keybar_until_fixed">die terminal-tastenleiste ist die standardleiste, bis der fehler behoben ist: %1$s</string>
     <string name="gestures_strip_until_fixed">die app-leiste ist die standardleiste, bis der fehler behoben ist: %1$s</string>
-
-    <string name="agents_title">coding-agenten</string>
-    <string name="agents_intro">Installiert wie bei Omarchy, die meisten mit mise. Anmeldungen öffnen sich im Browser; füge Schlüssel über die Zwischenablage der Tastatur ein.</string>
-    <string name="agents_open">öffnen</string>
-    <string name="agents_remove">deinstallieren</string>
-    <string name="agents_still_running">%1$s läuft noch: schließ es und deinstalliere es dann noch mal</string>
-    <string name="agents_install">installieren</string>
 </resources>

@@ -12,17 +12,9 @@ private val NUMBERED = Regex("^[0-9]+-")
 /** What omarchy-theme-set lets a theme name be; it names directories and goes into prefs. */
 private val THEME_NAME = Regex("^[a-z0-9_][a-z0-9._+-]*$")
 
-/**
- * What a theme installed from a repo may not hand to Linux, as in
- * omarchy-theme-set: these run code. A terminal config names the program the
- * terminal starts (our foot.ini includes the theme's), and Lua is loaded by
- * Neovim; any .lua is left out too.
- */
-private val DENIED_FROM_REPO = setOf("alacritty.toml", "foot.ini", "ghostty.conf", "kitty.conf", "vscode.json")
-
 internal fun titleOf(name: String) = name.split('-').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
 
-/** Symlinks in a user's theme are skipped: one made in Linux points at a guest path, which means something else on the Android side. */
+/** Symlinks in a user's theme are skipped. */
 private fun File.isLink() = Files.isSymbolicLink(toPath())
 
 class OmarchyTheme(
@@ -76,25 +68,6 @@ class OmarchyTheme(
 
     /** Whether [file] is one of the user's extra backgrounds, which they may remove; the theme's own stay. */
     fun isExtraBackground(file: File) = extraBackgrounds != null && file.parentFile == extraBackgrounds
-
-    /**
-     * The files Linux gets in ~/.local/state/omarchy/current/theme, by name:
-     * each directory's top-level files over the last one's, without the
-     * images and dotfiles (like [ThemeDirs.SOURCE_MARKER]), and without the
-     * [DENIED_FROM_REPO] ones from a repo.
-     */
-    fun guestFiles(): Map<String, File> {
-        val files = LinkedHashMap<String, File>()
-        for (dir in dirs) {
-            val strict = fromRepo && dir == own
-            for (f in dir.listFiles().orEmpty().sortedBy { it.name }) {
-                if (!f.isFile || f.isLink() || f.extension == "png" || f.name.startsWith('.')) continue
-                if (strict && (f.name in DENIED_FROM_REPO || f.extension == "lua")) continue
-                files[f.name] = f
-            }
-        }
-        return files
-    }
 
     private fun images(dir: File?): List<File> =
         dir
@@ -169,11 +142,7 @@ class ThemeDirs(
         /** Written by the launcher into a theme it installed from the catalog: the theme's screenshot on omarchy.org. */
         const val CATALOG_PREVIEW = ".omalauncher-preview"
 
-        /**
-         * Whether a user's theme came from someone else's repo: cloned with
-         * git in Linux, like omarchy-theme-install, or installed by the
-         * launcher. Its files are then held to [DENIED_FROM_REPO].
-         */
+        /** Whether a theme came from a repository or the community catalog. */
         fun isFromRepo(dir: File) = File(dir, ".git").exists() || File(dir, SOURCE_MARKER).exists()
     }
 }

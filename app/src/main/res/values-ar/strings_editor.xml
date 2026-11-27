@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">يمكن تحرير الملفات النصية بترميز UTF-8 حتى حجم 1 ميبيبايت فقط.</string>
+    <string name="editor_config_only">اختر ملفًا من مجلدات إعدادات هذا المشغّل.</string>
+    <string name="editor_configs">ملفات الإعدادات</string>
+</resources>

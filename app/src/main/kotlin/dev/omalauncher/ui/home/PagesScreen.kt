@@ -55,7 +55,6 @@ import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
-import dev.omalauncher.widgets.editWidgetCommand
 import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.ConfirmDialog
 import dev.omalauncher.ui.Mono
@@ -70,14 +69,14 @@ import dev.omalauncher.ui.keyStepped
 /**
  * Home's pages, left to right: the pages of tiles and the faces (`face "…" { }`), whose long presses are
  * their own, so they're arranged here. Drag a row by its handle to move the page; letting go numbers home's pages again
- * ([dev.omalauncher.widgets.WidgetEngine.arrangePages]). A face can be edited with the agent ([onAgent]) or
+ * ([dev.omalauncher.widgets.WidgetEngine.arrangePages]). A face can be edited with the native editor ([onEdit]) or
  * shared ([onShare]); any page can be removed, after asking.
  */
 @Composable
 internal fun PagesScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onEdit: (String) -> Unit,
     onShare: (WidgetSpec) -> Unit,
 ) {
     val engine = runtime.widgets
@@ -132,7 +131,7 @@ internal fun PagesScreen(
                         items = engine.itemsOn(page),
                         owner = engine.layout.owner(engine.itemsOn(page)) as? WidgetItem,
                         lifted = lifted,
-                        onAgent = onAgent,
+                        onEdit = onEdit,
                         onShare = onShare,
                         onRemove = { removing = page },
                         modifier =
@@ -250,7 +249,7 @@ private fun PageRow(
     items: List<HomeItem>,
     owner: WidgetItem?,
     lifted: Boolean,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onEdit: (String) -> Unit,
     onShare: (WidgetSpec) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier,
@@ -287,7 +286,7 @@ private fun PageRow(
             // Pulled left by the buttons' own padding, so the first bracket lines up with the name.
             FlowRow(Modifier.offset(x = (-8).dp)) {
                 if (spec != null) {
-                    BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onAgent("Edit ${spec.name}") { editWidgetCommand(it, spec) } }
+                    BracketAction(stringResource(R.string.pages_edit), Palette.accent) { onEdit(spec.file.absolutePath) }
                     BracketAction(stringResource(R.string.pages_share), Palette.accent) { onShare(spec) }
                 }
                 BracketAction(stringResource(R.string.pages_remove), Palette.red, onClick = onRemove)

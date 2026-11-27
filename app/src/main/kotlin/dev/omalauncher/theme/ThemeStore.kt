@@ -17,11 +17,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.R
-import dev.omalauncher.linux.Proot
 import dev.omalauncher.system.assetText
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.decodeForScreen
-import dev.omalauncher.upgrade.appStamp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -82,27 +80,13 @@ sealed interface ThemeDownload {
     ) : ThemeDownload
 }
 
-/**
- * Omarchy themes, in the launcher's own data (see [LauncherData]); the guest
- * sees them where Omarchy keeps them (~/.local/share/omarchy/themes), and the
- * user's own in ~/.config/omarchy/themes (see [ThemeDirs]).
- * Applying a theme recolors the launcher and swaps the wallpaper and, when
- * Linux is installed, writes the guest's themed configs.
- */
+/** Omarchy themes and wallpapers in the launcher's private Android data. */
 class ThemeStore(
     private val context: Context,
-    proot: Proot,
-    /** Where the picked theme and background are saved. */
     private val style: StyleStore,
-    /** Whether Linux is installed; without it, nothing is written into the guest. */
-    private val isLinux: () -> Boolean,
-    /** Called when the guest configs depending on the theme changed; see [managed]. */
-    private val onConfigChanged: () -> Unit,
 ) {
     private val release = OmarchyRelease(LauncherData.omarchyDir(context))
     private val dirs = themeDirs(context)
-    private val guest = GuestThemeConfig(proot, release.dir)
-    private val prefs = prefs(context)
 
     var themes by mutableStateOf<List<OmarchyTheme>>(emptyList())
         private set
@@ -151,7 +135,7 @@ class ThemeStore(
 
     /**
      * Shows the theme and background the style names, once the theme is on
-     * disk: wallpaper, launcher colors and guest configs. Returns whether it was.
+     * disk: wallpaper and launcher colors. Returns whether it was.
      */
     suspend fun applyPicked(): Boolean {
         val theme = themes.firstOrNull { it.name == picked } ?: return false
@@ -202,7 +186,7 @@ class ThemeStore(
     var loaded by mutableStateOf(false)
         private set
 
-    /** Restores the saved theme; guest configs are already on disk from when it was applied. */
+    /** Restores the saved theme and wallpaper. */
     suspend fun load() {
         try {
             restoreSaved()
@@ -216,30 +200,21 @@ class ThemeStore(
         val theme = themes.firstOrNull { it.name == picked } ?: return
         current = theme
         Palette.apply(theme.colors)
-        // Templates and how we render them may have changed with an app update.
-        if (isLinux() && prefs.getString(RENDERED_BY, null) != appStamp(context)) {
-            withContext(Dispatchers.IO) { guest.render(theme) }
-            prefs.edit().putString(RENDERED_BY, appStamp(context)).apply()
-        }
         val bg = style.style[Style.BACKGROUND]?.let(theme::backgroundNamed) ?: theme.backgrounds().firstOrNull()
         // On reload a different background may replace one already showing; it stays up until the new one is decoded.
         val stale = wallpaper != null && bg != background
         background = bg
-        // A new release can move it (a dropped theme into the user's, renumbered backgrounds), leaving Linux's link dangling.
-        if (bg != null && isLinux()) withContext(Dispatchers.IO) { runCatching { guest.linkBackground(bg) } }
         // Decodes the wallpaper on first load, unless ours is the live one.
         refreshLiveWallpaper()
         if (stale && !liveWallpaperActive) wallpaper = decodeWallpaper(bg)
     }
 
-    /** After a new release was downloaded: its themes, templates and configs. */
+    /** After a new theme release was downloaded. */
     suspend fun reload() {
-        prefs.edit().remove(RENDERED_BY).apply()
         load()
-        onConfigChanged()
     }
 
-    /** Picks up themes the user added or removed in Linux; the theme menus call it when they open. */
+    /** Picks up themes the user added or removed; the theme menus call it when they open. */
     suspend fun rescan() {
         themes = withContext(Dispatchers.IO) { scan() }
     }
@@ -360,9 +335,11 @@ class ThemeStore(
                 runCatching {
                     LauncherData.deleteTree(staging)
                     unpackTarball(repo.tarball, staging, { installing = ThemeInstall.Running(name, it) }, maxMegabytes = 200) { path ->
-                        // What the launcher and Linux use: the top-level files and the backgrounds.
+                        // Native theme colors (including older themes), previews and backgrounds.
                         val depth = path.count { it == '/' }
-                        (depth == 0 || depth == 1 && path.startsWith("backgrounds/")) && path != "unlock.png"
+                        val image = path.substringAfterLast('.').lowercase() in IMAGE_EXTENSIONS
+                        (depth == 0 && (path in setOf("colors.toml", "alacritty.toml") || image) ||
+                            depth == 1 && path.startsWith("backgrounds/") && image) && path != "unlock.png"
                     }
                     ThemeDirs.colorsOf(staging) ?: throw ThemeFailure(R.string.store_theme_no_colors)
                     File(staging, ThemeDirs.SOURCE_MARKER).writeText(repo.url + "\n")
@@ -429,7 +406,7 @@ class ThemeStore(
         show(theme, theme.backgrounds().firstOrNull())
     }
 
-    /** The launcher's colors and wallpaper first, then the guest's configs, which take a while. */
+    /** Applies the launcher's colors and wallpaper. */
     private suspend fun show(
         theme: OmarchyTheme,
         bg: File?,
@@ -437,29 +414,6 @@ class ThemeStore(
         current = theme
         Palette.apply(theme.colors)
         showBackground(bg)
-        if (!isLinux()) return
-        withContext(Dispatchers.IO) {
-            // Called from screen scopes, where a failed write (storage full) would crash the launcher.
-            runCatching {
-                guest.render(theme)
-                prefs.edit().putString(RENDERED_BY, appStamp(context)).apply()
-                onConfigChanged()
-                guest.recolorTerminals(theme)
-            }.onFailure { Log.e(TAG, "theme ${theme.name} not written to the guest", it) }
-        }
-    }
-
-    /**
-     * Writes the current theme into a freshly installed guest: what [apply]
-     * skipped while Linux wasn't there. The caller syncs [managed] afterwards.
-     */
-    suspend fun renderGuest() {
-        val theme = current ?: return
-        withContext(Dispatchers.IO) {
-            guest.render(theme)
-            background?.let(guest::linkBackground)
-        }
-        prefs.edit().putString(RENDERED_BY, appStamp(context)).apply()
     }
 
     suspend fun setBackground(file: File?) {
@@ -471,13 +425,11 @@ class ThemeStore(
         background = file
         // With the live wallpaper active, the launcher is transparent and needs no copy of its own.
         wallpaper = if (liveWallpaperActive) null else decodeWallpaper(file)
-        if (file != null && isLinux()) withContext(Dispatchers.IO) { guest.linkBackground(file) }
         changeListeners.forEach { it() }
     }
 
     /**
-     * The theme or background in style.toml changed under us (an agent, the
-     * user in Linux): shows them, as picking them in the Style menu would,
+     * The theme or background in style.toml changed in the editor: shows them, as picking them in the Style menu would,
      * without writing the file. A theme not downloaded yet is fetched, as on
      * first run; with the key gone, the default theme is back.
      */
@@ -487,7 +439,7 @@ class ThemeStore(
         val name = picked
         val bundledTheme = bundled.firstOrNull { it.name == name }
         if (bundledTheme == null || complete) {
-            style.report("theme: no theme named \"$name\" in ~/.local/share/omarchy/themes or ~/.config/omarchy/themes")
+            style.report("theme: no theme named \"$name\" in the launcher themes directories")
             return
         }
         Palette.apply(bundledTheme.colors)
@@ -496,8 +448,8 @@ class ThemeStore(
 
     /**
      * Like omarchy-theme-bg-install, then picking it: copies an image into the
-     * current theme's ~/.config/omarchy/backgrounds/<theme> and shows it.
-     * Formats Linux can't read (HEIC, GIF) are re-encoded as JPEG.
+     * current theme's private backgrounds directory and shows it.
+     * Formats other than PNG, WebP or JPEG are re-encoded as JPEG.
      */
     suspend fun addBackground(uri: Uri) {
         val theme = current ?: return
@@ -529,7 +481,7 @@ class ThemeStore(
     }
 
     /**
-     * Deletes one of the user's extra backgrounds, from the phone and Linux.
+     * Deletes one of the user's extra backgrounds.
      * If it was showing, the theme's first takes its place, as on Omarchy
      * when the picked background is gone.
      */
@@ -542,14 +494,6 @@ class ThemeStore(
         showBackground(theme.backgrounds().firstOrNull())
     }
 
-    /**
-     * Guest configs for Omarchy's apps, in the current theme's colors. Before
-     * [load] ran, the saved theme's: leaving them out would count as removing them.
-     */
-    fun managed() = guest.managed(current ?: savedTheme())
-
-    private fun savedTheme(): OmarchyTheme? = runCatching { dirs.load(picked) }.getOrNull()
-
     companion object {
         /** The files [OmarchyRelease.download] fetches, by scripts/fetch-theme-colors.sh. */
         const val RELEASE_FILES = "omarchy-files.txt"
@@ -560,7 +504,6 @@ class ThemeStore(
          */
         const val OMARCHY_REF = "ac2690cd7be4f47e4a255f5e2e78d904d436b068"
 
-        private const val RENDERED_BY = "rendered_by"
         private const val DEFAULT_THEME = "tokyo-night"
 
         /** Called on the main thread after the theme or background changes (the live wallpaper listens). */

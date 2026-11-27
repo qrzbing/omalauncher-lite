@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Редагувати можна лише текстові файли UTF-8 розміром до 1 МіБ.</string>
+    <string name="editor_config_only">Виберіть файл у папках налаштувань цього лаунчера.</string>
+    <string name="editor_configs">файли налаштувань</string>
+</resources>

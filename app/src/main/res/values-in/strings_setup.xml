@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">omarchy di layar utamamu</string>
+    <string name="linux_welcome_body">Tema dan wallpaper Omarchy, aplikasi Android-mu, dan widget layar utama.</string>
+    <string name="linux_welcome_start">mulai</string>
+    <string name="linux_welcome_start_hint">Mengunduh wallpaper tema sekarang, dan tema Omarchy lainnya (sekitar 70 MB) di latar belakang.</string>
+    <string name="linux_welcome_getting">mengunduh %1$s</string>
+    <string name="linux_welcome_theme_failed">tema gagal diunduh</string>
+    <string name="linux_welcome_wallpaper">unduh wallpaper-nya</string>
+    <string name="linux_welcome_skip">lanjut tanpa wallpaper</string>
+    <string name="linux_welcome_skip_hint">Warna tema tetap diterapkan. Launcher akan mencoba lagi nanti, atau unduh sendiri di setelan › gaya.</string>
+
+    <string name="linux_theme_label">tema</string>
+    <string name="linux_more_themes">tema lain ›</string>
+
+    <string name="linux_try_again">coba lagi</string>
+
+    <string name="linux_gpu_turn_off">nonaktifkan</string>
+    <string name="linux_gpu_turn_on">aktifkan</string>
+
+    <string name="licenses_title">lisensi</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\nAplikasi ini menyertakan perangkat lunak open source di bawah ini.</string>
+    <string name="licenses_website">situs web</string>
+    <string name="licenses_use_omarchy">warna tema yang disertakan untuk saat pertama kali dijalankan</string>
+    <string name="licenses_use_nerd_fonts">font simbol</string>
+    <string name="licenses_use_weather_icons">glyph cuaca di font simbol</string>
+    <string name="licenses_use_mdi">glyph di font simbol</string>
+    <string name="licenses_use_compose">antarmuka pengguna</string>
+    <string name="licenses_use_jetpack">activity, Compose, dan library AndroidX lainnya</string>
+    <string name="licenses_use_kotlin">runtime bahasa</string>
+    <string name="licenses_use_commons_compress">mengekstrak unduhan</string>
+    <string name="licenses_use_androidsvg">menggambar ikon SVG</string>
+    <string name="licenses_use_zxing">menggambar kode QR untuk berbagi widget</string>
+    <string name="licenses_use_json">membaca dan menulis JSON</string>
+</resources>

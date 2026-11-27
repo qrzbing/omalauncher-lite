@@ -56,16 +56,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import dev.omalauncher.linux.ComputerLink
-import dev.omalauncher.ui.settings.LinkComputerScreen
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.widgets.HomeStore
-import dev.omalauncher.widgets.checkSecretsCommand
-import dev.omalauncher.widgets.editWidgetCommand
-import dev.omalauncher.widgets.publishWidgetCommand
-import dev.omalauncher.widgets.reviewSharedWidgetCommand
 import dev.omalauncher.widgets.render.Backdrop
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -171,7 +165,6 @@ private fun DesktopScreen(
                 // Pins to the page that's showing; the panel closes so the new tile is visible.
                 pin = { hit ->
                     when (hit) {
-                        is AppHit.Linux -> runtime.widgets.shortcuts.addLinux(hit.app, state.currentPage)
                         is AppHit.Android -> runtime.widgets.shortcuts.addAndroid(hit.app, state.currentPage)
                         is AppHit.Shortcut -> runtime.widgets.shortcuts.addAndroidShortcut(hit.shortcut, state.currentPage)
                         is AppHit.Owl -> runtime.widgets.shortcuts.addOwl(hit.spec, state.currentPage)
@@ -192,11 +185,7 @@ private fun DesktopScreen(
                 shortcuts = { app -> shortcutMenu(runtime, app, page = { state.currentPage }, onOpen = state::closeNow, onPinned = state::close) },
                 edit = { spec ->
                     state.closeNow()
-                    state.withAgent(runtime, "Edit ${spec.name}") { editWidgetCommand(it, spec) }
-                },
-                voice = { spec ->
-                    state.closeNow()
-                    runtime.editByVoice(spec)
+                    runtime.edit(spec.file.absolutePath)
                 },
                 // The same screen a widget is shared from: a link or QR code, or the store.
                 share = { spec ->
@@ -245,10 +234,10 @@ private fun DesktopScreen(
     // The bar and the panel above it; the keyboard lifts both. Nothing here takes touches while the panel is closed,
     // except the bar. A phone's landscape folds them into a rail beside the grid, and unfolds them over it, centered.
     // A widget holding the screen still leaves the bar and the strip drawn and unopenable: they aren't the surface in use.
-    val locked = runtime.terminals.locked
+    val locked = runtime.input.locked
     val side = homeSide()
     if (side != null && !panelShown) {
-        if (!runtime.terminals.typing) {
+        if (!runtime.input.typing) {
             CompositionLocalProvider(LocalBackdrop provides backdrop) {
                 // On the side the phone was turned to, in every language.
                 LeftToRight {
@@ -293,7 +282,7 @@ private fun DesktopScreen(
             }
             // Hidden while a tile types: it would sit on the keyboard, over the tile. They slide with the tile pages,
             // out past a face; swiping up there opens the drawer, which brings them back.
-            if (!runtime.terminals.typing || runtime.terminals.keyboardLeaving) {
+            if (!runtime.input.typing || runtime.input.keyboardLeaving) {
                 Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                     // They frost over the wallpaper as home's tiles do, over the open drawer too.
                     CompositionLocalProvider(LocalBackdrop provides backdrop) {
@@ -333,7 +322,7 @@ private fun DesktopScreen(
 
 /**
  * What style.toml or layout.toml got wrong, at the top over everything, like Hyprland's bar for config errors:
- * errors.txt is out of sight without a terminal. A tap hides the problems shown; new ones show again.
+ * A tap hides the problems shown; new ones show again.
  */
 @Composable
 private fun FileErrors(files: List<Pair<String, List<String>>>) {
@@ -370,46 +359,33 @@ private fun ThemesOverlay(
     runtime: Runtime,
     state: LauncherState,
 ) {
-    // A widget's screen first: what it opens (themes, agents) draws on top of it.
+    // A widget's screen first: what it opens (themes, store) draws on top of it.
     runtime.widgets.screenInstance()?.let { (spec, inst) ->
         CompositionLocalProvider(LocalInputFocus provides true) {
             WidgetScreenPanel(spec, inst, onDismiss = { runtime.widgets.openScreen = null })
         }
     }
-    state.shared?.let { link ->
-        // A computer's link code comes the same way as a widget link.
-        if (ComputerLink.Invite.isInvite(link)) {
-            LinkComputerScreen(runtime, link, onDismiss = { state.shared = null })
-            return@let
+    if (state.importLink) {
+        dev.omalauncher.ui.TextDialog(
+            stringResource(R.string.home_import_link), "", stringResource(R.string.home_import),
+            onDismiss = { state.importLink = false },
+        ) { link ->
+            state.importLink = false
+            state.shared = link.trim()
         }
+    }
+    state.shared?.let { link ->
         SharedWidgetScreen(
             runtime.widgets,
             link,
             state.currentPage,
-            // Stays open underneath, to add it once the agent has had its say.
-            onReview = { path -> state.withAgent(runtime, "Review widget") { reviewSharedWidgetCommand(it, path) } },
             onDismiss = { state.shared = null },
         )
     }
     state.sharing?.let { spec ->
         ShareWidgetScreen(
             spec,
-            // Only your own: a widget from the store or from someone else isn't yours to submit.
-            onPublish =
-                if (!runtime.widgets.isOwnWidget(spec)) {
-                    null
-                } else {
-                    {
-                        state.sharing = null
-                        // The default agent opens a pull request (or an issue) on the store repo.
-                        state.withAgent(runtime, "Publish ${spec.name}") { publishWidgetCommand(it, spec) }
-                    }
-                },
-            // Closes the screen: what the agent changes would be shared from a fresh one.
-            onCheck = {
-                state.sharing = null
-                state.withAgent(runtime, "Check ${spec.name}") { checkSecretsCommand(it, spec) }
-            },
+            publish = runtime.widgets.isOwnWidget(spec),
             onDismiss = { state.sharing = null },
         )
     }

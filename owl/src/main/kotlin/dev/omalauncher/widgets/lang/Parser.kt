@@ -57,7 +57,8 @@ class Parser private constructor(
     }
 
     private fun widget(): WidgetAst {
-        val kind = OwlKind.entries.firstOrNull { t.isId(it.word) } ?: fail("an owl file starts with: widget \"name\" {, face \"name\" {, app \"name\" {, panel \"name\" {, keybar \"name\" { or strip \"name\" {")
+        if (t.isId("keybar")) fail("unsupported in Android-only OWL: keybar")
+        val kind = OwlKind.entries.firstOrNull { t.isId(it.word) } ?: fail("an owl file starts with: widget \"name\" {, face \"name\" {, app \"name\" {, panel \"name\" { or strip \"name\" {")
         next()
         val name = if (t.type == T.Str) literalString(next()) else null
         punct("{")
@@ -217,6 +218,7 @@ class Parser private constructor(
 
     private fun decl(): Decl {
         val kw = next()
+        if (kw.text == "requires") fail("unsupported in Android-only OWL: requires", kw)
         if (kw.text == "strings") return strings(kw)
         if (kw.text in BLOCK_DECLS) {
             punct("{")
@@ -229,7 +231,7 @@ class Parser private constructor(
                 fields += Prop(name, expr(), pos)
             }
             punct("}")
-            return if (kw.text == "meta") Decl.Meta(fields, kw.pos) else Decl.Requires(fields, kw.pos)
+            return Decl.Meta(fields, kw.pos)
         }
         val name = ident()
         return when (kw.text) {
@@ -274,7 +276,6 @@ class Parser private constructor(
                         var json = false
                         var timeout: Expr? = null
                         var status = false
-                        var optional = false
                         while (t.type == T.Ident && !t.nl) {
                             when (t.text) {
                                 "every" -> {
@@ -295,12 +296,12 @@ class Parser private constructor(
                                 }
                                 "optional" -> {
                                     next()
-                                    optional = true
+                                    fail("unsupported in Android-only OWL: optional", kw)
                                 }
                                 else -> break
                             }
                         }
-                        Decl.Source(name, e, every, json, timeout, kw.pos, status, optional)
+                        Decl.Source(name, e, every, json, timeout, kw.pos, status)
                     }
                 }
             }

@@ -2,8 +2,8 @@
 # Captures the home screen in several Omarchy themes, each with its own widgets from the
 # widget store, for the README collage (store/collage/collage.html, scripts/render-collage.sh).
 #
-# Needs a debug build on an emulator (adb root, the `theme` extra) with Linux installed, as
-# for scripts/store-previews.sh. The launcher's widgets, home layout, pinned apps and theme
+# Needs a Standalone debug build on an emulator (adb root, the `theme` extra).
+# The launcher's widgets, home layout, pinned apps and theme
 # are backed up first and put back afterwards.
 #
 #   scripts/collage-captures.sh [store repo, default ../omarchy-widgets] [theme...]
@@ -14,7 +14,7 @@ STORE="${1:-$HERE/../../omarchy-widgets}"
 shift || true
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 OUT="$HERE/../store/collage/raw"
-PKG=dev.omalauncher
+PKG=dev.omalauncher.standalone
 DATA=/data/data/$PKG
 BACKUP=/data/local/tmp/collage-backup.tar
 
@@ -22,14 +22,14 @@ BACKUP=/data/local/tmp/collage-backup.tar
 # first free spot, six columns and ten rows on the Pixel 9a profile.
 SCENES=(
   "tokyo-night       analog-clock today forecast hacker-news"
-  "kanagawa          today fetch forecast koi-pond"
-  "gruvbox           fetch crypto earthquakes releases"
+  "kanagawa          today forecast koi-pond"
+  "gruvbox           crypto earthquakes releases"
   "everforest        planes-overhead today launches lobsters"
   "retro-82          free-games github-trending air-and-pollen departures"
   "jade-horse        koi-pond focus countdown wikipedia"
-  "matte-black       fetch year-progress releases github-trending"
+  "matte-black       year-progress releases github-trending"
   "ristretto         today crypto exchange-rates hacker-news"
-  "hackerman         fetch crypto earthquakes uptime"
+  "hackerman         crypto earthquakes uptime"
   "ethereal          sun-and-moon year-progress free-games launches"
   "miasma            year-progress focus forecast releases"
   "lumon             analog-clock today world-clock habits exchange-rates"
@@ -45,7 +45,7 @@ adb shell "cd $DATA && tar cf $BACKUP files/widgets shared_prefs"
 restore() {
   adb shell am force-stop $PKG
   adb shell "cd $DATA && rm -rf files/widgets/*.owl && tar xf $BACKUP && chown -R $owner files/widgets shared_prefs && chcon -R $label files/widgets shared_prefs && rm $BACKUP"
-  adb shell am start -n $PKG/.MainActivity >/dev/null
+  adb shell am start -n "$PKG/dev.omalauncher.MainActivity" >/dev/null
   echo "restored the launcher's widgets and theme"
 }
 trap restore EXIT
@@ -73,7 +73,7 @@ for scene in "${SCENES[@]}"; do
   adb shell am force-stop $PKG
   # A bare home: no widgets, no layout, no pinned apps.
   adb shell "rm -f $DATA/files/widgets/*.owl $DATA/shared_prefs/widget_grid.xml $DATA/shared_prefs/shortcuts.xml"
-  adb shell am start -n $PKG/.MainActivity --es theme "$theme" >/dev/null
+  adb shell am start -n "$PKG/dev.omalauncher.MainActivity" --es theme "$theme" >/dev/null
   sleep 3
   # One at a time, each once the one before has its spot: the launcher places tiles as they
   # load, so adding them all at once mixes up the order.

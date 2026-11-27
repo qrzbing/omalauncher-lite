@@ -1,7 +1,6 @@
 package dev.omalauncher.theme
 
 import android.content.Context
-import dev.omalauncher.linux.TerminalText
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.ui.Corners
 import dev.omalauncher.ui.LauncherStyle
@@ -11,9 +10,8 @@ import dev.omalauncher.upgrade.SyncedFile
 import java.io.File
 
 /**
- * The launcher's [Style], kept in [StyleFile] in the launcher's data, which
- * Linux sees as ~/.config/omalauncher/style/style.toml. The Style menu changes
- * it through [update]; an agent or the user editing the file changes it too,
+ * The launcher's [Style], kept in [StyleFile] in the launcher's private data. The Style menu
+ * changes it through [update]; the user editing the file changes it too,
  * and [onExternalChange] hears about that. What couldn't be read goes into
  * errors.txt next to it. Main thread.
  */
@@ -34,7 +32,7 @@ class StyleStore(
             LauncherStyle.style = value
         }
 
-    /** What errors.txt says, for home to show: without a terminal nobody would see it. */
+    /** What errors.txt says, for home to show. */
     val errors get() = synced.errors
 
     /** Called after the file changed under us, with the style before and after. */
@@ -113,9 +111,6 @@ class StyleStore(
         const val DEFAULTS = "defaults.toml"
         const val ERRORS = "errors.txt"
 
-        /** Where Linux sees [FILE] and the rest, relative to the guest home. */
-        const val GUEST_DIR = ".config/omalauncher/style"
-
         /**
          * Launchers before style.toml kept these in SharedPreferences, under the
          * keys here. Read once, when there's no file yet; they're left in place
@@ -123,7 +118,6 @@ class StyleStore(
          */
         fun importPrefs(context: Context): Style {
             val themes = ThemeStore.prefs(context)
-            val launcher = LauncherData.prefs(context)
             var s = Style()
             themes.getString("theme", null)?.let { s = s.with(Style.THEME, it) }
             themes.getString("background", null)?.let { s = s.with(Style.BACKGROUND, it) }
@@ -137,8 +131,6 @@ class StyleStore(
                 s = s.with(Style.STATUS_BAR.framed, framed).with(Style.NAVIGATION_BAR.framed, framed)
             }
             s = s.with(Style.CORNER_SCALE, Corners.of(themes.getString("corners", null)).scale.toDouble())
-            launcher.getString("terminal_font", null)?.let { s = s.with(Style.TERMINAL_FONT, it) }
-            s = s.with(Style.TERMINAL_TEXT, TerminalText.of(launcher.getString("terminal_text", null)).em.toDouble())
             return s
         }
 

@@ -44,8 +44,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -62,29 +60,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.apps.IconPack
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.LauncherFont
-import dev.omalauncher.linux.LinuxState
-import dev.omalauncher.linux.TerminalFont
-import dev.omalauncher.linux.TerminalText
-import dev.omalauncher.terminal.TerminalLibrary
+import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.theme.OmarchyTheme
 import dev.omalauncher.theme.Setting
 import dev.omalauncher.theme.Style
@@ -94,7 +78,6 @@ import dev.omalauncher.theme.ThemeDownload
 import dev.omalauncher.theme.ThemeStore
 import dev.omalauncher.theme.Toml
 import dev.omalauncher.widgets.WidgetEngine
-import dev.omalauncher.widgets.editWidgetCommand
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -139,7 +122,7 @@ import dev.omalauncher.ui.tile
 
 /**
  * Omarchy's Style menu: the theme, its background, how the home screen
- * draws itself and, with Linux, the terminal's text size.
+ * draws itself.
  */
 @Composable
 fun StyleScreen(
@@ -147,15 +130,16 @@ fun StyleScreen(
     onDismiss: () -> Unit,
     /** Opens the community themes over this screen. */
     onBrowse: () -> Unit,
-    /** Opens the agent on keybar.owl or strip.owl. */
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    /** Opens strip.owl in the native editor. */
+    onEdit: (String) -> Unit,
 ) {
+    val context = LocalContext.current
+    val configFile = File(LauncherData.styleDir(context), StyleStore.FILE)
     val store = runtime.themes
     val scope = rememberCoroutineScope()
     RescanThemes(store)
     var installOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<OmarchyTheme?>(null) }
-    val linux by runtime.bootstrap.state.collectAsState()
     OverlayPanel(stringResource(R.string.style_title), onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ThemeSection(
@@ -175,7 +159,7 @@ fun StyleScreen(
             IconPackOption(style)
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
-            if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onAgent, STRIP_TEXTS)
+            if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onEdit, STRIP_TEXTS)
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
@@ -196,31 +180,16 @@ fun StyleScreen(
             Heading(R.string.style_screens)
             Stepper(R.string.style_gaps_out, style, Style.SCREEN_GAPS_OUT)
             Stepper(R.string.style_border_width, style, Style.SCREEN_BORDER_WIDTH)
-            // keybar.owl reads these as gapsOut and borderWidth.
-            Heading(R.string.style_keybar)
-            BarFileOption(runtime, onAgent, KEYBAR_TEXTS)
-            Stepper(R.string.style_gaps_out, style, Style.KEYBAR_GAPS_OUT)
-            Stepper(R.string.style_border_width, style, Style.KEYBAR_BORDER_WIDTH)
             // Both bars at once; style.toml can set them apart. Background is the band behind their icons.
             Heading(R.string.style_system_bars)
             Flag(R.string.style_status_bar, R.string.style_shown, R.string.style_hidden, style, Style.STATUS_BAR_SHOWN)
             Flag(R.string.style_bars_background, R.string.style_shown, R.string.style_hidden, style, Style.STATUS_BAR.framed, Style.NAVIGATION_BAR.framed)
             Stepper(R.string.style_border_width, style, Style.STATUS_BAR.borderWidth, Style.NAVIGATION_BAR.borderWidth)
-            if (linux == LinuxState.Installed) {
-                // Linux's fonts, which the terminal section lists.
-                Heading(R.string.style_launcher_widgets)
-                val fonts = listOf(Style.SYSTEM_FONT) + runtime.terminalFont.families
-                val systemFont = stringResource(R.string.style_system_font)
-                FontOption(fonts, style.style[Style.FONT], label = { if (it == Style.SYSTEM_FONT) systemFont else it }) { family ->
-                    style.update { it.with(Style.FONT, family) }
-                }
-                TerminalSection(runtime.terminalFont, runtime.launcherFont, style)
-                BasicText(
-                    stringResource(R.string.style_more_settings, "~/${StyleStore.GUEST_DIR}/defaults.toml"),
-                    Modifier.padding(top = 20.dp),
-                    style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
-                )
-            }
+            BasicText(
+                stringResource(R.string.style_more_settings, configFile.absolutePath),
+                Modifier.padding(top = 20.dp).clickable { onEdit(configFile.absolutePath) },
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+            )
         }
         if (installOpen) {
             TextDialog(
@@ -263,20 +232,6 @@ private class BarTexts(
     @StringRes val restoreMessage: Int,
 )
 
-private val KEYBAR_TEXTS =
-    BarTexts(
-        WidgetEngine.KEYBAR,
-        WidgetEngine.STOCK_KEYBAR,
-        R.string.style_keys,
-        R.string.style_keybar_removed,
-        R.string.style_keybar_stock,
-        R.string.style_keybar_edited,
-        R.string.style_keybar_back_to_stock,
-        R.string.style_keybar_gone,
-        R.string.style_keybar_restore_title,
-        R.string.style_keybar_restore_message,
-    )
-
 private val STRIP_TEXTS =
     BarTexts(
         WidgetEngine.STRIP,
@@ -292,15 +247,14 @@ private val STRIP_TEXTS =
     )
 
 /**
- * A bar that's a file of the user's: the terminal key bar over the keyboard (keybar.owl) or the strip above home's bar
- * (strip.owl), as stock, edited, broken or removed, with a dropdown to start the agent on it or put the stock one back.
+ * The recent-app strip (strip.owl), as stock, edited, broken or removed, with a dropdown to edit it or restore stock.
  * Here because nothing else says the bar is a file of the user's; removed, the stock one shows, and back to stock is the
  * way to have the file again.
  */
 @Composable
 private fun BarFileOption(
     runtime: Runtime,
-    onAgent: (title: String, command: (bin: String) -> String) -> Unit,
+    onEdit: (String) -> Unit,
     texts: BarTexts,
 ) {
     val spec = runtime.widgets.specs.firstOrNull { it.file.name == texts.file }
@@ -323,7 +277,7 @@ private fun BarFileOption(
                 stringResource(
                     when {
                         spec == null -> texts.removed
-                        spec.program == null -> R.string.style_keybar_errors
+                        spec.program == null -> R.string.style_file_errors
                         stock -> texts.stock
                         else -> texts.edited
                     },
@@ -332,10 +286,10 @@ private fun BarFileOption(
             )
         },
     ) { close ->
-        val labels = mapOf(BarAction.Edit to stringResource(R.string.style_keybar_edit), BarAction.Stock to stringResource(texts.backToStock))
+        val labels = mapOf(BarAction.Edit to stringResource(R.string.home_edit), BarAction.Stock to stringResource(texts.backToStock))
         ChoicePopup(actions, null, BelowAnchorStart, onDismiss = close, onPick = { action ->
             when (action) {
-                BarAction.Edit -> spec?.let { onAgent("Edit ${it.name}") { bin -> editWidgetCommand(bin, it) } }
+                BarAction.Edit -> spec?.let { onEdit(it.file.absolutePath) }
                 // Nothing of the user's to replace.
                 BarAction.Stock -> if (spec == null) restore() else restoring = true
             }
@@ -484,79 +438,6 @@ private fun BackgroundSection(
     }
 }
 
-/** The terminals' font and the size they open at, on top of Android's font size; see [TerminalFont]. */
-@Composable
-private fun TerminalSection(
-    font: TerminalFont,
-    launcherFont: LauncherFont,
-    style: StyleStore,
-) {
-    LaunchedEffect(Unit) { font.refreshFamilies() }
-    Heading(R.string.style_terminal)
-    // Only where this build has it (TerminalLibrary): a style.toml asking for it elsewhere gets foot.
-    if (TerminalLibrary.available) {
-        val foot = stringResource(R.string.style_terminal_foot)
-        val own = stringResource(R.string.style_terminal_omaterminal)
-        val selected = if (style.style[Style.TERMINAL_BUILT_IN]) own else foot
-        DropdownOption(
-            stringResource(R.string.style_terminal_opens_in),
-            value = { BasicText(selected, Modifier.weight(1f, fill = false), style = Mono.copy(color = Palette.foreground), maxLines = 1) },
-        ) { close ->
-            ChoicePopup(listOf(foot, own), selected, BelowAnchorStart, onDismiss = close, onPick = { pick ->
-                style.update { it.with(Style.TERMINAL_BUILT_IN, pick == own) }
-            }, label = { it })
-        }
-        OptionHint(stringResource(R.string.style_terminal_built_in_hint), Modifier.padding(bottom = 4.dp))
-    }
-    FontOption(font.families, font.family) { family -> style.update { it.with(Style.TERMINAL_FONT, family) } }
-    OptionHint(stringResource(R.string.style_terminal_hint), Modifier.padding(bottom = 4.dp))
-    NumberOption(R.string.style_text, TerminalText.entries.map { it.label to it.em.toDouble() }, Style.TERMINAL_TEXT, style, unit = " dp")
-    // In portrait, where columns run short; landscape has plenty.
-    val metrics = LocalContext.current.resources.displayMetrics
-    val columns = font.columns(minOf(metrics.widthPixels, metrics.heightPixels))
-    OptionHint(pluralStringResource(R.plurals.style_terminal_size, columns, TerminalFont.format(font.size).removeSuffix(".0"), columns), Modifier.padding(top = 2.dp))
-    Flag(R.string.style_keyboard_suggestions, R.string.style_on, R.string.style_off, style, Style.TERMINAL_SUGGESTIONS)
-    OptionHint(stringResource(R.string.style_keyboard_suggestions_hint), Modifier.padding(bottom = 4.dp))
-    // A terminal's lines start at the left in every language.
-    LeftToRight { TerminalPreview(font, launcherFont) }
-}
-
-/**
- * Terminal output in the chosen [TerminalFont] and the theme's terminal colors,
- * drawn here as foot will draw it: at its pixel size and pad, wrapped at its
- * columns, without ligatures. The built-in terminal has the same cells, so this
- * shows its wrapping too. The family loads from Linux's files; until it
- * has, the one before it (or Android's monospace) stands in.
- */
-@Composable
-private fun TerminalPreview(
-    font: TerminalFont,
-    launcherFont: LauncherFont,
-) {
-    val family by produceState<FontFamily?>(null, font.family) { value = launcherFont.family(font.family) }
-    val density = LocalDensity.current
-    val style =
-        TextStyle(
-            fontFamily = family ?: FontFamily.Monospace,
-            fontSize = with(density) { font.emPx.toSp() },
-            color = Palette.foreground,
-            fontFeatureSettings = "liga 0, calt 0",
-        )
-    val measurer = rememberTextMeasurer()
-    PreviewLabel()
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .frame(2.dp, Palette.border, Palette.background, radius = 12.dp)
-            .padding(with(density) { font.padPx.toDp() }),
-    ) {
-        val cell = remember(style) { measurer.measure("0".repeat(100), style).size.width / 100f }
-        val columns = (constraints.maxWidth / cell).toInt().coerceAtLeast(1)
-        val palette = Palette.current
-        BasicText(remember(columns, palette) { previewText(columns) }, style = style, softWrap = false)
-    }
-}
-
 /**
  * A sketch of home's bottom: a row of pinned apps, the recent strip and the prompt bar,
  * drawn with home's own frames, so the options above show as they change.
@@ -678,64 +559,6 @@ private fun PreviewScreen(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun PreviewLabel() = BasicText(stringResource(R.string.style_preview), Modifier.padding(top = 12.dp, bottom = 4.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
 
-/** A stretch of [PREVIEW] in theme colors (foreground and none without them), maybe bold or italic. */
-private class Run(
-    val text: String,
-    val color: String? = null,
-    val bold: Boolean = false,
-    val italic: Boolean = false,
-    val background: String? = null,
-)
-
-/** A prompt, as the preview's shell shows it. */
-private val PROMPT = listOf(Run("~", "green"), Run(" "), Run("❯", "blue"), Run(" "))
-
-/**
- * What the preview shows: ls, some code with the characters fonts tell apart and
- * an italic docstring, git's colors, and a prompt with the theme's block cursor.
- */
-private val PREVIEW =
-    listOf(
-        PROMPT + Run("ls"),
-        listOf(Run("Documents", "blue", bold = true), Run("  "), Run("Projects", "blue", bold = true), Run("  notes.md  "), Run("run.sh", "green")),
-        PROMPT + Run("cat greet.py"),
-        listOf(Run("def", "magenta"), Run(" "), Run("greet", "blue"), Run("(name):  "), Run("# 0O 1lI {} [] <=", "color8")),
-        listOf(Run("    "), Run("\"\"\"Say hi, nicely.\"\"\"", "green", italic = true)),
-        listOf(Run("    "), Run("return", "magenta"), Run(" "), Run("f\"hi {name}\"", "green")),
-        PROMPT + Run("git status -s"),
-        listOf(Run(" M", "red"), Run(" "), Run("greet.py", "cyan"), Run("  "), Run("??", "yellow"), Run(" "), Run("todo.txt", "cyan")),
-        PROMPT + Run(" ", "background", background = "cursor"),
-    )
-
-/** [PREVIEW] wrapped as foot wraps, at [columns] characters rather than between words. */
-private fun previewText(columns: Int) =
-    buildAnnotatedString {
-        PREVIEW.forEachIndexed { i, line ->
-            if (i > 0) append('\n')
-            var column = 0
-            for (run in line) {
-                val style =
-                    SpanStyle(
-                        color = run.color?.let(Palette::named) ?: Color.Unspecified,
-                        fontWeight = if (run.bold) FontWeight.Bold else null,
-                        fontStyle = if (run.italic) FontStyle.Italic else null,
-                        background = run.background?.let(Palette::named) ?: Color.Unspecified,
-                    )
-                withStyle(style) {
-                    for (c in run.text) {
-                        if (column == columns) {
-                            append('\n')
-                            column = 0
-                        }
-                        append(c)
-                        column++
-                    }
-                }
-            }
-        }
-    }
-
-/** A section's title, set apart from the muted labels of the options under it by the accent color, as the weather screen sets its sections apart; [actions] go at the far end. */
 @Composable
 private fun Heading(
     @StringRes text: Int,

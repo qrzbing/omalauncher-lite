@@ -1,2 +1,0 @@
-package_name("dev.omalauncher")
-json_key_file("fastlane/play-store-key.json")

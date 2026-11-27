@@ -2,7 +2,7 @@ widget "live price" {
   size: 3x2
   minSize: 3x2
 
-  // ws(): a WebSocket from Android, no Linux needed. Coinbase's public feed needs no account: it waits
+  // ws(): a WebSocket from Android. Coinbase's public feed needs no account: it waits
   // for a subscribe message, then pushes every trade's price as it happens.
   meta { owl: 17 }
   state price = null

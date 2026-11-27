@@ -1,7 +1,6 @@
 package dev.omalauncher.widgets.runtime
 
 import androidx.compose.runtime.snapshots.Snapshot
-import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.widgets.lang.Compiler
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Str
@@ -37,11 +36,11 @@ class WidgetInstanceHttpTest {
                 body: ByteArray?,
                 method: String,
                 pin: String?,
-            ): ShellResult {
+            ): HttpResult {
                 val auth = headers["Authorization"].orEmpty()
                 calls += "$url [$auth]"
                 if ("slow" in url || "slow" in auth) delay(600)
-                return ShellResult("$url [$auth]", "", 200)
+                return HttpResult("$url [$auth]", "", 200)
             }
         }
 

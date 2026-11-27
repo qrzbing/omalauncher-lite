@@ -35,13 +35,6 @@ import android.widget.Toast
 import dev.omalauncher.R
 import dev.omalauncher.system.postNotification
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.Agent
-import dev.omalauncher.linux.LinuxState
-import dev.omalauncher.linux.agentInvocation
-import dev.omalauncher.linux.GuestShell
-import dev.omalauncher.linux.Proot
-import dev.omalauncher.linux.ShellPool
-import dev.omalauncher.linux.ShellResult
 import dev.omalauncher.widgets.runtime.SecretBox
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.resume
@@ -59,7 +52,6 @@ import dev.omalauncher.system.readUpTo
 import dev.omalauncher.widgets.lang.sha256Hex
 import dev.omalauncher.upgrade.writeAtomically
 import dev.omalauncher.widgets.lang.Builtins
-import dev.omalauncher.widgets.lang.KeyNames
 import dev.omalauncher.widgets.lang.Lst
 import dev.omalauncher.widgets.lang.Null
 import dev.omalauncher.widgets.lang.Num
@@ -83,7 +75,6 @@ import dev.omalauncher.ui.home.actionWords
 import dev.omalauncher.ui.home.kind
 import dev.omalauncher.ui.home.profileKind
 import dev.omalauncher.ui.LauncherStyle
-import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.home.allApps
 import dev.omalauncher.ui.home.appIconOf
 import dev.omalauncher.ui.home.open
@@ -95,16 +86,13 @@ import dev.omalauncher.widgets.runtime.Media
 import dev.omalauncher.widgets.runtime.Modes
 import dev.omalauncher.widgets.runtime.Motion
 import dev.omalauncher.widgets.runtime.Notifications
+import dev.omalauncher.widgets.runtime.HttpResult
 import dev.omalauncher.widgets.runtime.Services
 import dev.omalauncher.widgets.runtime.Sim
-import dev.omalauncher.widgets.runtime.Streams
 import dev.omalauncher.widgets.runtime.SystemPanels
 import dev.omalauncher.widgets.runtime.Volume
-import dev.omalauncher.widgets.runtime.watchFile
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -112,7 +100,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -161,23 +148,12 @@ private const val FILE_RETRY_MS = 60_000L
 private const val FILE_CACHE_BYTES = 64L shl 20
 private const val NOTIFY_CHANNEL = "widgets"
 
-/**
- * What widgets can reach: guest commands (in shared shells, never with
- * Android permissions), HTTP, a few Android facts and actions.
- */
+/** Native Android data, network requests and supported launcher actions. */
 class WidgetServices(
     private val context: Context,
-    private val proot: Proot,
     private val runtime: Runtime,
     private val scope: CoroutineScope,
 ) : Services {
-    /** Sources share a few shells, so one slow command doesn't stall the rest. */
-    val shells = ShellPool(proot, 3)
-
-    /** Actions get their own shell: a long run(...) never delays widget updates. */
-    private val actionShell = GuestShell(proot)
-    private val streams = Streams(proot, scope)
-
     /** What's playing on the phone. */
     val media = Media(context)
     private val notifications = Notifications(context, media, ::profileKind)
@@ -191,7 +167,7 @@ class WidgetServices(
     val airpods = AirPods(context, scope)
     private val panels = SystemPanels(context)
 
-    /** Opens launcher screens ("style" or "themes", "agents", "store" or "store:apps", "drawer"); set by the UI. */
+    /** Opens launcher screens ("style" or "themes", "store" or "store:apps", "drawer"); set by the UI. */
     var launcherAction: ((String) -> Unit)? = null
 
     /** What the drawer's long-press menu does, for appAction(...); set by the UI. */
@@ -199,28 +175,6 @@ class WidgetServices(
 
     /** The home screen's view, for haptic(): View haptics follow the user's touch feedback setting and need no permission; set by the UI. */
     var view: View? = null
-
-    private val recent = HashMap<String, Pair<Long, Deferred<ShellResult>>>()
-
-    /** Identical commands from several widgets within a second run once. */
-    override suspend fun cmd(
-        command: String,
-        timeoutSeconds: Int,
-    ): ShellResult {
-        val now = SystemClock.elapsedRealtime()
-        val job =
-            synchronized(recent) {
-                if (recent.size > 64) recent.entries.removeAll { now - it.value.first > 1000 }
-                recent[command]?.takeIf { now - it.first < 1000 }?.second
-                    ?: scope.async(Dispatchers.IO) { shells.run(command, timeoutSeconds) }.also { recent[command] = now to it }
-            }
-        return job.await()
-    }
-
-    override suspend fun stream(
-        command: String,
-        onLine: (String) -> Unit,
-    ) = streams.collect(command, onLine)
 
     override fun android(name: String): Value =
         when (name) {
@@ -237,11 +191,9 @@ class WidgetServices(
             "sim" -> sim.value()
             "airpods" -> airpods.value()
             "apps" -> apps()
-            "agents" -> agents()
             "recent" -> recent()
             "drawer" -> drawer()
             "strip" -> strip()
-            "modifiers" -> modifiers()
             else -> throw WidgetError("unknown android source $name")
         }
 
@@ -263,15 +215,11 @@ class WidgetServices(
             "location" -> runtime.location.updates()
             "calendar" -> runtime.calendar.updates()
             "airpods" -> airpods.updates()
-            // Both read Compose state: the app list and its usage, the installed agents and the one picked.
             // The apps are up to a thousand values made on each change, as the drawer's are: not on the main thread.
             "apps" -> snapshotFlow { apps() }.flowOn(Dispatchers.Default)
-            "agents" -> snapshotFlow { agents() }
             "recent" -> snapshotFlow { recent() }
             "strip" -> snapshotFlow { strip() }
-            "modifiers" -> snapshotFlow { modifiers() }
-            // Linux's state is a flow of its own, not Compose state: a change of its word starts the drawer's anew.
-            "drawer" -> runtime.bootstrap.state.map(::linuxWord).distinctUntilChanged().flatMapLatest { snapshotFlow { drawer() } }
+            "drawer" -> snapshotFlow { drawer() }
                 // The first at once, then the latest at most every DRAWER_EVERY_MS.
                 .conflate()
                 .transform {
@@ -298,7 +246,6 @@ class WidgetServices(
         word: String,
     ) = runtime.dictation.act(owner, word)
 
-    override fun heard(owner: Any) = runtime.dictation.heard(owner)
 
     /** "work" or "clone" for an app in a profile beside the launcher's own, as the drawer marks it; null for its own. */
     private fun profileKind(user: UserHandle): String? =
@@ -362,27 +309,14 @@ class WidgetServices(
         }
     }
 
-    override fun terminal(
-        command: String?,
-        fontSize: Double?,
-    ) = runtime.terminals.create(command, fontSize)
-
     /** A page for a Browser node: the tile draws it, so nothing runs until it shows. */
     override fun browser(
         url: String?,
         js: Boolean,
         zoom: Double,
-    ) = EmbeddedBrowser(runtime.terminals, url, js, zoom)
+    ) = EmbeddedBrowser(runtime.input, url, js, zoom)
 
-    // Resolved again for every read, so a folder swapped for a link out of Linux isn't followed.
-    override fun fileUpdates(path: String) = watchFile { guestFile(path) }
-
-    override fun guestFile(path: String): File? {
-        val p = if (path.startsWith("~/")) Proot.GUEST_HOME + "/" + path.removePrefix("~/") else path
-        return proot.guestFile(p)
-    }
-
-    /** The phone itself, which the guest can't identify: it has no DMI tables, and /system isn't mounted. */
+    /** The phone's native identity. */
     private fun device(): Value =
         Obj(
             mapOf(
@@ -395,7 +329,7 @@ class WidgetServices(
         )
 
     /**
-     * What a fetch shows about the phone, all from Android, so it works without Linux:
+     * What a fetch shows about the phone, all from Android:
      * kernel, uptime, memory, storage, CPU, display, build, locale and the launcher itself.
      */
     /** Max clock over the cores in kHz, read once: it doesn't change, and system() runs every interval. Some phones don't let apps read it. */
@@ -495,32 +429,8 @@ class WidgetServices(
         )
 
     /**
-     * The coding agents installed in Linux, for `source ag = android.agents`: `{default, installed}`, each agent
-     * `{bin, name, description, command, key, icon}`. `default` is the one the prompt bar asks (null with none
-     * installed) and the one `ask(text)` asks. `key` is its drawer entry's, for `open(...)`, and `icon` its logo.
-     */
-    private fun agents(): Value {
-        fun agent(a: Agent): Value {
-            // The drawer entry AgentStore.managed() writes for it.
-            val key = "l:agent-${a.bin}"
-            return Obj(
-                mapOf(
-                    "bin" to Str(a.bin),
-                    "name" to Str(a.name),
-                    "description" to Str(context.getString(a.description)),
-                    "command" to Str(a.command),
-                    "key" to Str(key),
-                    "icon" to Str("icon:$key"),
-                ),
-            )
-        }
-        val store = runtime.agents
-        return Obj(mapOf("default" to (store.default?.let(::agent) ?: Null), "installed" to Lst(store.installed.map(::agent))))
-    }
-
-    /**
-     * The recent apps strip's apps for `source r = android.recent`, last opened first: Android and Linux apps, owl
-     * apps and shortcuts, each `{key, kind, name, icon, score, last}`. `kind` is `android`, `linux`, `owl` or
+     * The recent apps strip's apps for `source r = android.recent`, last opened first: Android apps, owl
+     * apps and shortcuts, each `{key, kind, name, icon, score, last}`. `kind` is `android`, `owl` or
      * `shortcut`; `open(r.key)` opens one and `icon` is its `icon:` src. Like the strip it reorders only once
      * home is out of sight, so a tap doesn't move what's under the finger.
      */
@@ -540,13 +450,9 @@ class WidgetServices(
             },
         )
 
-    /**
-     * One app as `android.drawer` and `android.strip` list them; see [drawer]. [voice] is the session's canTalk, asked
-     * once for the whole list: it asks the package manager, which took long enough per app to freeze home.
-     */
+    /** One app, as android.drawer and android.strip list it. */
     private fun appValue(
         hit: AppHit,
-        voice: Boolean,
     ): Value {
         val dot = hit.hasDot
         return Obj(
@@ -565,8 +471,7 @@ class WidgetServices(
                 // Whether `icon` draws anything: its silhouette, with monochrome icons. Without one, the drawer shows the initials.
                 "hasIcon" to bool(appIconOf(runtime, hit.key, LauncherStyle.monochromeIcons) != null),
                 "initials" to Str(initials(hit.label)),
-                // Voice's only with someone to talk to and a way to hear the user (owl 26).
-                "actions" to Lst(hit.actionWords(voice = voice).map(::Str)),
+                "actions" to Lst(hit.actionWords().map(::Str)),
                 "score" to Num(Math.round(runtime.usage.score(hit.key) * 10.0) / 10.0),
                 "last" to (runtime.usage.last(hit.key)?.let { Num((it / 1000).toDouble()) } ?: Null),
             ),
@@ -583,10 +488,9 @@ class WidgetServices(
     private fun strip(): Value {
         // Not before every kind of app is listed: the ones missing would push in as their kind arrived.
         val apps = if (runtime.appsListed) recentApps(runtime, STRIP_APPS) else emptyList()
-        val voice = runtime.voice.canTalk
         return Obj(
             mapOf(
-                "apps" to Lst(apps.map { appValue(it, voice) }),
+                "apps" to Lst(apps.map { appValue(it) }),
                 "vertical" to bool(runtime.widgets.stripVertical),
                 "monochrome" to bool(LauncherStyle.monochromeIcons),
                 "bare" to bool(LauncherStyle.bareAppIcons),
@@ -596,28 +500,25 @@ class WidgetServices(
     }
 
     /**
-     * The drawer for `source d = android.drawer`: `{apps, linux, monochrome, work, updates}`. `apps` is every app in the drawer's
-     * order (owl apps, Linux apps, shortcuts, Android apps, then the work profile's shortcuts and apps), each
+     * The drawer for `source d = android.drawer`: `{apps, monochrome, work}`. `apps` is every app in the drawer's
+     * order (owl apps, shortcuts, Android apps, then the work profile's shortcuts and apps), each
      * `{key, kind, name, label, icon, hasIcon, initials, profile, alias, paused, dot, actions, score, last}`:
      * - `label` what screen readers say for it ("WhatsApp work"), for an Image's `label`; `profile` as in `android.apps`; `alias` what search matches besides the name ("WhatsApp work");
      * - `dot` whether it has a notification dot;
      * - `paused` for an app in a paused work profile; `actions` the words its long-press menu offers, for appAction(...);
      * - `hasIcon` whether `icon` draws anything yet; without, the drawer shows `initials` on a badge, as it does a
      *   silhouette when `monochrome`.
-     * `linux` is "installed", "installing" or "missing"; `work` is `{paused}` while there's a work profile, else null;
-     * `updates` counts the system updates waiting.
      */
     private fun drawer(): Value {
         val apps = runtime.androidApps
         val hits =
-            // By name, as Linux and Android apps come: the files' order put a sideloaded app's shared- name among the rest.
-            runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } + runtime.linuxApps.apps.map { AppHit.Linux(it) } +
+            // By name, as Android apps come: the files' order put a sideloaded app's shared- name among the rest.
+            runtime.widgets.apps().sortedBy { it.name.lowercase() }.map { AppHit.Owl(it) } +
                 apps.shortcuts.filter { !it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { !it.work }.map { AppHit.Android(it) } +
                 apps.shortcuts.filter { it.work }.map { AppHit.Shortcut(it) } + apps.apps.filter { it.work }.map { AppHit.Android(it) }
-        val voice = runtime.voice.canTalk
-        val list = hits.take(Builtins.MAX_LIST).map { appValue(it, voice) }
+        val list = hits.take(Builtins.MAX_LIST).map { appValue(it) }
         val work = if (apps.workProfiles.isEmpty()) Null else Obj(mapOf("paused" to bool(apps.workProfiles.any { apps.paused(it) })))
-        return Obj(mapOf("apps" to Lst(list), "linux" to Str(linuxWord(runtime.bootstrap.state.value)), "monochrome" to bool(LauncherStyle.monochromeIcons), "work" to work, "updates" to Num((runtime.updates.pending?.count ?: 0).toDouble())))
+        return Obj(mapOf("apps" to Lst(list), "monochrome" to bool(LauncherStyle.monochromeIcons), "work" to work))
     }
 
     /**
@@ -657,10 +558,7 @@ class WidgetServices(
         )
     }
 
-    /** `source m = android.modifiers`: how the extra keys hold each modifier, `{ctrl, alt, shift}`, each "off", "once" or "locked". */
-    private fun modifiers(): Value = Obj(runtime.keyboard.latches.mapValues { (_, m) -> Str(m.latch.name.lowercase()) })
-
-    /** Runs a widget action: terminal, app, run, url, launcher, media, volume, notification, ... */
+    /** Runs a native widget action: URL, launcher, media, volume, notification, ... */
     override fun act(
         name: String,
         args: List<Value>,
@@ -669,13 +567,8 @@ class WidgetServices(
         // A value still loading (…) would otherwise open, copy or run the text "null".
         if (args.firstOrNull() == Null) return
         val arg = args.firstOrNull()?.toString().orEmpty()
-        if (name == "run") return run(arg) { done() }
         // Keys go out as they're pressed, many a second while one repeats: nothing to refresh after them.
         when (name) {
-            "pressKey" -> return KeyNames.combo(arg)?.let { runtime.keyboard.flush(); runtime.keyboard.press(it) } ?: Unit
-            "typeText" -> return runtime.keyboard.run { flush(); type(arg) }
-            "latch" -> return runtime.keyboard.latch(arg, args.getOrNull(1).textOrNull())
-            "pickImages" -> return runtime.keyboard.pickImages()
             // Nothing to refresh: the source follows the grant itself.
             "location" -> return runtime.location.request()
             "calendar" ->
@@ -687,9 +580,6 @@ class WidgetServices(
                 }
         }
         when (name) {
-            // Named after the command (btop, dua, ...) unless the widget passes a name.
-            "terminal" -> runtime.terminal("$arg; exec bash", args.getOrNull(1)?.toString() ?: arg.substringBefore(' '))
-            "app" -> runtime.launch(arg)
             // Any scheme an app handles: tel:, geo:, mailto:, ... One nothing handles mustn't crash the launcher.
             "url" -> if (!context.openUrl(arg)) Toast.makeText(context, context.getString(R.string.widgets_no_app_opens, arg), Toast.LENGTH_SHORT).show()
             "launcher" -> launcherAction?.invoke(arg)
@@ -724,7 +614,6 @@ class WidgetServices(
                     },
                 )
             "open" -> openApp(arg)
-            "ask" -> ask(arg, args.getOrNull(1).textOrNull())
             "appAction" -> args.getOrNull(1).textOrNull()?.let { appAction(arg, it) }
             "workApps" -> workApps(arg)
         }
@@ -735,14 +624,6 @@ class WidgetServices(
         }
     }
 
-    override fun run(
-        command: String,
-        done: (ShellResult?) -> Unit,
-    ) {
-        // Never retried: a shell dying mid-command must not run a side effect twice.
-        scope.launch { done(runCatching { actionShell.run(command, 30, retry = false) }.getOrNull()) }
-    }
-
     override suspend fun http(
         url: String,
         headers: Map<String, String>,
@@ -750,13 +631,13 @@ class WidgetServices(
         body: ByteArray?,
         method: String,
         pin: String?,
-    ): ShellResult =
+    ): HttpResult =
         withContext(Dispatchers.IO) {
-            if (!url.startsWith("https://") && !url.startsWith("http://")) return@withContext ShellResult("", "not an http(s) URL: $url", -1)
+            if (!url.startsWith("https://") && !url.startsWith("http://")) return@withContext HttpResult("", "not an http(s) URL: $url", -1)
             val pinned =
                 pin?.let {
-                    if (!url.startsWith("https://")) return@withContext ShellResult("", "pin: needs an https:// URL: $url", -1)
-                    Pins.normalize(it) ?: return@withContext ShellResult("", "pin: isn't a SHA-256 (64 hex digits): $it", -1)
+                    if (!url.startsWith("https://")) return@withContext HttpResult("", "pin: needs an https:// URL: $url", -1)
+                    Pins.normalize(it) ?: return@withContext HttpResult("", "pin: isn't a SHA-256 (64 hex digits): $it", -1)
                 }
             try {
                 var target = URL(url)
@@ -782,7 +663,7 @@ class WidgetServices(
                         val location = connection.getHeaderField("Location")
                         if (code in REDIRECTS && location != null) {
                             // The pin is for this one server; wherever else it points isn't known to be it.
-                            if (pinned != null) return@withContext ShellResult("", "a pinned request was redirected (to $location), not followed", -1)
+                            if (pinned != null) return@withContext HttpResult("", "a pinned request was redirected (to $location), not followed", -1)
                             val next = redirect(code, target, URL(target, location), sendMethod, sendBody)
                             target = next.url
                             sendMethod = next.method
@@ -793,19 +674,19 @@ class WidgetServices(
                         // Widgets show a few values; a runaway response mustn't fill memory. One cut short would read as
                         // what the server said, or as broken JSON taken for text: it fails instead.
                         val bytes = stream?.use { it.readUpTo(MAX_HTTP_BYTES + 1) } ?: ByteArray(0)
-                        if (bytes.size > MAX_HTTP_BYTES) return@withContext ShellResult("", HTTP_TOO_BIG, -1)
+                        if (bytes.size > MAX_HTTP_BYTES) return@withContext HttpResult("", HTTP_TOO_BIG, -1)
                         val text = String(bytes, Charsets.UTF_8)
-                        return@withContext if (code in 200..299) ShellResult(text.trimEnd(), "", code) else ShellResult(text.trimEnd(), connection.responseMessage.orEmpty(), code)
+                        return@withContext if (code in 200..299) HttpResult(text.trimEnd(), "", code) else HttpResult(text.trimEnd(), connection.responseMessage.orEmpty(), code)
                     } finally {
                         connection.disconnect()
                     }
                 }
-                ShellResult("", "too many redirects", -1)
+                HttpResult("", "too many redirects", -1)
             } catch (e: IOException) {
-                ShellResult("", listOfNotNull(e.message ?: e.toString(), LocalNetwork.hint(context, url)).joinToString("; "), -1)
+                HttpResult("", listOfNotNull(e.message ?: e.toString(), LocalNetwork.hint(context, url)).joinToString("; "), -1)
             } catch (e: IllegalArgumentException) {
                 // A header Android won't send: an empty name, a line break or a control character in one.
-                ShellResult("", "a header can't be sent: ${e.message ?: e}", -1)
+                HttpResult("", "a header can't be sent: ${e.message ?: e}", -1)
             }
         }
 
@@ -1001,7 +882,7 @@ class WidgetServices(
     }
 
     /**
-     * open(key): an app from `android.recent` or `android.agents`, or an `android.apps` key, opened as from the drawer: the
+     * open(key): an app from `android.recent`, or an `android.apps` key, opened as from the drawer: the
      * drawer, or a panel open in its place or from the top, closes, and the bar's text goes.
      */
     private fun openApp(key: String) {
@@ -1024,14 +905,6 @@ class WidgetServices(
         hitOf(key)?.act(word, handlers)
     }
 
-    /** Linux as `android.drawer` says it: "installed", "installing" (the drawer's offer says so) or "missing". */
-    private fun linuxWord(state: LinuxState) =
-        when (state) {
-            LinuxState.Installed -> "installed"
-            is LinuxState.Installing -> "installing"
-            else -> "missing"
-        }
-
     /** The drawer's app with [key], as `android.drawer` and `android.recent` give it, or an `android.apps` key. */
     private fun hitOf(key: String): AppHit? {
         val apps = allApps(runtime)
@@ -1049,22 +922,6 @@ class WidgetServices(
                 else -> apps.workProfiles.none { apps.paused(it) }
             },
         )
-    }
-
-    /**
-     * ask(text) or ask(text, bin): a terminal with the agent answering [prompt], as the prompt bar sends it: the
-     * default agent, or the installed one called [bin]. With no agent installed, the agents settings instead.
-     */
-    private fun ask(
-        prompt: String,
-        bin: String?,
-    ) {
-        val p = prompt.trim()
-        if (p.isEmpty()) return
-        val agents = runtime.agents
-        val agent = bin?.let { b -> agents.installed.firstOrNull { it.bin == b } } ?: agents.default
-        if (agent == null) return launcherAction?.invoke("agents") ?: runtime.openSettings(SettingsPage.Agents)
-        runtime.terminal("${agentInvocation(agent.bin, p)}; exec bash", agent.name, agent)
     }
 
     private fun copy(text: String) {

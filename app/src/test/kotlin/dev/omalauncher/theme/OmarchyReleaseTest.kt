@@ -18,7 +18,7 @@ class OmarchyReleaseTest {
         mapOf(
             "themes/nord/colors.toml" to "background = \"#2e3440\"",
             "themes/nord/backgrounds/1.jpg" to "jpeg",
-            "config/btop/btop.conf" to "theme = nord",
+            "themes/nord/preview.png" to "png",
         )
     private val release = ReleaseFiles("abc", repo.map { (path, text) -> ReleaseFile(path, text.length.toLong()) })
     private val fetched = Collections.synchronizedList(mutableListOf<String>())
@@ -34,15 +34,16 @@ class OmarchyReleaseTest {
     private fun download(r: OmarchyRelease = release()) = r.download(release, "nord", File(tmp.root, "user")) {}
 
     @Test fun parsesTheBundledList() {
-        val files = ReleaseFiles.parse("# comment\nref abc\n12 themes/nord/colors.toml\n0 config/lazygit/config.yml\n")
+        val files = ReleaseFiles.parse("# comment\nref abc\n12 themes/nord/colors.toml\n0 themes/nord/backgrounds/empty.webp\n")
         assertEquals("abc", files.ref)
-        assertEquals(listOf(ReleaseFile("themes/nord/colors.toml", 12), ReleaseFile("config/lazygit/config.yml", 0)), files.files)
+        assertEquals(listOf(ReleaseFile("themes/nord/colors.toml", 12), ReleaseFile("themes/nord/backgrounds/empty.webp", 0)), files.files)
     }
 
     @Test fun bundledListIsForThePinnedCommit() {
         val files = ReleaseFiles.parse(File("src/main/assets/${ThemeStore.RELEASE_FILES}").readText())
         assertEquals(ThemeStore.OMARCHY_REF, files.ref)
         assertTrue(files.files.any { it.path.endsWith("/colors.toml") })
+        assertTrue(files.files.all { it.path.startsWith("themes/") })
         assertFalse(files.files.any { it.path.startsWith("/") || ".." in it.path })
     }
 
@@ -56,7 +57,7 @@ class OmarchyReleaseTest {
     @Test fun anInterruptedDownloadKeepsTheOldReleaseAndResumes() {
         File(dir, "themes/old/colors.toml").apply { parentFile.mkdirs() }.writeText("old")
         try {
-            download(release(failOn = "config/btop/btop.conf"))
+            download(release(failOn = "themes/nord/preview.png"))
             fail()
         } catch (e: IOException) {
             assertEquals("offline", e.message)
@@ -64,7 +65,7 @@ class OmarchyReleaseTest {
         assertEquals("old", File(dir, "themes/old/colors.toml").readText())
         fetched.clear()
         download()
-        assertEquals(listOf("config/btop/btop.conf"), fetched.toList())
+        assertEquals(listOf("themes/nord/preview.png"), fetched.toList())
         assertFalse(File(dir, "themes/old").exists())
     }
 

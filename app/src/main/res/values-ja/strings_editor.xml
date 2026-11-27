@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">1 MiB 以下の UTF-8 テキストファイルのみ編集できます。</string>
+    <string name="editor_config_only">このランチャーの設定フォルダー内のファイルを選択してください。</string>
+    <string name="editor_configs">設定ファイル</string>
+</resources>

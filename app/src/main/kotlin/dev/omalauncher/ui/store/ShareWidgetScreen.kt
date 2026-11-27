@@ -74,23 +74,11 @@ import dev.omalauncher.ui.ReadingWidth
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.passesKeys
 
-/**
- * Shares a widget, the two ways there are:
- *
- * - as a QR code and a link (widgets/market/Share.kt): another phone scans the code and its launcher
- *   shows what the widget runs before adding it; Omarchy's Widgets app takes the same link. The whole
- *   file is in the link, after the `#`, so nothing is uploaded anywhere.
- * - to the widget store, for everyone: as an issue from the browser (widgets/market/Submit.kt),
- *   or [onPublish] hands it to the default agent, which opens a pull request and can add previews too.
- *   Null for a widget that isn't the user's own (from the store, or shared with them).
- *
- * [onCheck] has the default agent look for keys, tokens and anything personal in it first.
- */
+/** Shares the existing QR/link format and offers static checks with browser issue submission for own widgets. */
 @Composable
 fun ShareWidgetScreen(
     spec: WidgetSpec,
-    onPublish: (() -> Unit)?,
-    onCheck: () -> Unit,
+    publish: Boolean = true,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -119,8 +107,6 @@ fun ShareWidgetScreen(
             if (text != null) {
                 FlowRow {
                     BracketAction(stringResource(if (showSource) R.string.store_hide_file else R.string.store_show_file), Palette.accent) { showSource = !showSource }
-                    // The agent's check comes with your own look, not in place of it.
-                    if (showSource) BracketAction(stringResource(R.string.store_check_secrets), Palette.accent, onClick = onCheck)
                 }
                 if (showSource) {
                     CodeBlock(text)
@@ -210,7 +196,7 @@ fun ShareWidgetScreen(
                 }
             }
 
-            if (onPublish != null) {
+            if (publish) {
                 Spacer(Modifier.height(16.dp))
                 BasicText(stringResource(R.string.store_in_store), style = Mono.copy(color = Palette.accent, fontSize = TextSize.Title))
                 BasicText(
@@ -218,8 +204,6 @@ fun ShareWidgetScreen(
                     style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                 )
                 if (text != null) StoreIssue(spec, text)
-                BasicText(stringResource(R.string.store_pr_info), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
-                BracketAction(stringResource(R.string.store_create_pr), Palette.accent, onClick = onPublish)
             }
         }
     }
@@ -251,7 +235,7 @@ private fun prepare(file: File): Prepared {
 }
 
 /**
- * The store from the browser, for someone without an agent or a GitHub username at hand: the file goes to
+ * The store from the browser, for manual submission: the file goes to
  * [Paste] (with its comments, for whoever reviews it) and GitHub's new-issue page opens linking to it.
  * Points out first what the store's review would turn down.
  */
@@ -293,7 +277,7 @@ private fun StoreIssue(
 }
 
 /** How the launcher names itself to [Paste]'s host, which asks clients to. */
-internal fun userAgent() = "Omalauncher/${BuildConfig.VERSION_NAME} (Android; +https://play.google.com/store/apps/details?id=dev.omalauncher)"
+internal fun userAgent() = "Omalauncher Standalone/${BuildConfig.VERSION_NAME} (Android)"
 
 /** [code] as a PNG in the cache, 8 pixels a module, for other apps to read through the FileProvider. */
 private fun qrImage(

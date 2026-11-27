@@ -2,14 +2,13 @@ package dev.omalauncher.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
@@ -19,16 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.widgets.lang.OwlKind
-import dev.omalauncher.widgets.newOwlCommand
 import kotlinx.coroutines.launch
-import dev.omalauncher.ui.BracketAction
 import dev.omalauncher.ui.Mono
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
@@ -58,18 +52,6 @@ internal fun EditAction(
     }
 }
 
-/** Edit by voice: the voice screen's sound bars, named for screen readers, beside a selected tile's edit. */
-@Composable
-internal fun VoiceEditAction(onClick: () -> Unit) {
-    val label = stringResource(R.string.home_edit_by_voice)
-    Box(
-        Modifier
-            .clickable(onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-    ) { VoiceIcon(Palette.foreground) }
-}
-
 /**
  * The long-press menu for empty home space. Drawn by the launcher over the whole
  * screen (not inside the home page's system-bar padding) so its scrim covers the
@@ -82,44 +64,19 @@ fun HomeMenu(
     state: LauncherState,
 ) {
     if (!state.homeMenuOpen) return
-    val engine = runtime.widgets
-    val agent = runtime.agents.default
-    // These need Linux; without it they open its install sheet.
-    val linux = linuxPhase(runtime) == LinuxPhase.Installed
     val scope = rememberCoroutineScope()
 
-    /** Recolors right away, then applies the full theme: its first background, like omarchy-theme-set, and the guest's configs. */
+    /** Recolors right away, then applies the full theme: its first background and native configuration. */
     fun pickTheme(theme: dev.omalauncher.theme.BundledTheme) {
         runtime.themes.pick(theme)
         // Until all themes are downloaded, one that isn't there yet is fetched on its own.
         scope.launch { if (runtime.themes.complete) runtime.themes.applyPicked() else runtime.themes.fetchPicked() }
     }
     Menu(onDismiss = { state.homeMenuOpen = false }) {
-        // What to create sits on the row itself: one tap starts the agent, each kind with its own prompt.
+
         // Settings at the top right, as in the drawer.
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp, top = 10.dp)) {
-                BasicText(createWithLabel(agent?.name), style = Mono.copy(fontSize = TextSize.Item))
-                // Pulled left by the buttons' own padding, so the first bracket lines up with the label.
-                // Flows, since in some languages the three don't fit a line beside settings.
-                FlowRow(Modifier.offset(x = (-8).dp)) {
-                    // The English name also names the agent's session.
-                    val kinds: List<Triple<Int, String, (String) -> String>> =
-                        listOf(
-                            Triple(R.string.home_create_widget, "widget") { newOwlCommand(it, OwlKind.Widget) },
-                            // Faces are made from the empty page left of them, which says where the new one goes.
-                            Triple(R.string.home_create_app, "app") { newOwlCommand(it, OwlKind.App) },
-                            Triple(R.string.home_create_panel, "panel") { newOwlCommand(it, OwlKind.Panel) },
-                        )
-                    for ((title, label, command) in kinds) {
-                        BracketAction(stringResource(title), Palette.accent) {
-                            state.homeMenuOpen = false
-                            if (linux) state.withAgent(runtime, "New $label", command) else state.show(SettingsPage.Linux)
-                        }
-                    }
-                }
-            }
-            SettingsButton(runtime) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            SettingsButton {
                 state.homeMenuOpen = false
                 state.show()
             }
@@ -127,6 +84,14 @@ fun HomeMenu(
         MenuItem(stringResource(R.string.home_browse_store)) {
             state.homeMenuOpen = false
             state.show(SettingsPage.Store)
+        }
+        MenuItem(stringResource(R.string.editor_title)) {
+            state.homeMenuOpen = false
+            runtime.edit(null)
+        }
+        MenuItem(stringResource(R.string.home_import_link)) {
+            state.homeMenuOpen = false
+            state.importLink = true
         }
         Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             ThemeStrip(

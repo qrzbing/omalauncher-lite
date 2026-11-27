@@ -69,8 +69,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
-import dev.omalauncher.linux.GuestFs
-import dev.omalauncher.linux.shellQuote
+import dev.omalauncher.storage.LauncherData
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,7 +97,7 @@ import dev.omalauncher.ui.extraKeysWanted
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 
-/** The editor's word wrap and recent files; recents leave out git's messages and /tmp, which are gone once used. */
+/** The editor's word wrap and recently opened launcher configuration files. */
 internal class EditorPrefs(
     context: Context,
 ) {
@@ -111,7 +111,6 @@ internal class EditorPrefs(
         get() = prefs.getString("recent", "").orEmpty().split('\n').filter { it.isNotEmpty() }
 
     fun opened(path: String) {
-        if (path.startsWith("/tmp/") || path.substringAfterLast('/') in GIT_MESSAGES) return
         val list = (listOf(path) + recent.filter { it != path }).take(MAX_RECENT)
         prefs.edit().putString("recent", list.joinToString("\n")).apply()
     }
@@ -122,43 +121,41 @@ internal class EditorPrefs(
 }
 
 /**
- * A touch-first text editor for one guest file, in the Omarchy theme: Android's
- * own selection, clipboard and keyboard (autocorrect included, for prose), with
- * the keys a phone keyboard lacks above it. [onFallback] runs for files it
- * can't edit (too big, binary), which micro gets instead.
+ * Native editor for one launcher configuration file, with Android selection,
+ * clipboard, keyboard and the additional keys used to edit code.
  */
 @Composable
 fun EditorScreen(
-    runtime: Runtime,
     path: String,
-    onFallback: () -> Unit,
     onExit: () -> Unit,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val fs = runtime.proot.guestFs
+    val roots = remember(context) { editorRoots(context) }
     val loaded by produceState<Result<EditorFile>?>(null, path) {
-        value = withContext(Dispatchers.IO) { runCatching { readEditorFile(fs.host(path)) } }
+        value = withContext(Dispatchers.IO) { runCatching { readEditorConfig(path, roots) } }
     }
     LaunchedEffect(path) { EditorPrefs(context).opened(path) }
     when (val file = loaded?.getOrNull()) {
         null ->
             loaded?.exceptionOrNull()?.let { error ->
                 LaunchedEffect(error) {
-                    Toast.makeText(context, resources.getString(R.string.editor_cant_read, path.substringAfterLast('/'), error.message), Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, resources.getString(R.string.editor_cant_read, path.substringAfterLast('/'), if (error is IllegalArgumentException) resources.getString(R.string.editor_config_only) else error.message), Toast.LENGTH_LONG).show()
                     onExit()
                 }
             }
-        is EditorFile.Text -> EditorBody(runtime, fs, path, file, onExit)
-        EditorFile.TooBig, EditorFile.Binary -> LaunchedEffect(file) { onFallback() }
+        is EditorFile.Text -> EditorBody(roots, path, file, onExit)
+        EditorFile.TooBig, EditorFile.Binary -> LaunchedEffect(file) {
+            Toast.makeText(context, resources.getString(R.string.editor_file_unsupported), Toast.LENGTH_LONG).show()
+            onExit()
+        }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EditorBody(
-    runtime: Runtime,
-    fs: GuestFs,
+    roots: List<File>,
     path: String,
     file: EditorFile.Text,
     onExit: () -> Unit,
@@ -190,10 +187,7 @@ private fun EditorBody(
         val error =
             withContext(Dispatchers.IO) {
                 runCatching {
-                    // Written in place, so links, permissions and hard links stay as they were.
-                    val host = fs.host(path)
-                    host.parentFile?.mkdirs()
-                    host.writeBytes(encodeEditorText(text, file.crlf))
+                    saveEditorConfig(path, roots, text, file.crlf)
                 }.exceptionOrNull()
             }
         if (error != null) {
@@ -279,15 +273,6 @@ private fun EditorBody(
                                     stringResource(if (wrap) R.string.editor_no_wrap else R.string.editor_wrap) to {
                                         wrap = !wrap
                                         prefs.wrap = wrap
-                                    },
-                                    stringResource(R.string.editor_show_in_files) to { runtime.openFiles(fs.parent(path)) },
-                                    stringResource(R.string.editor_open_in_micro) to {
-                                        scope.launch {
-                                            if (!dirty || save()) {
-                                                runtime.terminal("micro ${shellQuote(path)}", name)
-                                                onExit()
-                                            }
-                                        }
                                     },
                                 ),
                                 onDismiss = { menuOpen = false },
@@ -427,8 +412,8 @@ private class EditorKey(
 
 /**
  * The keys a phone keyboard lacks for code: tab, line start and end, arrows
- * (fine cursor moves are fiddly by touch), undo and redo. Like the terminal's
- * extra keys they never take the focus, so the keyboard stays up.
+ * (fine cursor moves are fiddly by touch), undo and redo. These keys never take
+ * the focus, so the keyboard stays up.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -517,8 +502,7 @@ private fun EditorKeys(
 }
 
 /**
- * The editor without a file (its drawer entry): recent files, a new one, or Files
- * to find one. A pick opens in an editor of its own, like any file.
+ * Configuration files and recents. A pick opens in an editor task of its own.
  */
 @Composable
 fun EditorHome(
@@ -526,9 +510,14 @@ fun EditorHome(
     onExit: () -> Unit,
 ) {
     val context = LocalContext.current
-    val fs = runtime.proot.guestFs
+    val configOnly = stringResource(R.string.editor_config_only)
+    val roots = remember(context) { editorRoots(context) }
     val recent by produceState(emptyList<String>()) {
-        value = withContext(Dispatchers.IO) { EditorPrefs(context).recent.filter { runCatching { fs.host(it).isFile }.getOrDefault(false) } }
+        value = withContext(Dispatchers.IO) { (EditorPrefs(context).recent + roots.flatMap { dir ->
+            dir.walkTopDown().onEnter { it == dir || !it.name.startsWith('.') }.filter {
+                it.isFile && it.extension.lowercase() in setOf("owl", "toml", "json", "css", "conf", "ini", "xml")
+            }.map { it.absolutePath }.toList()
+        }).distinct().filter { runCatching { editorConfigFile(it, roots).isFile }.getOrDefault(false) } }
     }
     var newFile by remember { mutableStateOf(false) }
 
@@ -548,14 +537,10 @@ fun EditorHome(
             title = { PanelTitle(stringResource(R.string.editor_home_title)) },
             actions = {
                 BracketAction(stringResource(R.string.editor_new), Palette.accent) { newFile = true }
-                BracketAction(stringResource(R.string.editor_browse), Palette.muted) {
-                    runtime.openFiles()
-                    onExit()
-                }
             },
             contentWidth = ReadingWidth,
         ) {
-            SectionLabel(stringResource(R.string.editor_recent))
+            SectionLabel(stringResource(R.string.editor_configs))
             if (recent.isEmpty()) {
                 BasicText(stringResource(R.string.editor_recent_empty), Modifier.padding(vertical = 8.dp), style = Mono.copy(color = Palette.muted))
             }
@@ -574,7 +559,7 @@ fun EditorHome(
                         Column(Modifier.weight(1f)) {
                             BasicText(path.substringAfterLast('/'), style = Mono.copy(fontSize = TextSize.Item), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                             BasicText(
-                                fs.parent(path)?.replaceFirst(Regex("^/root(?=/|$)"), "~").orEmpty(),
+                                File(path).parent.orEmpty(),
                                 style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
                                 maxLines = 1,
                                 overflow = TextOverflow.MiddleEllipsis,
@@ -589,14 +574,22 @@ fun EditorHome(
     if (newFile) {
         TextDialog(
             stringResource(R.string.files_new_file),
-            "/root/",
+            LauncherData.widgetsDir(context).absolutePath + "/",
             stringResource(R.string.files_create),
             hint = stringResource(R.string.editor_new_file_hint),
             onDismiss = { newFile = false },
         ) { path ->
             newFile = false
             if (path.endsWith('/')) return@TextDialog
-            open(fs.normalize(if (path.startsWith('/')) path else "/root/$path"))
+            val candidate = if (path.startsWith('/')) path else File(LauncherData.widgetsDir(context), path).absolutePath
+            runCatching { editorConfigFile(candidate, roots) }.onSuccess { open(it.absolutePath) }.onFailure {
+                Toast.makeText(context, configOnly, Toast.LENGTH_LONG).show()
+            }
         }
     }
 }
+
+private fun editorRoots(context: Context) = listOf(
+    LauncherData.widgetsDir(context), LauncherData.userThemesDir(context),
+    LauncherData.styleDir(context), LauncherData.homeDir(context), LauncherData.omarchyDir(context),
+)

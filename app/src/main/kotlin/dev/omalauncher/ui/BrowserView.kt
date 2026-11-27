@@ -41,24 +41,23 @@ import dev.omalauncher.widgets.render.LocalHomeCovered
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
-import dev.omalauncher.ui.home.TerminalTiles
+import dev.omalauncher.ui.home.HomeInput
 
 /**
  * Web pages in home-screen tiles (the widgets' `Browser` node), drawn by
- * Android's own WebView inside the tile: no guest, no window manager, no
- * Linux. Each tile keeps its view while its page is off screen, so switching
+ * Android's own WebView inside the tile. Each tile keeps its view while its page is off screen, so switching
  * tabs comes back to the page where it was; the widget's removal, or a change
  * to its url, ends it.
  *
  * What a page may reach is decided here and nowhere else: script and DOM
  * storage only with `js: true`, no file or content access, no geolocation, no
  * popups, no media that plays on its own, and nothing but https in the page
- * itself. Its tile is inert until tapped, as a terminal's is: the tap, a tap
- * outside and Back are [TerminalTiles]'. Main thread only.
+ * itself. Its tile is inert until tapped: the tap, a tap
+ * outside and Back are [HomeInput]'. Main thread only.
  */
 class EmbeddedBrowser internal constructor(
     /** The home screen's input owner, which owns the tile's taps; null for a page no home tile draws, as a test's. */
-    internal val tiles: TerminalTiles?,
+    internal val tiles: HomeInput?,
     /** The https URL the node asked for; a tile whose url changes gets a new handle. */
     val url: String?,
     /** Whether the page may run script; with it, DOM storage too. */
@@ -391,14 +390,16 @@ class EmbeddedBrowser internal constructor(
 internal object BrowserPages {
     val live = HashSet<EmbeddedBrowser>()
 
-    /** Whether the launcher is started; while it's stopped every page's script waits. */
-    var started = true
-        private set
+    // Choosing the home role can start a new MainActivity before the old one's onStop arrives.
+    private var startedHomes = 0
+
+    /** Whether any home activity is started; while none is, every page's script waits. */
+    val started get() = startedHomes > 0
 
     fun started(on: Boolean) {
-        if (on == started) return
-        started = on
-        live.forEach { it.refresh() }
+        val wasStarted = started
+        startedHomes = if (on) startedHomes + 1 else (startedHomes - 1).coerceAtLeast(0)
+        if (started != wasStarted) live.forEach { it.refresh() }
     }
 }
 
@@ -465,7 +466,7 @@ fun BrowserView(
             )
         }
         if (tiles != null && !active) {
-            // Over the WebView: the tap that gives the page its tile, as a terminal's overlay does.
+            // Over the WebView: the tap that gives the page its tile, before its content takes touches.
             Box(
                 Modifier.fillMaxSize().pointerInput(browser) {
                     detectTapGestures {

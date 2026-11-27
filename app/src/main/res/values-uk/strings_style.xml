@@ -5,12 +5,10 @@
     <string name="style_home_screen">головний екран</string>
     <string name="style_widgets">віджети</string>
     <string name="style_screens">екрани</string>
-    <string name="style_keybar">панель клавіш терміналу</string>
     <string name="style_system_bars">системні панелі</string>
     <string name="style_launcher_widgets">лаунчер і віджети</string>
     <string name="style_theme">тема</string>
     <string name="style_background">тло</string>
-    <string name="style_terminal">термінал</string>
 
     <string name="style_icons">значки</string>
     <string name="style_monochrome">монохромні</string>
@@ -64,15 +62,7 @@
     <string name="style_more_settings">більше налаштувань, як-от кольори рамок і панелей: %1$s</string>
 
     <string name="style_keys">клавіші</string>
-    <string name="style_keybar_removed">видалена</string>
-    <string name="style_keybar_errors">з помилками</string>
-    <string name="style_keybar_stock">стандартна</string>
-    <string name="style_keybar_edited">змінена</string>
-    <string name="style_keybar_edit">змінити за допомогою агента</string>
-    <string name="style_keybar_back_to_stock">повернути стандартну</string>
-    <string name="style_keybar_gone">файлу %1$s немає, тому показано стандартні клавіші</string>
-    <string name="style_keybar_restore_title">повернути стандартні клавіші?</string>
-    <string name="style_keybar_restore_message">Ваш keybar.owl буде замінено тим, що постачається з лаунчером.</string>
+    <string name="style_file_errors">з помилками</string>
     <string name="style_strip">панель додатків</string>
     <string name="style_strip_removed">видалена</string>
     <string name="style_strip_stock">стандартна</string>
@@ -92,7 +82,7 @@
     <string name="style_remove">видалити</string>
     <string name="style_remove_theme_title">видалити %1$s?</string>
     <string name="style_remove_theme_builtin">Ваші зміни в ній зникнуть, версія Omarchy залишиться.</string>
-    <string name="style_remove_deleted">Її буде видалено з телефона і з Linux.</string>
+    <string name="style_remove_deleted">Її буде видалено з телефона.</string>
     <string name="style_themes_downloading">Інші теми Omarchy завантажуються з github.com/omacom/omarchy (~70 МБ).</string>
     <string name="style_themes_not_installed">Теми Omarchy ще не встановлено. Їх завантажують з github.com/omacom/omarchy (~70 МБ).</string>
     <string name="style_downloading">завантаження… %1$d МБ</string>
@@ -105,17 +95,7 @@
     <string name="style_wallpaper_use">встановити як шпалери android + системні кольори</string>
     <string name="style_remove_background_title">видалити тло?</string>
 
-    <string name="style_terminal_hint">для терміналів, відкритих відтепер · інші шрифти через pacman, як-от ttf-cascadia-code</string>
     <string name="style_keyboard_suggestions">підказки клавіатури</string>
-    <string name="style_keyboard_suggestions_hint">підказки, безперервне введення і диктування; текст потрапляє в термінал по одному слову · з наступного відкриття клавіатури</string>
-    <string name="style_terminal_opens_in">відкривати в</string>
-    <string name="style_terminal_built_in_hint">omaterminal: власний термінал Omalauncher, з клавіатурою телефона, як у будь-якому застосунку · для терміналів, відкритих відтепер</string>
-    <plurals name="style_terminal_size">
-        <item quantity="one">%1$s пт · %2$d стовпець у книжковій орієнтації</item>
-        <item quantity="few">%1$s пт · %2$d стовпці у книжковій орієнтації</item>
-        <item quantity="many">%1$s пт · %2$d стовпців у книжковій орієнтації</item>
-        <item quantity="other">%1$s пт · %2$d стовпця у книжковій орієнтації</item>
-    </plurals>
 
     <string name="pages_title">сторінки</string>
     <string name="pages_intro">Сторінки головного екрана зліва направо. Щоб перемістити сторінку, перетягніть її за ≡ або з клавіатури: візьміть ≡ клавішею Enter і пересувайте стрілками. Головний екран відкривається на першій сторінці з плитками; повноекранні віджети перед нею розташовані зліва.</string>
@@ -145,18 +125,10 @@
     <string name="gestures_has_errors">%1$s (з помилками)</string>
     <string name="gestures_missing">%1$s (немає файлу)</string>
     <string name="gestures_edit">змінити</string>
-    <string name="gestures_hint">панелі — це owl-файли, і список додатків теж: змінюйте їх як віджети або створіть нову через агента в меню головного екрана. якщо на свайп угору нічого не призначено, натискання на рядок введення все одно відкриває список додатків</string>
+    <string name="gestures_hint">панелі — це owl-файли, і список додатків теж: змінюйте їх як віджети. якщо на свайп угору нічого не призначено, натискання на рядок введення все одно відкриває список додатків</string>
     <string name="gestures_stock_drawer">стандартний список додатків</string>
     <string name="gestures_drawer_shows">список додатків → %1$s</string>
     <string name="gestures_swipe_down_nothing">свайп униз нічого не відкриває</string>
     <string name="gestures_until_fixed">%1$s, доки помилку не виправлено: %2$s</string>
-    <string name="gestures_keybar_until_fixed">панель клавіш терміналу буде стандартною, доки помилку не виправлено: %1$s</string>
     <string name="gestures_strip_until_fixed">панель додатків буде стандартною, доки помилку не виправлено: %1$s</string>
-
-    <string name="agents_title">ШІ-агенти</string>
-    <string name="agents_intro">Встановлюються як в Omarchy, більшість через mise. Вхід відкривається в браузері; ключі вставляйте з буфера обміну клавіатури.</string>
-    <string name="agents_open">відкрити</string>
-    <string name="agents_remove">видалити</string>
-    <string name="agents_still_running">%1$s ще працює: закрийте його і спробуйте видалити знову</string>
-    <string name="agents_install">встановити</string>
 </resources>

@@ -51,12 +51,8 @@ internal fun UpPanel(
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(inst, hidden) {
         snapshotFlow { hidden() }.collect { closed ->
-            when {
-                // Each time it opens. Cheap when nothing changed, as for the drawer: Linux apps installed since show up in android.drawer.
-                !closed -> runtime.refreshApps()
-                // What had the keys in it lets go as it closes: kept, it would hold them out of sight.
-                focused -> focusManager.clearFocus(force = true)
-            }
+            // A kept panel lets go of keyboard focus while out of sight.
+            if (closed && focused) focusManager.clearFocus(force = true)
         }
     }
     // The panel reads the bar's text itself. Set before it composes, below, so its first frame has it too.

@@ -18,14 +18,13 @@ when lists reorder), and `let x = ...` inside any node.
 | `Progress` | `value`, `max` (100), `color`, `track` |
 | `Ring` | circular progress: `value`, `max` (1), `color`, `track`, `thickness` (6), `start`/`sweep` (degrees; `start: 225; sweep: 270` makes a gauge). 64 dp unless sized |
 | `Sparkline` | `values` (a list, usually a `history`), `min` (0), `max`, `color`, `area: true` or a color, `thickness` |
-| `Image` | `src`: an `asset`, a path in this system (`"~/pics/a.png"`), an `https://` URL (owl 8, see Images from the web) or an Android app's icon (`"app:org.pkg"`, as the drawer shows it, badge included; a silhouette in the foreground color with monochrome icons; `"app:org.pkg@work"` and `"@clone"` ask for the copy in a work profile or the clone, owl 7), or any app's icon by its `android.recent` key (`"icon:l:foot"`, Linux and owl apps and shortcuts too; `android.recent` and `android.agents` give it as `icon`), or its silhouette whatever the icon style (`"mask:l:foot"`, to `tint` any color; `android.drawer` and `android.strip` give it as `mask`, owl 24), `fit: contain/cover/fill`, `tint`, `label` (what screen readers say for it, owl 11) |
+| `Image` | `src`: an `asset`, an `https://` URL (owl 8, see Images from the web) or an Android app's icon (`"app:org.pkg"`, as the drawer shows it, badge included; a silhouette in the foreground color with monochrome icons; `"app:org.pkg@work"` and `"@clone"` ask for the copy in a work profile or the clone, owl 7), or any app's icon by its `android.recent` key (`"icon:a:org.pkg"`, owl apps and shortcuts too; `android.recent` give it as `icon`), or its silhouette whatever the icon style (`"mask:a:org.pkg"`, to `tint` any color; `android.drawer` and `android.strip` give it as `mask`, owl 24), `fit: contain/cover/fill`, `tint`, `label` (what screen readers say for it, owl 11) |
 | `Canvas` | free drawing, see docs/drawing.md. Fills the space unless sized |
 | `Shader` | an AGSL shader, see docs/drawing.md. Fills the space unless sized |
 | `Spacer` | empty space: `size`, `width`, `height` or `weight` |
 | `Slider` | a horizontal slider: `value`, `min` (0), `max` (100), `step`, `color`, `track`, `live`. `onChange` gets the chosen `value` when the finger lifts, or at every step while dragging with `live: true`. With keys, Left and Right step it by `step`, else a twentieth of the range (a hundredth with Shift), each step sent to `onChange`. Full width and 28 dp tall unless sized (owl 4) |
 | `Input` | a text field, one line unless `lines` says more: `text` (what it shows; replaces what's typed when it changes), `placeholder`, `color`, `fontSize`, `clear: true` (empty it after submitting), `underline: false` (no line under it, for a field inside a frame of its own, owl 10), `password: true` (dots for what's typed, and a keyboard that neither suggests nor learns it, owl 12), `focus: true` (focus it and raise the keyboard when the screen opens, or when `focus` turns true; only in a `screen { }`, owl 6), `lines: 6` (wraps what's typed and grows with it up to 6 lines, then scrolls inside, as a chat's message box; `value` carries the `\n`s. Without `onSubmit`, Enter starts a new line; with it, Enter and the keyboard's send key submit and Shift+Enter starts a new line, so for newlines typed on the soft keyboard too, leave `onSubmit` out and send from a `Button`; a `password` stays one line; owl 18). `onChange` gets the text as `value` as it's typed, `onSubmit` when the keyboard's send key is pressed (owl 4) |
 | `Popup` | a menu over everything, the tile, the bar and other tiles, at the start of the node that holds it: `position: below` (the default) or `above`, kept on screen and on the other side when there's no room, `gap`, `align`. Show it with `visible`; a tap outside it or Back runs `onDismiss`, which it must have, so it can close: `Box { Text { text: "menu"; onTap: open = true }  Popup { visible: open; onDismiss: open = false; … } }`. Framed like the launcher's menus unless it has a `background` or `border`. It takes no room where it's written (owl 10) |
-| `Terminal` | a live terminal (foot) in the tile: `command` (default: the login shell), `fontSize` (points; foot.ini has 8). Fills the space unless sized. See below |
 | `Browser` | a web page in the tile, drawn by Android's WebView: `url` (https, at a host written in the file), `js: true` (script on), `zoom` (text size, 1 by default). `onNavigate`, `onTitle` and `onProgress` follow the page, and `web("back")` steers it. Two at most, on a widget's tile or a face, never in a `for` or a component. Fills the space unless sized. See docs/browser.md (owl 18) |
 
 Every node also takes:
@@ -89,8 +88,7 @@ corners` for cards and album art, `3 * corners` for small chips, and the same in
 doesn't. It needs `meta { owl: 6 }`.
 
 `gapsIn`, `gapsOut` and `borderWidth` are the user's widget gaps and border width in dp, from settings › style: a
-widget with a frame of its own can space and outline it like home's tiles (`border: borderWidth`). In a keybar `gapsOut`
-and `borderWidth` are the terminal key bar's own settings instead. They need `meta { owl: 12 }`.
+widget with a frame of its own can space and outline it like home's tiles (`border: borderWidth`). They need `meta { owl: 12 }`.
 
 `tileOpacity` and `tileFrost` are the glass of home's tiles, from settings › style: how much a widget covers the
 wallpaper, 0 (clear) to 1 (solid), and how much it blurs it in dp, 0 with frosted glass off. A face's windows, or a
@@ -128,8 +126,7 @@ widget "clock" {
 ## Fonts
 
 Since owl 10 `font` can also be a font of the widget's own, for a clock in a display typeface, a heading in a
-serif with character or a pixel font for a game: a TTF or OTF from an `asset`, an `https://` URL or a file in
-this system (`"~/.local/share/fonts/x.ttf"`, which needs Linux). It shows the launcher's font for the moment
+serif with character or a pixel font for a game: a TTF or OTF from an `asset`, an `https://` URL. It shows the launcher's font for the moment
 it takes to load.
 
 ```owl
@@ -200,12 +197,12 @@ face "glass" {
 
 It blurs the home screen's wallpaper only, not other nodes or a page's own background, and follows it as
 the pages slide. Where no launcher wallpaper is behind, as in an app's window, a widget's screen or
-owl-check's preview, there's nothing to blur and only the `background` shows, so give one that works alone.
+a rendered preview, there's nothing to blur and only the `background` shows, so give one that works alone.
 
 ## Images from the web
 
-`Image` and Canvas `image(...)` take an `https://` URL as well as an asset or a file (owl 8). The launcher
-downloads it from Android, so it works without Linux, and keeps it: it shows offline after the first
+`Image` and Canvas `image(...)` take an `https://` URL as well as an asset (owl 8). The launcher
+downloads it from Android, from the native runtime, and keeps it: it shows offline after the first
 time, and is asked for again after a day. PNG, JPEG, WebP and SVG work; an SVG, from a URL, an asset or
 a file, is drawn as shapes, so it's sharp at any size and costs almost nothing to keep.
 
@@ -238,28 +235,4 @@ Parameters are live expressions from the caller. Layout properties like
 property value you use inside, like `icon` with `font: icon`: the parameter wins, and the
 property gets its value instead.
 
-## Terminal
-
-A real terminal inside the tile, with a shell or any program (`btop`, `htop`,
-a REPL) that you can type into:
-
-```owl
-widget "shell" {
-  size: 6x4
-  padding: 0
-  meta { owl: 2 }
-  Terminal { }
-}
-```
-
-- The tile is inert until tapped, so swipes still turn pages. Tapping it gives it
-  the keyboard and its touches (drag scrolls, hold-and-drag selects). A tap
-  outside it, Back or another page lets go. The ⌨ button toggles the soft keyboard,
-  and a tap on the line with the terminal's cursor (its prompt) brings it back.
-- The terminal keeps running while its page is off screen. It ends when the widget
-  is removed or its file changes. When `command` exits, it stays stopped until you
-  tap the restart hint, even after leaving and returning to its page. Use
-  `"btop; exec bash"` to fall back to a shell.
-- `padding: 0` lets the terminal fill the tile's frame.
-- Its background is see-through: the tile's glass (`widgets.opacity` in style.toml), or a `background`
-  behind it, shows where the program leaves the terminal's own. Cells a program colors, like a status line, stay solid.
+Legacy Linux icon and mask references (`icon:l:`, `icon:linux:`, `mask:l:`, `mask:linux:`) are unsupported. Static references fail compilation; references received from data report the same unsupported reason at runtime.

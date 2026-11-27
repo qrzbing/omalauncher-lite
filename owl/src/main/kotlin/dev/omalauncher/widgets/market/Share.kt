@@ -276,13 +276,6 @@ class Shared(
     val description get() = Catalog.metaText(program?.meta?.get("description")).orEmpty()
     val version get() = Catalog.metaText(program?.meta?.get("version")).orEmpty()
     val commands get() = program?.commands.orEmpty()
-    val requires get() = program?.requires.orEmpty()
-
-    /**
-     * What an agent reviewing it reads: without comments, which are only the sender talking to whoever reads
-     * the file, an agent included. Laid out again, so it's as readable. The user sees [text].
-     */
-    val forReview get() = Share.format(Share.minify(text))
 
     /** Commands that do something a reviewer would look at twice. */
     val risks get() = Review.risks(commands)

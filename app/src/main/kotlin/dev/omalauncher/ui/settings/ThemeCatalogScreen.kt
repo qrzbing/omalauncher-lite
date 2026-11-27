@@ -362,7 +362,7 @@ internal fun InstallStatus(store: ThemeStore) {
 @Composable
 private fun ThemeError.text() = reason?.let { if (detail.isEmpty()) stringResource(it) else stringResource(it, detail) } ?: detail
 
-/** Picks up themes added or removed in Linux since the launcher started, when the calling screen opens. */
+/** Picks up themes added or removed in the launcher's theme folders, when the calling screen opens. */
 @Composable
 internal fun RescanThemes(store: ThemeStore) {
     LaunchedEffect(store) { if (store.loaded) store.rescan() }

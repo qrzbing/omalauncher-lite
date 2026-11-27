@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">omarchy sulla tua schermata home</string>
+    <string name="linux_welcome_body">I temi e gli sfondi di Omarchy, le tue app Android e i widget per la schermata home.</string>
+    <string name="linux_welcome_start">inizia</string>
+    <string name="linux_welcome_start_hint">Scarica subito lo sfondo del tema e, in background, gli altri temi di Omarchy (circa 70 MB).</string>
+    <string name="linux_welcome_getting">download di %1$s</string>
+    <string name="linux_welcome_theme_failed">il tema non è stato scaricato</string>
+    <string name="linux_welcome_wallpaper">scarica il suo sfondo</string>
+    <string name="linux_welcome_skip">continua senza sfondi</string>
+    <string name="linux_welcome_skip_hint">I colori del tema vengono applicati comunque. Il launcher riprova più tardi, oppure scaricali in impostazioni › stile.</string>
+
+    <string name="linux_theme_label">tema</string>
+    <string name="linux_more_themes">altri temi ›</string>
+
+    <string name="linux_try_again">riprova</string>
+
+    <string name="linux_gpu_turn_off">disattiva</string>
+    <string name="linux_gpu_turn_on">attiva</string>
+
+    <string name="licenses_title">licenze</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\nInclude il software open source qui sotto.</string>
+    <string name="licenses_website">sito web</string>
+    <string name="licenses_use_omarchy">colori dei temi inclusi per il primo avvio</string>
+    <string name="licenses_use_nerd_fonts">font di simboli</string>
+    <string name="licenses_use_weather_icons">glifi meteo nel font di simboli</string>
+    <string name="licenses_use_mdi">glifi nel font di simboli</string>
+    <string name="licenses_use_compose">interfaccia utente</string>
+    <string name="licenses_use_jetpack">activity, Compose e altre librerie AndroidX</string>
+    <string name="licenses_use_kotlin">runtime del linguaggio</string>
+    <string name="licenses_use_commons_compress">estrae i download</string>
+    <string name="licenses_use_androidsvg">disegna le icone SVG</string>
+    <string name="licenses_use_zxing">disegna i codici QR con cui si condividono i widget</string>
+    <string name="licenses_use_json">legge e scrive JSON</string>
+</resources>

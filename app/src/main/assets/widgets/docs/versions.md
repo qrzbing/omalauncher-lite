@@ -2,16 +2,15 @@
 
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
-`meta { owl: N }` is the language version a file needs; this launcher has 27, and without `meta` it's 1. Declare
+`meta { owl: N }` is the language version a file needs; this launcher has 28, and without `meta` it's 1. Declare
 the highest level of what the file uses: using something from a later level than the file declares is an error,
 and a launcher older than the level says "update the launcher" instead of failing on what it doesn't know. For a
 file only this phone runs, `owl: 12` is fine; for the store, a lower level reaches older launchers too.
 
-- **2**: `Terminal`
 - **3**: `sprite`
-- **4**: triggers, `file`, `Slider`, `Input`, `android.notifications`, `android.volume`, `volume` and `notification`
+- **4**: triggers, `Slider`, `Input`, `android.notifications`, `android.volume`, `volume` and `notification`
 - **5**: `screen { }`, `screen()`, `close()`, `screenWidth` and `screenHeight`
-- **6**: Input's `focus`, `sh()` and `corners`
+- **6**: Input's `focus` and `corners`
 - **7**: `android.alarm`, `android.modes`, `torch`, `share` and `haptic`
 - **8**: `app "…" { }` files, `android.apps`, `enc`, `post`, images from the web, `sound` and `screenInset`
 - **9**: `parseTime`, `fmtAgo`, `fmtNum`, `random`, `shuffle`, `hash`, fmtTime's zone and language, `set`, `remove`,
@@ -19,12 +18,12 @@ file only this phone runs, `owl: 12` is fine; for the store, a lower level reach
   `if` and `let` in handlers
 - **10**: `face "…" { }` files, `onLongPress`, Text's `spans`, `fontWeight` and `letterSpacing`, gradient backgrounds,
   `frost`, fonts of a widget's own and Canvas `text`'s `font`, `fontWeight`, `italic` and `letterSpacing`,
-  `android.agents`, `android.recent`, `open`, `ask`, `Popup` and Input's `underline`. A Text in a Row or Flow is as
+  `android.recent`, `open`, `Popup` and Input's `underline`. A Text in a Row or Flow is as
   wide as its text (see Text in a Row in docs/nodes.md)
 - **11**: `android.drawer`, `appAction`, `workApps`, `rank`, `strongMatch`, `chunk`, Column's and Grid's `lazy` and
   `reverse`, `panel "…" { }` files with `query`, `enter`, `onSubmit` and `onKey`, `shortcuts`, Image's `label`, Text's
   `minLines` and an app's `statusBar`. A Column in a Row is as wide as its content
-- **12**: `screenTop`, `gapsIn`, `gapsOut`, `borderWidth`, `keybar "…" { }` files, `pressKey`, `typeText`, `latch`, `android.modifiers`, `onPress`,
+- **12**: `screenTop`, `gapsIn`, `gapsOut`, `borderWidth`, `onPress`,
   `onRelease`, `repeats`, post's `method:`, `toBase64`, `fromBase64`, `secret` states and Input's `password`
 - **13**: `settings`, `notification("clear")`, `"action"` and `"reply"`, `volume`'s stream, `drag`, `onDragEnd`, `android.network`, `android.volume`'s
   `output`, a panel's `opacity`, `android.sim`, `dnd`, `torch(level)`,
@@ -32,7 +31,7 @@ file only this phone runs, `owl: 12` is fine; for the store, a lower level reach
   Only a brightness written out, `torch(40)`, asks for owl 13; `torch(value)` from a Slider can't be told from on and off when the file is
   checked, so a file that dims the torch should say `owl: 13` itself, as older launchers do nothing with a number
 - **14**: a face's `edge`, with `screenTop`, `screenLeft` and `screenRight` in a face, and `ripple`
-- **15**: a panel's `keyboard`, `pickImages`, `android.speech` and `speech`, `android.power`, and `launcher("page:N")`, which older launchers ignore
+- **15**: a panel's `keyboard`, `android.speech` and `speech`, `android.power`, and `launcher("page:N")`, which older launchers ignore
 - **16**: `strings { }` and `str`, and `lang()`
 - **17**: `onPull`, `pin:` on `http`, `post` and `ws`, `ws`, `send` and `on … each`
 - **18**: `Input`'s `lines`, a widget's or a face's `lock:`, `Browser`, `web`, and the page's `onNavigate`, `onTitle` and `onProgress`, `android.location` and `location`, `android.airpods` and `airpods`, and `android.calendar` and `calendar`
@@ -44,5 +43,6 @@ file only this phone runs, `owl: 12` is fine; for the store, a lower level reach
 - **23**: `media("seek", seconds)`, `media("speed", ...)` and `media("action", id)`; `android.media`'s `canSeek`, `speed` and `actions`; `haptic("light")`, `"medium"` and `"strong"`
 - **24**: `strip "…" { }` files and `android.strip`, Row's `scroll`, and `mask` on the apps of `android.drawer` and `android.strip` (`Image { src: "mask:…" }`, an app's silhouette)
 - **25**: `launcher("store:apps")`, the store on its apps alone, which older launchers ignore; `volume("request")` and `android.volume`'s `output.battery` and `output.granted`
-- **26**: `appAction("voice", key)`, an owl app changed by talking to the agent in Voice
 - **27**: a file whose `strings` has a set for a right-to-left language (`ar`, `fa`, `he`, `ur`) is laid out right to left on a phone in that language; see Right to left in docs/declarations.md
+
+- **28**: Android-only OWL. Linux/guest sources, optional, package dependencies, terminals, keybars, agent and guest-keyboard actions are unsupported at every declared level. Native Android, HTTP/HTTPS, WebSocket, Browser, Input, state and graphics remain supported.

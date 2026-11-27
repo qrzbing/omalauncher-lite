@@ -1,0 +1,5 @@
+<resources>
+    <string name="editor_file_unsupported">Só é possível editar arquivos de texto UTF-8 de até 1 MiB.</string>
+    <string name="editor_config_only">Escolha um arquivo nas pastas de configuração deste inicializador.</string>
+    <string name="editor_configs">arquivos de configuração</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="linux_welcome_title">omarchy на головному екрані</string>
+    <string name="linux_welcome_body">Теми й шпалери Omarchy, ваші Android-додатки та віджети на головному екрані.</string>
+    <string name="linux_welcome_start">почати</string>
+    <string name="linux_welcome_start_hint">Зараз завантажуються шпалери теми, а інші теми Omarchy (близько 70 МБ) — у фоні.</string>
+    <string name="linux_welcome_getting">завантаження %1$s</string>
+    <string name="linux_welcome_theme_failed">тема не завантажилася</string>
+    <string name="linux_welcome_wallpaper">завантажити її шпалери</string>
+    <string name="linux_welcome_skip">продовжити без шпалер</string>
+    <string name="linux_welcome_skip_hint">Кольори теми однаково застосуються. Лаунчер спробує ще раз пізніше, або завантажте їх у налаштуваннях › стиль.</string>
+
+    <string name="linux_theme_label">тема</string>
+    <string name="linux_more_themes">більше тем ›</string>
+
+    <string name="linux_try_again">ще раз</string>
+
+    <string name="linux_gpu_turn_off">вимкнути</string>
+    <string name="linux_gpu_turn_on">увімкнути</string>
+
+    <string name="licenses_title">ліцензії</string>
+    <string name="licenses_header">Omalauncher %1$s · © 2026 Simon Schubert\n\nДо нього входить відкрите ПЗ, перелічене нижче.</string>
+    <string name="licenses_website">вебсайт</string>
+    <string name="licenses_use_omarchy">кольори тем для першого запуску</string>
+    <string name="licenses_use_nerd_fonts">шрифт символів</string>
+    <string name="licenses_use_weather_icons">погодні значки в шрифті символів</string>
+    <string name="licenses_use_mdi">значки в шрифті символів</string>
+    <string name="licenses_use_compose">інтерфейс користувача</string>
+    <string name="licenses_use_jetpack">activity, Compose та інші бібліотеки AndroidX</string>
+    <string name="licenses_use_kotlin">середовище виконання мови</string>
+    <string name="licenses_use_commons_compress">розпаковує завантаження</string>
+    <string name="licenses_use_androidsvg">малює значки SVG</string>
+    <string name="licenses_use_zxing">малює QR-коди, якими діляться віджетами</string>
+    <string name="licenses_use_json">читає й записує JSON</string>
+</resources>
