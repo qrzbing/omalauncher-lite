@@ -48,11 +48,9 @@ class StyleTest {
         val text = Toml.write(t)
         assertEquals(t, Toml.parse(text))
         assertTrue(text, "gaps-in = 6\n" in text)
-        // A section's keys stay together, though they weren't in the map.
         assertEquals(1, Regex("\\[home]").findAll(text).count())
     }
 
-    /** What the launcher writes, it must read back: anything else would lose the whole file. */
     @Test fun writesControlCharactersReadably() {
         val t = linkedMapOf<String, Any>("terminal.font" to "a\rb\u0001c\td\ne\\f\u007f")
         assertEquals(t, Toml.parse(Toml.write(t)))
@@ -92,9 +90,27 @@ class StyleTest {
         assertEquals(ColorSpec.NONE, decoded.style[Style.NAVIGATION_BAR.border])
     }
 
+    @Test fun appsOpenWithoutAnimationUnlessAsked() {
+        assertFalse(Style()[Style.APP_ANIMATION])
+        val decoded = StyleFile.decode(mapOf("home.app-animation" to true))
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertTrue(decoded.style[Style.APP_ANIMATION])
+        val kept = StyleFile.decode(mapOf("home.app-animation" to "yes"), decoded.style)
+        assertEquals(1, kept.problems.size)
+        assertTrue(kept.style[Style.APP_ANIMATION])
+    }
     @Test fun removedExecutionSettingsAreReported() {
-        val decoded = StyleFile.decode(mapOf("terminal.built-in" to true, "keybar.gaps-out" to 6.0))
-        assertEquals(listOf("terminal.built-in", "keybar.gaps-out"), decoded.problems.map { it.substringBefore(':') })
+        val decoded = StyleFile.decode(mapOf("terminal.built-in" to true, "keybar.gaps-out" to 6.0, "window.keyboard-button" to false))
+        assertEquals(listOf("terminal.built-in", "keybar.gaps-out", "window.keyboard-button"), decoded.problems.map { it.substringBefore(':') })
+    }
+
+    @Test fun doubleTapDoesNothingUntilPicked() {
+        assertEquals("none", Style()[Style.DOUBLE_TAP])
+        for (choice in listOf("lock", "voice.owl")) {
+            val decoded = StyleFile.decode(mapOf("gestures.double-tap" to choice))
+            assertEquals(emptyList<String>(), decoded.problems)
+            assertEquals(choice, decoded.style[Style.DOUBLE_TAP])
+        }
     }
 
     @Test fun eachBarHasItsOwnBorderWidth() {
@@ -112,7 +128,6 @@ class StyleTest {
         assertEquals("#ff0000", decoded.style[Style.TILE_BORDER_FOCUSED])
         assertEquals(0.0, decoded.style[Style.TILE_BORDER_WIDTH], 0.0)
         assertEquals(emptyList<String>(), decoded.problems)
-        // No borders is a width of 0, not a color.
         assertEquals(2, StyleFile.decode(mapOf("widgets.border" to "none", "widgets.border-focused" to "none")).problems.size)
     }
 
@@ -129,7 +144,6 @@ class StyleTest {
     }
 
     @Test fun widgetsOpacityAndFrost() {
-        // A file from before them: the glass as it always was, no frost.
         assertEquals(Style.GLASS, StyleFile.decode(Toml.parse("[widgets]\ngaps-in = 3\n")).style[Style.TILE_OPACITY], 0.0)
         assertEquals(false, Style()[Style.TILE_FROST])
         val t = Toml.parse("[widgets]\nopacity = 0.6\nfrost = true\n")
@@ -137,10 +151,8 @@ class StyleTest {
         assertEquals(0.6, decoded.style[Style.TILE_OPACITY], 0.0)
         assertEquals(true, decoded.style[Style.TILE_FROST])
         assertEquals(emptyList<String>(), decoded.problems)
-        // A whole number is a number too: solid.
         assertEquals(1.0, StyleFile.decode(Toml.parse("[widgets]\nopacity = 1\n")).style[Style.TILE_OPACITY], 0.0)
         assertEquals("version = 1\n\n[widgets]\nopacity = 0.6\nfrost = true\n", Toml.write(StyleFile.encode(t, decoded.style), ""))
-        // Bad values keep the previous ones; the bars' bands keep their own opacity.
         val previous = Style().with(Style.TILE_OPACITY, 0.7)
         val bad = StyleFile.decode(mapOf("widgets.opacity" to 1.5, "widgets.frost" to "yes"), previous)
         assertEquals(0.7, bad.style[Style.TILE_OPACITY], 0.0)
@@ -185,7 +197,6 @@ class StyleTest {
         }
     }
 
-    /** Every version but the current one needs a step to the next. */
     @Test fun aMigrationPerVersion() {
         assertEquals(StyleFile.VERSION - 1, StyleFile.MIGRATIONS.size)
     }

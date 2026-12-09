@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">ayarlar</string>
-
     <string name="settings_style">görünüm</string>
     <string name="settings_style_subtitle">tema, duvar kâğıdı, ana ekran</string>
     <string name="settings_pages">sayfalar</string>
@@ -19,7 +18,6 @@
     <string name="settings_local_network_subtitle">widget’lar yazıcına, home assistant’a, … erişebilsin</string>
     <string name="settings_permissions">izinler</string>
     <string name="settings_permissions_subtitle">mikrofon, konum, takvim, …</string>
-
     <string name="permissions_title">izinler</string>
     <string name="permissions_note">widget’lar burada açık olan her şeyi kullanabilir. anahtarlar android’de: açmak izin ister, kapatmak android’in ilgili ayarlarını açar</string>
     <string name="permissions_on">açık · %1$s</string>
@@ -36,12 +34,10 @@
     <string name="permissions_notifications_uses">sana bildirim gönderen widget’lar</string>
     <string name="permissions_notification_access">bildirim erişimi</string>
     <string name="permissions_notification_access_uses">widget’lar için bildirim noktaları, çalan içerik ve rahatsız etmeyin</string>
-
     <string name="settings_android">android ayarları</string>
     <string name="settings_android_subtitle">telefonun sistem ayarları</string>
     <string name="settings_licenses">lisanslar</string>
     <string name="settings_licenses_subtitle">Omalauncher’daki açık kaynak yazılımlar</string>
-
     <string name="settings_system_updating">sistem güncelleniyor: %1$s…</string>
     <string name="settings_retry">tekrar dene</string>
     <string name="settings_widget_updates">widget’lar</string>
@@ -59,4 +55,22 @@
     <string name="settings_minutes_ago">%1$d dk önce</string>
     <string name="settings_hours_ago">%1$d sa önce</string>
     <string name="settings_days_ago">%1$d gün önce</string>
+    <string name="permissions_call_log">arama geçmişi</string>
+    <string name="permissions_call_log_uses">aramaların ve kaydırıp sildiklerin · telefon uygulamaları</string>
+    <string name="permissions_sms">SMS</string>
+    <string name="permissions_sms_uses">SMS\'lerin ve yazdıklarını göndermek · mesaj uygulamaları ve widget\'ları</string>
+    <string name="permissions_screen_lock">ekran kilidi</string>
+    <string name="permissions_screen_lock_uses">yalnızca ekranı kilitleyen bir erişilebilirlik hizmeti · ana ekranda çift dokunma ve widget\'lar</string>
+    <string name="screen_lock_description">Ana ekrana çift dokunduğunda veya bir widget istediğinde Omalauncher\'ın ekranı kilitlemesini sağlar. Hiçbir olay almaz ve ekranda hiçbir şey okumaz.</string>
+    <string name="permissions_restricted_settings">⋮ › kısıtlanmış ayarlara izin ver\'e dokunup tekrar deneyin</string>
+    <string name="permissions_contacts">kişiler</string>
+    <string name="permissions_contacts_uses">adlar ve numaralar, salt okunur · telefon uygulamaları</string>
+    <string name="permissions_phone">telefon aramaları</string>
+    <string name="permissions_phone_uses">bir telefon uygulamasından başlattığın aramalar</string>
+    <string name="permissions_kept_calls">saklanan aramalar</string>
+    <string name="permissions_kept_calls_uses">whatsapp, messenger ve arama kaydı yoksa telefonun aramaları, bildirimlerinden · yalnızca telefonda · kapatmak onları siler</string>
+    <string name="settings_hall_of_fame">şöhretler salonu</string>
+    <string name="hall_of_fame_empty">henüz gönderi yok</string>
+    <string name="hall_of_fame_offline">gönderiler X\'ten yüklenemedi</string>
+    <string name="hall_of_fame_intro">topluluğun ana ekranlarından ve havalı kurulumlarından seçilmiş bir liste. seninki de burada olsun mu? X\'te %1$s etiketle.</string>
 </resources>

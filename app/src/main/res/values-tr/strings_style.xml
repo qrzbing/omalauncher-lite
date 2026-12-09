@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="style_title">görünüm</string>
-
     <string name="style_home_screen">ana ekran</string>
     <string name="style_widgets">widget’lar</string>
     <string name="style_screens">ekranlar</string>
@@ -9,7 +8,6 @@
     <string name="style_launcher_widgets">başlatıcı &amp; widget’lar</string>
     <string name="style_theme">tema</string>
     <string name="style_background">duvar kâğıdı</string>
-
     <string name="style_icons">simgeler</string>
     <string name="style_monochrome">tek renkli</string>
     <string name="style_colored">renkli</string>
@@ -60,7 +58,6 @@
     <string name="style_differ">farklılar</string>
     <string name="style_custom">özel: %1$s, style.toml’dan</string>
     <string name="style_more_settings">kenarlık ve çubuk renkleri gibi daha fazla ayar: %1$s</string>
-
     <string name="style_keys">tuşlar</string>
     <string name="style_file_errors">hatalı</string>
     <string name="style_strip">şerit</string>
@@ -72,7 +69,6 @@
     <string name="style_strip_restore_title">varsayılan şeride dönülsün mü?</string>
     <string name="style_strip_restore_message">strip.owl dosyan, bu başlatıcıyla gelen dosyayla değiştirilir.</string>
     <string name="style_replace">değiştir</string>
-
     <string name="style_browse">göz at</string>
     <string name="style_install">yükle</string>
     <string name="style_install_theme">tema yükle</string>
@@ -89,14 +85,11 @@
     <string name="style_failed">başarısız: %1$s</string>
     <string name="style_retry">tekrar dene</string>
     <string name="style_download_themes">temaları indir</string>
-
     <string name="style_add_image">+ resim</string>
     <string name="style_wallpaper_active">✓ android duvar kâğıdı ve sistem renkleri temayı izliyor (sistem renkleri ekran kapandıktan sonra güncellenir)</string>
     <string name="style_wallpaper_use">android duvar kâğıdı + sistem renkleri olarak kullan</string>
     <string name="style_remove_background_title">duvar kâğıdı kaldırılsın mı?</string>
-
     <string name="style_keyboard_suggestions">klavye önerileri</string>
-
     <string name="pages_title">sayfalar</string>
     <string name="pages_intro">Ana ekranın sayfaları, soldan sağa. Bir sayfayı taşımak için ≡ simgesinden sürükle ya da tuşlarla ≡ simgesini Enter ile tutup oklarla taşı. Ana ekran, kutucuk olan ilk sayfada açılır; ondan önceki tam ekran widget’lar onun solunda durur.</string>
     <string name="pages_loading">yükleniyor…</string>
@@ -115,7 +108,6 @@
     <string name="pages_home">ana ekran</string>
     <string name="pages_edit">düzenle</string>
     <string name="pages_share">paylaş</string>
-
     <string name="gestures_title">hareketler</string>
     <string name="gestures_swipe_up">yukarı kaydır</string>
     <string name="gestures_swipe_down">aşağı kaydır</string>
@@ -129,4 +121,19 @@
     <string name="gestures_swipe_down_nothing">aşağı kaydırma hiçbir şey açmıyor</string>
     <string name="gestures_until_fixed">düzeltilene kadar %1$s: %2$s</string>
     <string name="gestures_strip_until_fixed">düzeltilene kadar varsayılan son uygulamalar şeridi kullanılıyor: %1$s</string>
+    <string name="style_keyboard_button">klavye düğmesi</string>
+    <string name="style_keyboard_button_hint">terminallerin ve Linux uygulamalarının köşesindeki ⌨ · o olmadan, klavyeyi açmak için imlecin satırına dokun</string>
+    <string name="gestures_double_tap">çift dokunma</string>
+    <string name="gestures_lock">ekranı kilitle</string>
+    <string name="gestures_lock_allow">aç</string>
+    <string name="gestures_lock_settings">ayarlar</string>
+    <string name="gestures_lock_on">ekran kilidi açık</string>
+    <string name="gestures_lock_off">ekran kilidi kapalı</string>
+    <string name="gestures_lock_why">android, bir başlatıcının ekranı yalnızca bir erişilebilirlik hizmetiyle kilitlemesine izin verir. omalauncher\'ınki hiçbir olay almaz ve ekranda hiçbir şey okumaz: yalnızca kilitler. açılan listede onu aç</string>
+    <string name="gestures_lock_restricted">android bunun kısıtlanmış bir ayar olduğunu söylerse: uygulama bilgisi › ⋮ › kısıtlanmış ayarlara izin ver, sonra aç</string>
+    <string name="gestures_double_tap_nothing">çift dokunma hiçbir şey yapmaz</string>
+    <string name="style_parallax">duvar kağıdı paralaksı</string>
+    <string name="gestures_store">mağazada daha fazla panel</string>
+    <string name="style_app_animation">uygulama açılış animasyonu</string>
+    <string name="gestures_share">paylaş</string>
 </resources>

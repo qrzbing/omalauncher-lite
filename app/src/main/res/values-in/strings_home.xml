@@ -4,23 +4,18 @@
     <string name="home_edit_by_voice">edit dengan suara</string>
     <string name="home_share">bagikan</string>
     <string name="home_remove">hapus</string>
-
     <string name="home_create_with">buat dengan %1$s</string>
     <string name="home_browse_store">jelajahi toko</string>
     <string name="home_create_widget">widget</string>
     <string name="home_create_app">aplikasi</string>
     <string name="home_create_panel">panel</string>
-
     <string name="home_face_invite_title">widget layar penuh milikmu sendiri</string>
     <string name="home_face_invite_text">Halaman ini bisa kamu isi dengan widget layar penuh: feed, dasbor, halaman awal, atau game. Sebutkan yang kamu mau dan %1$s membuatnya di sini.</string>
     <string name="home_widget_invite_title">ruang untuk widget</string>
-
     <string name="home_drop_here">lepas di sini</string>
     <string name="home_drop_face_only">hanya widget layar penuh yang bisa ditaruh di sini</string>
-    <!-- The cue over a locked home screen. -->
     <string name="home_lock_locked">layar terkunci</string>
     <string name="home_lock_unlock">buka</string>
-
     <plurals name="home_file_problems">
         <item quantity="other">%1$s: %2$d masalah</item>
     </plurals>
@@ -28,20 +23,16 @@
         <item quantity="other">%1$d lagi di errors.txt · ketuk untuk menyembunyikan</item>
     </plurals>
     <string name="home_file_problems_hide">ketuk untuk menyembunyikan</string>
-
     <string name="home_widget_needs">perlu %1$s</string>
     <string name="home_installing">menginstal…</string>
     <string name="home_install">instal</string>
     <string name="home_retry">coba lagi</string>
-
     <string name="home_prompt_hint">buka aplikasi</string>
     <string name="home_prompt_hint_short">aplikasi</string>
-
     <string name="home_folder_named">folder %1$s</string>
     <string name="home_app_has_notifications">%1$s, ada notifikasi</string>
     <string name="home_folder">folder</string>
     <string name="home_folder_tap_to_name">ketuk untuk memberi nama</string>
-
     <string name="home_refresh">muat ulang</string>
     <string name="home_refreshing">memuat ulang</string>
     <string name="home_job_failed">gagal:</string>
@@ -49,7 +40,7 @@
     <string name="home_job_less">ringkas</string>
     <string name="home_job_copy">salin</string>
     <string name="home_settings">setelan</string>
-
     <string name="home_import_link">impor tautan widget</string>
     <string name="home_import">impor</string>
+    <string name="home_clear_text">hapus</string>
 </resources>

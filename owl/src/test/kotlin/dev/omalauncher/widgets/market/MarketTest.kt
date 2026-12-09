@@ -1,6 +1,7 @@
 package dev.omalauncher.widgets.market
 
 import dev.omalauncher.widgets.lang.Compiler
+import dev.omalauncher.widgets.lang.OwlKind
 import dev.omalauncher.widgets.lang.WidgetError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,7 +20,6 @@ class MarketTest {
           Text { text: df }
         }
         """.trimIndent()
-
     @Test fun aHeavyShaderIsRefused() {
         fun shader(n: Int) =
             good.replace(
@@ -27,7 +27,6 @@ class MarketTest {
                 "let lib = \"float f(float x) { float a = 0.0; for (int i = 0; i < $n; i++) a += x; return a; }\"\n" +
                     "  Shader { code: lib + \"half4 main(float2 p) { float a = 0.0; for (int j = 0; j < 100; j++) a += f(p.x); return half4(a); }\" }",
             )
-        // Through a let and +, as the store's faces write it: 100 x 5 is fine, 100 x 20 isn't.
         assertEquals(emptyList<String>(), Review("widgets/simon/disk/widget.owl", shader(5)).errors)
         assertTrue(Review("widgets/simon/disk/widget.owl", shader(20)).errors.single().contains("2,000 turns"))
     }
@@ -49,11 +48,37 @@ class MarketTest {
         assertEquals("1.1", r.version)
         assertTrue(r.markdown().contains("http://example.com/data"))
     }
+    @Test fun nativePhoneActionsRemainSupportedByTheStore() {
+        val source = """
+            widget "Phone" {
+              meta { owl: 29; description: "Calls and text messages"; version: "1.0"; license: "MIT" }
+              source c = android.calls
+              source m = android.sms
+              state clip = ""
+              Text {
+                text: clip
+                onTap: {
+                  clip = paste()
+                  calls("call", "123")
+                  sms("send", "123", "hello")
+                  calls("delete", "id")
+                }
+              }
+            }
+        """.trimIndent()
+        val review = Review("widgets/simon/phone/widget.owl", source)
+        assertEquals(emptyList<String>(), review.errors)
+        val entry = review.entry(null)
+        assertTrue(entry.commands.contains("place phone calls when you tap"))
+        assertTrue(entry.commands.contains("delete calls from the call log when you swipe or tap"))
+        assertTrue(entry.unsupportedReason, entry.supported)
+        assertFalse(entry.copy(commands = entry.commands + "echo from Linux").supported)
+    }
 
     @Test fun pathMetaAndCompileErrorsAreReported() {
         assertTrue(Review("widgets/Simon/disk/widget.owl", good).errors.single().contains("widgets/<author>/<name>/widget.owl"))
         val noMeta = Review("widgets/a/b/widget.owl", "widget { Text { text: \"x\" } }")
-        assertEquals(3, noMeta.errors.size) // description, version, license
+        assertEquals(3, noMeta.errors.size)
         assertTrue(Review("widgets/a/b/widget.owl", "widget { Nope {} }").errors.single().startsWith("doesn't compile: 1:10"))
     }
 
@@ -74,7 +99,6 @@ class MarketTest {
                     "  size: 3x2\n$decls\n  Text { text: \"x\" }\n}",
             ).warnings
         assertTrue(costs("  source a = http(\"https://example.com/a\") every 5s").any { it.contains("fetches every 5s") })
-        // Slow enough, no sleep, and curl outside a loop: nothing to say.
     }
 
     @Test fun appsGoUnderApps() {
@@ -87,6 +111,18 @@ class MarketTest {
         val json = Catalog.write(listOf(r.entry(null)), "now", "apps")
         assertEquals("simon/notes", Catalog.parse(json, "apps").single().id)
         assertTrue(Catalog.parse(json).isEmpty())
+    }
+
+    @Test fun panelsGoUnderPanels() {
+        val panel = "panel \"dock\" {\n  meta { owl: 11; description: \"apps by category\"; version: \"1.0\"; license: \"MIT\"; category: \"drawer\" }\n  Text { text: query }\n}"
+        val r = Review("panels/simon/dock/panel.owl", panel)
+        assertEquals(emptyList<String>(), r.errors + r.warnings)
+        assertEquals(OwlKind.Panel, r.kind)
+        assertTrue(Review("widgets/simon/dock/widget.owl", panel).errors.single().contains("it goes at panels/<author>/<name>/panel.owl"))
+        assertTrue(Review("panels/simon/disk/panel.owl", good).errors.single().contains("it goes at widgets/"))
+        val json = Catalog.write(listOf(r.entry(null)), "now", "panels")
+        assertEquals("simon/dock", Catalog.parse(json, "panels").single().id)
+        assertTrue(Catalog.parse(json, "apps").isEmpty())
     }
 
     @Test fun webFilesFromAnyServerAreFlagged() {
@@ -113,7 +149,6 @@ class MarketTest {
         val e = Review("widgets/simon/disk/widget.owl", good).entry("widgets/simon/disk/preview.png")
         val parsed = Catalog.parse(Catalog.write(listOf(e), "2026-09-30T00:00:00Z"))
         assertEquals(listOf(e), parsed)
-        // An index written before the compiler dropped `pacman: []` lists no packages.
         val empty = Catalog.write(listOf(e), "2026-09-30T00:00:00Z").replace("\"pacman\": [\"coreutils\"]", "\"pacman\": []")
         assertEquals(emptyMap<String, List<String>>(), Catalog.parse(empty).single().requires)
     }
@@ -126,6 +161,32 @@ class MarketTest {
         assertEquals("widgets/simon/disk/previews/nord.webp", parsed.previewFor("nord"))
         assertEquals("widgets/simon/disk/preview.png", parsed.previewFor("my-own-theme"))
         assertEquals("widgets/simon/disk/preview.png", parsed.previewFor(null))
+    }
+
+    @Test fun eloComesFromTheRankFileAndRoundTrips() {
+        val rank = "# The store's apps, best first, with their Elo\nsimon/disk  # 2204\nsimon/clock  # 1388\nsimon/plain\n\n"
+        assertEquals(mapOf("simon/disk" to 2204, "simon/clock" to 1388), Catalog.elos(rank))
+        val e = Review("widgets/simon/disk/widget.owl", good).entry(null).copy(elo = 2204, stars = 4.5)
+        assertEquals(listOf(e), Catalog.parse(Catalog.write(listOf(e), "2026-09-30T00:00:00Z")))
+        val unrated = Catalog.parse(Catalog.write(listOf(e.copy(elo = null, stars = null)), "2026-09-30T00:00:00Z")).single()
+        assertEquals(null, unrated.elo)
+        assertEquals(null, unrated.stars)
+        val both = e.copy(ratings = mapOf(Catalog.DEFAULT_RANKING to 2204, "grok-4.7" to 1700))
+        val read = Catalog.parse(Catalog.write(listOf(both), "2026-09-30T00:00:00Z")).single()
+        assertEquals(both.ratings, read.ratings)
+        assertEquals(mapOf("grok-4.7" to 1700), Catalog.ratingsFor("simon/disk", mapOf("grok-4.7" to mapOf("simon/disk" to 1700, "simon/other" to 1))))
+    }
+
+    @Test fun starsGoByPlaceNotPoints() {
+        val stars = Catalog.stars((1..13).associate { "simon/w$it" to 2500 - it * 10 })
+        assertEquals((50 downTo 38).map { it / 10.0 }, (1..13).map { stars["simon/w$it"] })
+        val many = Catalog.stars((1..340).associate { "simon/w$it" to 3000 - it })
+        assertEquals(5.0, many["simon/w1"])
+        assertEquals(3.8, many["simon/w340"])
+        assertEquals(13, many.values.toSet().size)
+        assertEquals(stars.values.toList(), Catalog.stars((1..13).associate { "simon/w$it" to 3000 - it * 90 }).values.toList())
+        assertEquals(mapOf("simon/one" to 5.0), Catalog.stars(mapOf("simon/one" to 1500)))
+        assertEquals(emptyMap<String, Double>(), Catalog.stars(emptyMap()))
     }
 
     @Test fun orderTxtPutsWidgetsFirstAndLast() {
@@ -161,7 +222,6 @@ class MarketTest {
         val index = Catalog.write(listOf(e.copy(owl = Compiler.LEVEL + 1)), "2026-09-30T00:00:00Z")
         val parsed = Catalog.parse(index).single()
         assertFalse(parsed.supported)
-        // A catalog from before the field existed means level 1.
         assertEquals(1, Catalog.parse(index.replace(",\n      \"owl\": ${Compiler.LEVEL + 1}", "")).single().owl)
     }
 
@@ -212,6 +272,16 @@ class MarketTest {
         assertTrue(Review("widgets/simon/disk/widget.owl", good).entry(null).screensFor("nord").isEmpty())
     }
 
+    @Test fun aWidgetsScreensHideFromLaunchersThatWouldSqueezeThem() {
+        val screens = mapOf(Catalog.DEFAULT_THEME to listOf("widgets/simon/disk/screens/2/${Catalog.DEFAULT_THEME}.webp"))
+        val e = Review("widgets/simon/disk/widget.owl", good).entry(null).copy(screens = screens)
+        val widgets = Catalog.write(listOf(e), "now")
+        assertTrue("\"${Catalog.WIDGET_SCREENS}\"" in widgets && "\"screens\"" !in widgets)
+        assertEquals(screens, Catalog.parse(widgets).single().screens)
+        val apps = Catalog.write(listOf(e), "now", "apps")
+        assertTrue("\"screens\"" in apps && "\"${Catalog.WIDGET_SCREENS}\"" !in apps)
+    }
+
     private val face =
         """
         face "manga" {
@@ -220,8 +290,6 @@ class MarketTest {
           Text { text: up }
         }
         """.trimIndent()
-
-    // A later page needs no meta of its own but what it runs and needs; face.owl's describes the face.
     private val page2 =
         """
         face "boulevard" {
@@ -231,7 +299,6 @@ class MarketTest {
           Text { text: up + q }
         }
         """.trimIndent()
-
     @Test fun aFacesOtherPagesAreReviewedWithoutMeta() {
         val r = Review("faces/simon/manga/page-2.owl", page2)
         assertEquals(emptyList<String>(), r.errors)
@@ -242,7 +309,6 @@ class MarketTest {
         for (bad in listOf("faces/simon/manga/page-1.owl", "faces/simon/manga/page-02.owl", "widgets/simon/disk/page-2.owl", "apps/simon/notes/page-2.owl")) {
             assertTrue(bad, Review(bad, page2).errors.any { it.contains("page-2.owl, page-3.owl") })
         }
-        // Changing one is still flagged for what it runs; its version is face.owl's business.
         val changed = Review("faces/simon/manga/page-2.owl", page2.replace("/q", "/r"), previous = page2)
         assertEquals(emptyList<String>(), changed.errors)
         assertTrue(changed.warnings.any { it.contains("asked again") })
@@ -254,13 +320,11 @@ class MarketTest {
         assertEquals(listOf(FacePage("faces/simon/manga/page-2.owl", page.sha256)), e.pages)
         assertTrue(e.requires.isEmpty())
         assertEquals(listOf("http GET https://example.com/up", "http GET https://example.com/q"), e.commands)
-        // Pages at owl 13 still need 14: launchers before it would install page 1 alone.
         assertEquals(Review.PAGES_LEVEL, e.owl)
         assertEquals(10, Review("faces/simon/manga/face.owl", face).entry(null).owl)
         assertEquals("A manga page for home", e.description)
         val json = Catalog.write(listOf(e), "now", "faces")
         assertEquals(listOf(e), Catalog.parse(json, "faces"))
-        // Half a face is left out; one from before pages has none.
         assertTrue(Catalog.parse(json.replace("\"sha256\": \"${page.sha256}\"", "\"sha\": \"x\""), "faces").isEmpty())
         assertTrue(Review("faces/simon/manga/face.owl", face).entry(null).let { Catalog.parse(Catalog.write(listOf(it), "now", "faces"), "faces").single().pages.isEmpty() })
     }

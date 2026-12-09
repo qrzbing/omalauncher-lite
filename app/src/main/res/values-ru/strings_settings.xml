@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">настройки</string>
-
     <string name="settings_style">оформление</string>
     <string name="settings_style_subtitle">тема, фон, главный экран</string>
     <string name="settings_pages">страницы</string>
@@ -21,7 +20,6 @@
     <string name="settings_local_network_subtitle">доступ виджетов к принтеру, home assistant, …</string>
     <string name="settings_permissions">разрешения</string>
     <string name="settings_permissions_subtitle">микрофон, местоположение, календарь, …</string>
-
     <string name="permissions_title">разрешения</string>
     <string name="permissions_note">виджеты могут пользоваться всем, что здесь включено. переключателями управляет android: включение запрашивает разрешение, а выключение открывает настройки android</string>
     <string name="permissions_on">вкл · %1$s</string>
@@ -38,12 +36,10 @@
     <string name="permissions_notifications_uses">виджеты, которые присылают уведомления</string>
     <string name="permissions_notification_access">доступ к уведомлениям</string>
     <string name="permissions_notification_access_uses">значки уведомлений, что сейчас играет и режим «не беспокоить» для виджетов</string>
-
     <string name="settings_android">настройки android</string>
     <string name="settings_android_subtitle">системные настройки телефона</string>
     <string name="settings_licenses">лицензии</string>
     <string name="settings_licenses_subtitle">открытое ПО в Omalauncher</string>
-
     <string name="settings_system_updating">обновление системы: %1$s…</string>
     <string name="settings_retry">повторить</string>
     <string name="settings_widget_updates">виджеты</string>
@@ -61,4 +57,22 @@
     <string name="settings_minutes_ago">%1$d мин назад</string>
     <string name="settings_hours_ago">%1$d ч назад</string>
     <string name="settings_days_ago">%1$d дн. назад</string>
+    <string name="permissions_call_log">журнал звонков</string>
+    <string name="permissions_call_log_uses">ваши звонки и удаление смахнутых · приложения-телефоны</string>
+    <string name="permissions_sms">SMS</string>
+    <string name="permissions_sms_uses">ваши SMS и отправка написанных · приложения и виджеты сообщений</string>
+    <string name="permissions_screen_lock">блокировка экрана</string>
+    <string name="permissions_screen_lock_uses">служба специальных возможностей, которая только блокирует экран · двойное касание на главном экране и виджеты</string>
+    <string name="screen_lock_description">Позволяет Omalauncher блокировать экран при двойном касании главного экрана или по запросу виджета. Не получает событий и ничего не читает с экрана.</string>
+    <string name="permissions_restricted_settings">нажмите ⋮ › разрешить настройки с ограниченным доступом и повторите</string>
+    <string name="permissions_contacts">контакты</string>
+    <string name="permissions_contacts_uses">имена и номера, только чтение · приложения-телефоны</string>
+    <string name="permissions_phone">звонки</string>
+    <string name="permissions_phone_uses">звонки, которые вы начинаете из приложения-телефона</string>
+    <string name="permissions_kept_calls">сохранённые звонки</string>
+    <string name="permissions_kept_calls_uses">whatsapp, messenger и без журнала звонков звонки телефона, из их уведомлений · только на телефоне · выключение их удаляет</string>
+    <string name="settings_hall_of_fame">зал славы</string>
+    <string name="hall_of_fame_empty">пока нет постов</string>
+    <string name="hall_of_fame_offline">не удалось загрузить посты из X</string>
+    <string name="hall_of_fame_intro">подборка домашних экранов и крутых сетапов от сообщества. хочешь попасть сюда? отметь %1$s в X.</string>
 </resources>

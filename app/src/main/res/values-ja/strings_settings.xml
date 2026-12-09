@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">設定</string>
-
     <string name="settings_style">スタイル</string>
     <string name="settings_style_subtitle">テーマ、背景、ホーム画面</string>
     <string name="settings_pages">ページ</string>
@@ -18,7 +17,6 @@
     <string name="settings_local_network_subtitle">ウィジェットからプリンタや home assistant などに接続</string>
     <string name="settings_permissions">権限</string>
     <string name="settings_permissions_subtitle">マイク、位置情報、カレンダーなど</string>
-
     <string name="permissions_title">権限</string>
     <string name="permissions_note">ここにあるものは、ウィジェットが利用できます。スイッチを管理しているのは android です。オンにすると許可を求める画面が出て、オフにすると android の設定が開きます</string>
     <string name="permissions_on">オン · %1$s</string>
@@ -35,12 +33,10 @@
     <string name="permissions_notifications_uses">通知を送るウィジェット</string>
     <string name="permissions_notification_access">通知へのアクセス</string>
     <string name="permissions_notification_access_uses">ウィジェット用の通知ドット、再生中の曲、サイレントモード</string>
-
     <string name="settings_android">android の設定</string>
     <string name="settings_android_subtitle">スマートフォンのシステム設定</string>
     <string name="settings_licenses">ライセンス</string>
     <string name="settings_licenses_subtitle">Omalauncher に含まれるオープンソースソフトウェア</string>
-
     <string name="settings_system_updating">システムを更新中：%1$s…</string>
     <string name="settings_retry">再試行</string>
     <string name="settings_widget_updates">ウィジェット</string>
@@ -58,4 +54,22 @@
     <string name="settings_minutes_ago">%1$d 分前</string>
     <string name="settings_hours_ago">%1$d 時間前</string>
     <string name="settings_days_ago">%1$d 日前</string>
+    <string name="permissions_call_log">通話履歴</string>
+    <string name="permissions_call_log_uses">通話（スワイプで削除も） · 電話アプリ</string>
+    <string name="permissions_sms">SMS</string>
+    <string name="permissions_sms_uses">SMS（書いたものの送信も） · メッセージアプリとウィジェット</string>
+    <string name="permissions_screen_lock">画面ロック</string>
+    <string name="permissions_screen_lock_uses">画面をロックするだけのユーザー補助サービス · ホームのダブルタップとウィジェット</string>
+    <string name="screen_lock_description">ホームをダブルタップしたときやウィジェットが求めたときに、Omalauncher が画面をロックできるようにします。イベントを受け取らず、画面の内容も読みません。</string>
+    <string name="permissions_restricted_settings">⋮ › 制限付き設定を許可 をタップして、もう一度お試しください</string>
+    <string name="permissions_contacts">連絡先</string>
+    <string name="permissions_contacts_uses">名前と番号（読み取りのみ） · 電話アプリ</string>
+    <string name="permissions_phone">電話の発信</string>
+    <string name="permissions_phone_uses">電話アプリから発信する通話</string>
+    <string name="permissions_kept_calls">保存した通話</string>
+    <string name="permissions_kept_calls_uses">WhatsApp、Messenger、通話履歴がない場合は電話の通話も、その通知から · 端末内のみ · オフにすると消去</string>
+    <string name="settings_hall_of_fame">殿堂</string>
+    <string name="hall_of_fame_empty">まだ投稿はありません</string>
+    <string name="hall_of_fame_offline">X から投稿を読み込めませんでした</string>
+    <string name="hall_of_fame_intro">コミュニティのホーム画面やクールなセットアップを厳選したリストです。ここに載せたい方は X で %1$s をタグ付けしてください。</string>
 </resources>

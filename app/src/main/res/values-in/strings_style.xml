@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="style_title">gaya</string>
-
     <string name="style_home_screen">layar utama</string>
     <string name="style_widgets">widget</string>
     <string name="style_screens">layar</string>
@@ -9,7 +8,6 @@
     <string name="style_launcher_widgets">launcher &amp; widget</string>
     <string name="style_theme">tema</string>
     <string name="style_background">latar belakang</string>
-
     <string name="style_icons">ikon</string>
     <string name="style_monochrome">monokrom</string>
     <string name="style_colored">berwarna</string>
@@ -60,7 +58,6 @@
     <string name="style_differ">berbeda</string>
     <string name="style_custom">kustom: %1$s, dari style.toml</string>
     <string name="style_more_settings">setelan lain, seperti warna bingkai dan bilah: %1$s</string>
-
     <string name="style_keys">tombol</string>
     <string name="style_file_errors">ada error</string>
     <string name="style_strip">bilah aplikasi</string>
@@ -72,7 +69,6 @@
     <string name="style_strip_restore_title">kembali ke bilah bawaan?</string>
     <string name="style_strip_restore_message">strip.owl milikmu diganti dengan bawaan launcher ini.</string>
     <string name="style_replace">ganti</string>
-
     <string name="style_browse">jelajahi</string>
     <string name="style_install">instal</string>
     <string name="style_install_theme">instal tema</string>
@@ -89,14 +85,11 @@
     <string name="style_failed">gagal: %1$s</string>
     <string name="style_retry">coba lagi</string>
     <string name="style_download_themes">unduh tema</string>
-
     <string name="style_add_image">+ gambar</string>
     <string name="style_wallpaper_active">✓ wallpaper android &amp; warna sistem mengikuti tema (warna sistem diperbarui setelah layar mati)</string>
     <string name="style_wallpaper_use">jadikan wallpaper android + warna sistem</string>
     <string name="style_remove_background_title">hapus latar belakang?</string>
-
     <string name="style_keyboard_suggestions">saran keyboard</string>
-
     <string name="pages_title">halaman</string>
     <string name="pages_intro">Halaman layar utama, dari kiri ke kanan. Seret lewat ≡ untuk memindahkannya, atau dengan keyboard angkat ≡ dengan Enter lalu pindahkan dengan tombol panah. Layar utama terbuka di halaman pertama yang berisi widget atau aplikasi; widget layar penuh sebelumnya berada di sebelah kirinya.</string>
     <string name="pages_loading">memuat…</string>
@@ -114,7 +107,6 @@
     <string name="pages_home">layar utama</string>
     <string name="pages_edit">edit</string>
     <string name="pages_share">bagikan</string>
-
     <string name="gestures_title">gestur</string>
     <string name="gestures_swipe_up">geser ke atas</string>
     <string name="gestures_swipe_down">geser ke bawah</string>
@@ -128,4 +120,19 @@
     <string name="gestures_swipe_down_nothing">geser ke bawah tidak membuka apa pun</string>
     <string name="gestures_until_fixed">%1$s sampai diperbaiki: %2$s</string>
     <string name="gestures_strip_until_fixed">bilah aplikasi memakai bawaan sampai diperbaiki: %1$s</string>
+    <string name="style_keyboard_button">tombol keyboard</string>
+    <string name="style_keyboard_button_hint">⌨ di sudut terminal dan aplikasi Linux · tanpanya, ketuk baris kursor untuk membuka keyboard</string>
+    <string name="gestures_double_tap">ketuk dua kali</string>
+    <string name="gestures_lock">kunci layar</string>
+    <string name="gestures_lock_allow">aktifkan</string>
+    <string name="gestures_lock_settings">setelan</string>
+    <string name="gestures_lock_on">kunci layar aktif</string>
+    <string name="gestures_lock_off">kunci layar nonaktif</string>
+    <string name="gestures_lock_why">android hanya mengizinkan launcher mengunci layar lewat layanan aksesibilitas. milik omalauncher tidak menerima peristiwa dan tidak membaca apa pun di layar: hanya mengunci. aktifkan di daftar yang terbuka</string>
+    <string name="gestures_lock_restricted">jika android bilang ini setelan terbatas: info aplikasi › ⋮ › izinkan setelan terbatas, lalu aktifkan</string>
+    <string name="gestures_double_tap_nothing">ketuk dua kali tidak melakukan apa-apa</string>
+    <string name="style_parallax">paralaks wallpaper</string>
+    <string name="gestures_store">panel lain di toko</string>
+    <string name="style_app_animation">animasi membuka aplikasi</string>
+    <string name="gestures_share">bagikan</string>
 </resources>

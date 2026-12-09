@@ -13,17 +13,17 @@ import java.time.ZoneOffset
 import kotlin.system.exitProcess
 
 private const val USAGE = """owl: the widget language checker
-
   owl check <file.owl>...              compile; exit 1 on errors
   owl review <repo> <path>... [--base <dir>]
                                        marketplace rules for widgets/<author>/<name>/widget.owl,
                                        faces/<author>/<name>/face.owl (and its page-2.owl, ...) and
-                                       apps/<author>/<name>/app.owl, Markdown on stdout; --base holds
-                                       the main-branch copies
-  owl index <repo> [--faces|--apps]    write index.json for every reviewed widget in <repo>/widgets,
-                                       or with --faces faces.json for <repo>/faces, with --apps apps.json for <repo>/apps
+                                       apps/<author>/<name>/app.owl and panels/<author>/<name>/panel.owl,
+                                       Markdown on stdout; --base holds the main-branch copies
+  owl index <repo> [--faces|--apps|--panels]
+                                       write index.json for every reviewed widget in <repo>/widgets,
+                                       or with --faces faces.json for <repo>/faces, with --apps apps.json for <repo>/apps,
+                                       with --panels panels.json for <repo>/panels
 """
-
 fun main(args: Array<String>) {
     val cmd = args.firstOrNull() ?: usage()
     val rest = args.drop(1)
@@ -85,11 +85,6 @@ private fun review(args: List<String>): Int {
     }
     return if (failed == 0) 0 else 1
 }
-
-/**
- * A face's later page has no version of its own, so adding, changing or removing one at [path] of a face already in the
- * store needs face.owl's version to go up, or launchers wouldn't offer the update; the error when it doesn't.
- */
 private fun pageChange(
     repo: File,
     base: String?,
@@ -100,31 +95,27 @@ private fun pageChange(
     if (base == null || Review.PAGE.matchEntire(path) == null || previous == text) return null
     val face = path.substringBeforeLast('/') + "/face.owl"
     val old = File(base, face).takeIf { it.exists() } ?: return null
-    // Removed with its face.owl, it goes with the whole face.
     val new = File(repo, face).takeIf { it.exists() } ?: return null
     val oldVersion = Review(face, old.readText()).version
     val version = Review(face, new.readText()).version
     if (Catalog.compareVersions(version, oldVersion) > 0) return null
     return "this changes a page of an existing face, so the version in its face.owl must go up (main has $oldVersion)"
 }
-
-/**
- * Every widget that passes review goes into index.json, or with --faces every face into faces.json and with --apps
- * every app into apps.json, catalogs of their own that launchers from before faces or apps never read; broken ones are left out and reported on stderr.
- * Each is dated by the commit that added it (needs the full history) and marked new for its first [Catalog.NEW_DAYS] days.
- */
 private fun index(args: List<String>): Int {
     val kind =
         when {
             "--apps" in args -> OwlKind.App
+            "--panels" in args -> OwlKind.Panel
             "--faces" in args -> OwlKind.Face
             else -> OwlKind.Widget
         }
     val repo = File(args.firstOrNull { !it.startsWith("--") } ?: usage())
     val today = LocalDate.now(ZoneOffset.UTC)
-    // Both install as market-<author>-<name>.owl, so an app can't take a widget's id: widgets were there first.
     val widgetIds =
         if (kind == OwlKind.App) File(repo, "widgets").listFiles().orEmpty().flatMap { a -> a.listFiles().orEmpty().map { "${a.name}/${it.name}" } }.toSet() else emptySet()
+    val rankFile = when (kind) { OwlKind.App -> "rank-apps.txt"; OwlKind.Face -> "rank-faces.txt"; OwlKind.Panel -> "rank-panels.txt"; else -> "rank.txt" }
+    val models = rankings(repo, rankFile)
+    val elos = models[Catalog.DEFAULT_RANKING].orEmpty()
     val entries =
         File(repo, "${kind.word}s").walkTopDown().filter { it.name == "${kind.word}.owl" }.sortedBy { it.path }.mapNotNull { f ->
             val path = f.relativeTo(repo).invariantSeparatorsPath
@@ -138,22 +129,18 @@ private fun index(args: List<String>): Int {
                 return@mapNotNull null
             }
             val preview = File(f.parentFile, "preview.png").takeIf { it.exists() }?.relativeTo(repo)?.invariantSeparatorsPath
-            // previews/<omarchy theme>.webp: the tile (an app's view) drawn in each theme, for the store to match the user's
             val themes =
                 File(f.parentFile, "previews").listFiles { p -> p.extension in setOf("webp", "png") }.orEmpty().sortedBy { it.name }
                     .associate { it.nameWithoutExtension to it.relativeTo(repo).invariantSeparatorsPath }
-            // An image icon (an asset) is written out beside the app for the store to load, like a preview; an SVG goes in the catalog.
             val iconFile =
                 r.program?.iconImage?.let { bytes ->
                     val ext = imageExtension(bytes) ?: return@let null
                     File(f.parentFile, "store-icon.$ext").apply { writeBytes(bytes) }.relativeTo(repo).invariantSeparatorsPath
                 }
-            // screens/<n>/<omarchy theme>.webp: an app's other screens, or a face's other pages, from 2 on, in each theme.
             val screens =
                 File(f.parentFile, "screens").listFiles { d -> d.isDirectory && d.name.toIntOrNull() != null }.orEmpty().sortedBy { it.name.toInt() }
                     .flatMap { d -> d.listFiles { p -> p.extension in setOf("webp", "png") }.orEmpty().map { it.nameWithoutExtension to it.relativeTo(repo).invariantSeparatorsPath } }
                     .groupBy({ it.first }, { it.second }).toSortedMap()
-            // page-2.owl, page-3.owl, ...: a face's other pages, numbered without gaps; one that fails review takes its face out.
             val pageFiles =
                 if (kind != OwlKind.Face) emptyList() else f.parentFile.listFiles().orEmpty().mapNotNull { p -> PAGE_FILE.matchEntire(p.name)?.let { it.groupValues[1].toInt() to p } }.sortedBy { it.first }
             if (pageFiles.map { it.first } != (2 until 2 + pageFiles.size).toList()) {
@@ -167,7 +154,10 @@ private fun index(args: List<String>): Int {
             }
             val added = firstCommit(repo, path)
             r.entry(preview, themes, iconFile, pages).copy(screens = screens).copy(added = added, new = Catalog.isNew(added, today))
-        }.toList()
+        }.toList().let { all ->
+            val stars = Catalog.stars(all.mapNotNull { e -> elos[e.id]?.let { e.id to it } }.toMap())
+            all.map { it.copy(elo = elos[it.id], stars = stars[it.id], ratings = Catalog.ratingsFor(it.id, models)) }
+        }
     val order = File(repo, "order.txt").takeIf { it.exists() }?.readText().orEmpty()
     val out = if (kind == OwlKind.Widget) "index.json" else "${kind.word}s.json"
     File(repo, out).writeText(Catalog.write(Catalog.ordered(entries, order), Instant.now().toString(), "${kind.word}s"))
@@ -176,8 +166,19 @@ private fun index(args: List<String>): Int {
 }
 
 private val PAGE_FILE = Regex("""page-(\d{1,3})\.owl""")
+private fun rankings(
+    repo: File,
+    rankFile: String,
+): Map<String, Map<String, Int>> {
+    val out = linkedMapOf<String, Map<String, Int>>()
+    File(repo, "rankings/${Catalog.DEFAULT_RANKING}/$rankFile").takeIf { it.exists() }?.let { out[Catalog.DEFAULT_RANKING] = Catalog.elos(it.readText()) }
+    File(repo, "rankings").listFiles()?.sortedBy { it.name }?.forEach { dir ->
+        if (!dir.isDirectory || dir.name == Catalog.DEFAULT_RANKING || !Catalog.RANKING_ID.matches(dir.name)) return@forEach
+        File(dir, rankFile).takeIf { it.exists() }?.let { out[dir.name] = Catalog.elos(it.readText()) }
+    }
+    return out
+}
 
-/** The file extension for an image asset's bytes, by their signature; null for anything a store icon can't be. */
 private fun imageExtension(bytes: ByteArray): String? {
     fun starts(vararg b: Int) = bytes.size >= b.size && b.indices.all { bytes[it] == b[it].toByte() }
     return when {
@@ -188,11 +189,6 @@ private fun imageExtension(bytes: ByteArray): String? {
         else -> null
     }
 }
-
-/**
- * The UTC day [path] was first committed to [repo], or null outside git or in a shallow clone, where every
- * file looks added by the one commit there: undated rather than all new at once.
- */
 private fun firstCommit(
     repo: File,
     path: String,

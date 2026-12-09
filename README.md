@@ -1,6 +1,6 @@
 # Omalauncher Standalone
 
-An Android home launcher based on [Omalauncher v1.12.0](https://github.com/SimonSchubert/omalauncher/tree/9e1e012b8e9d96b0d8939cc222a3ed1df30b2537),
+An Android home launcher based on [Omalauncher v1.19.0](https://github.com/SimonSchubert/omalauncher/tree/ede7540949dfbb0eae24870b8fd7d193515aa5e5),
 with [Omarchy](https://omarchy.org) themes and wallpapers. Its own Android package,
 `dev.omalauncher.standalone`, can be installed alongside the upstream app.
 
@@ -17,7 +17,7 @@ Requires Android 10 or later. Release builds support arm64. Debug builds also su
 ## Build and install
 
 Run Gradle with JDK 25. The OWL module uses a JDK 17 toolchain. Install
-Android SDK platform 37.0, build-tools 36.0.0, NDK 30.0.16248370 and CMake
+Android SDK platform 37.1, build-tools 36.0.0, NDK 30.0.16248370 and CMake
 3.22.1. Point `ANDROID_HOME` at the SDK.
 
 ```sh
@@ -38,3 +38,5 @@ Omalauncher is copyright Simon Schubert and contributors under the
 theme assets. See [THIRD_PARTY.md](THIRD_PARTY.md) for their attribution and terms.
 
 Build and device verification for this fork: [delivery report](docs/DELIVERY.md).
+The [v1.19.0 sync report](docs/UPSTREAM-SYNC-1.19.md) records this upstream update
+and its build and upgrade checks.

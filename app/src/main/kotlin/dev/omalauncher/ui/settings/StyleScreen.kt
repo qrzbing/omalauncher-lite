@@ -46,6 +46,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -120,17 +122,11 @@ import dev.omalauncher.ui.menuLongPresses
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.tile
 
-/**
- * Omarchy's Style menu: the theme, its background, how the home screen
- * draws itself.
- */
 @Composable
 fun StyleScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
-    /** Opens the community themes over this screen. */
     onBrowse: () -> Unit,
-    /** Opens strip.owl in the native editor. */
     onEdit: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -152,7 +148,6 @@ fun StyleScreen(
                 onRemove = { removing = it },
             )
             store.current?.let { BackgroundSection(store, it) }
-            // Style choices don't depend on a theme, so they're offered before themes are downloaded too.
             Heading(R.string.style_home_screen)
             val style = runtime.style
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
@@ -162,6 +157,8 @@ fun StyleScreen(
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onEdit, STRIP_TEXTS)
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
+            Flag(R.string.style_parallax, R.string.style_on, R.string.style_off, style, Style.PARALLAX)
+            Flag(R.string.style_app_animation, R.string.style_on, R.string.style_off, style, Style.APP_ANIMATION)
             CountOption(R.string.style_columns, Style.COLUMNS, style)
             Flag(R.string.style_pages, R.string.style_pages_one, R.string.style_pages_auto, style, Style.FORCE_SINGLE_PAGE)
             Flag(R.string.style_cover_screen, R.string.style_cover_upright, R.string.style_cover_turned, style, Style.COVER_SCREEN)
@@ -169,7 +166,6 @@ fun StyleScreen(
             if (style.style[Style.UNFOLDED_LAYOUT]) CountOption(R.string.style_unfolded_columns, Style.UNFOLDED_COLUMNS, style)
             NumberOption(R.string.style_corners, Corners.entries.map { it.label to it.scale.toDouble() }, Style.CORNER_SCALE, style)
             HomePreview(runtime)
-            // Like Hyprland's gaps_in, gaps_out and border_size; the colors are in style.toml.
             Heading(R.string.style_widgets)
             Stepper(R.string.style_gaps_in, style, Style.GAPS_IN)
             Stepper(R.string.style_gaps_out, style, Style.GAPS_OUT)
@@ -180,7 +176,6 @@ fun StyleScreen(
             Heading(R.string.style_screens)
             Stepper(R.string.style_gaps_out, style, Style.SCREEN_GAPS_OUT)
             Stepper(R.string.style_border_width, style, Style.SCREEN_BORDER_WIDTH)
-            // Both bars at once; style.toml can set them apart. Background is the band behind their icons.
             Heading(R.string.style_system_bars)
             Flag(R.string.style_status_bar, R.string.style_shown, R.string.style_hidden, style, Style.STATUS_BAR_SHOWN)
             Flag(R.string.style_bars_background, R.string.style_shown, R.string.style_hidden, style, Style.STATUS_BAR.framed, Style.NAVIGATION_BAR.framed)
@@ -218,7 +213,6 @@ fun StyleScreen(
     }
 }
 
-/** What a [BarFileOption] says, for one of the bars that are files of the user's. */
 private class BarTexts(
     val file: String,
     val stockFile: String,
@@ -246,11 +240,6 @@ private val STRIP_TEXTS =
         R.string.style_strip_restore_message,
     )
 
-/**
- * The recent-app strip (strip.owl), as stock, edited, broken or removed, with a dropdown to edit it or restore stock.
- * Here because nothing else says the bar is a file of the user's; removed, the stock one shows, and back to stock is the
- * way to have the file again.
- */
 @Composable
 private fun BarFileOption(
     runtime: Runtime,
@@ -260,14 +249,12 @@ private fun BarFileOption(
     val spec = runtime.widgets.specs.firstOrNull { it.file.name == texts.file }
     val file = File(runtime.widgets.dir, texts.file)
     val stockFile = File(runtime.widgets.dir, texts.stockFile)
-    // Whether it's still the bar as shipped; read again when the file reloads, which makes a new spec.
     val stock = remember(spec) { spec != null && runCatching { spec.file.readBytes().contentEquals(stockFile.readBytes()) }.getOrDefault(false) }
     val scope = rememberCoroutineScope()
     var restoring by remember { mutableStateOf(false) }
     val actions = listOfNotNull(BarAction.Edit.takeIf { spec != null }, BarAction.Stock.takeIf { !stock })
 
     fun restore() {
-        // The widgets folder is watched: the new file reloads the bar.
         scope.launch(Dispatchers.IO) { runCatching { stockFile.copyTo(file, overwrite = true) } }
     }
     DropdownOption(
@@ -290,7 +277,6 @@ private fun BarFileOption(
         ChoicePopup(actions, null, BelowAnchorStart, onDismiss = close, onPick = { action ->
             when (action) {
                 BarAction.Edit -> spec?.let { onEdit(it.file.absolutePath) }
-                // Nothing of the user's to replace.
                 BarAction.Stock -> if (spec == null) restore() else restoring = true
             }
         }, label = { labels.getValue(it) })
@@ -314,7 +300,6 @@ private enum class BarAction {
     Stock,
 }
 
-/** The installed themes in a row, starting at the current one; browse has Omarchy's whole catalog. */
 @Composable
 private fun ThemeSection(
     store: ThemeStore,
@@ -336,7 +321,6 @@ private fun ThemeSection(
     if (store.themes.isNotEmpty()) {
         val start = store.themes.indexOfFirst { it.name == current?.name }.coerceAtLeast(0)
         LazyRow(
-            // Scrolls under the panel's padding to its frame, starting aligned with the heading.
             Modifier.bleed(PanelPadding),
             state = rememberLazyListState(start),
             contentPadding = PaddingValues(horizontal = PanelPadding),
@@ -363,7 +347,6 @@ private fun ThemeSection(
     }
 }
 
-/** [theme]'s backgrounds, one of the user's own images, and handing it all to Android. */
 @Composable
 private fun BackgroundSection(
     store: ThemeStore,
@@ -371,8 +354,7 @@ private fun BackgroundSection(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    // Keyed on the background too, so an image just added shows up; removals bump [removed].
-    var removed by remember { mutableStateOf(0) }
+    var removed by remember { mutableIntStateOf(0) }
     val backgrounds = remember(theme, store.background, removed) { theme.backgrounds() }
     var removing by remember { mutableStateOf<File?>(null) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -386,11 +368,9 @@ private fun BackgroundSection(
                 selected = file == store.background,
                 modifier = Modifier.width(120.dp).aspectRatio(16f / 10f),
                 onClick = { scope.launch { store.setBackground(file) } },
-                // Only the user's own images; the theme's come back with it anyway.
                 onLongClick = if (theme.isExtraBackground(file)) ({ removing = file }) else null,
             )
         }
-        // Omarchy's Install > Style > Background, with Android's image picker instead of a folder.
         item(key = "add") {
             Box(
                 Modifier
@@ -407,13 +387,11 @@ private fun BackgroundSection(
     Row(
         Modifier
             .fillMaxWidth()
-            // Some phones (Android Go) have no live wallpaper picker.
             .clickable(enabled = !store.liveWallpaperActive) { runCatching { context.startActivity(store.liveWallpaperIntent()) } }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (store.liveWallpaperActive) {
-            // SystemUI defers live-wallpaper color changes until the screen turns off.
             BasicText(
                 stringResource(R.string.style_wallpaper_active),
                 style = Mono.copy(color = Palette.green),
@@ -438,10 +416,6 @@ private fun BackgroundSection(
     }
 }
 
-/**
- * A sketch of home's bottom: a row of pinned apps, the recent strip and the prompt bar,
- * drawn with home's own frames, so the options above show as they change.
- */
 @Composable
 private fun HomePreview(runtime: Runtime) {
     val columns = runtime.style.style[Style.COLUMNS]
@@ -449,7 +423,6 @@ private fun HomePreview(runtime: Runtime) {
     val mono = LauncherStyle.monochromeIcons
     val bare = LauncherStyle.bareAppIcons
     PreviewScreen {
-        // A row of home's grid: square cells, as most pinned apps are.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HomeGap)) {
             for (i in 0 until columns) {
                 val app = apps.getOrNull(i)
@@ -476,7 +449,6 @@ private fun HomePreview(runtime: Runtime) {
     }
 }
 
-/** A pinned app as ShortcutTile draws it, without what makes it one. */
 @Composable
 private fun PreviewApp(
     label: String,
@@ -497,7 +469,6 @@ private fun PreviewApp(
     }
 }
 
-/** An app's icon as home draws it: a silhouette in the accent color when monochrome, on a badge when bare; [strip] icons fill their cell. */
 @Composable
 private fun PreviewIcon(
     label: String,
@@ -520,10 +491,6 @@ private fun PreviewIcon(
     }
 }
 
-/**
- * Widgets on home as empty tiles: a wide one over two small ones, the last in use and so
- * outlined as focused, with the gaps between them and to the screen's edges.
- */
 @Composable
 private fun WidgetPreview() {
     PreviewScreen {
@@ -535,10 +502,6 @@ private fun WidgetPreview() {
     }
 }
 
-/**
- * A patch of home for the previews, in the controls' column so it reads as a sketch rather than one of them:
- * home's gaps out to its edges, and [content] stacked home's gaps in apart.
- */
 @Composable
 private fun PreviewScreen(content: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
@@ -555,7 +518,6 @@ private fun PreviewScreen(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Over a preview, so it isn't mistaken for controls. */
 @Composable
 private fun PreviewLabel() = BasicText(stringResource(R.string.style_preview), Modifier.padding(top = 12.dp, bottom = 4.dp), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
 
@@ -569,7 +531,6 @@ private fun Heading(
     }
 }
 
-/** The icon pack Android apps take their icons from, among the installed ones; one set in style.toml but not installed shows by its package name. */
 @Composable
 private fun IconPackOption(style: StyleStore) {
     val context = LocalContext.current
@@ -587,7 +548,6 @@ private fun IconPackOption(style: StyleStore) {
     }
 }
 
-/** Font names run long and pacman can add many: the picked one shows, and tapping it lists the others under it. */
 @Composable
 private fun FontOption(
     families: List<String>,
@@ -603,7 +563,6 @@ private fun FontOption(
     }
 }
 
-/** An option whose [value] shows in a box; tapping the box opens [popup] under it, which closes with the function it's given. */
 @Composable
 private fun DropdownOption(
     label: String,
@@ -629,27 +588,20 @@ private fun DropdownOption(
     }
 }
 
-/** The column option names take, so the controls beside them line up. */
 private val LabelWidth = 104.dp
 
-/** An option's name; a long one wraps rather than push its control out of line with the others. */
 @Composable
 private fun OptionLabel(
     text: String,
     modifier: Modifier = Modifier,
 ) = BasicText(text, modifier.width(LabelWidth).padding(end = 8.dp), style = Mono.copy(color = Palette.muted))
 
-/** A note under an option, lined up with its control. */
 @Composable
 private fun OptionHint(
     text: String,
     modifier: Modifier = Modifier,
 ) = BasicText(text, modifier.padding(start = LabelWidth), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
 
-/**
- * [Style] numbers stepped together by 1 within their range, from the first one's value; a value set
- * in style.toml between steps snaps to the next one. Reset shows once one is off its default.
- */
 @Composable
 private fun Stepper(
     @StringRes label: Int,
@@ -662,10 +614,8 @@ private fun Stepper(
     fun set(v: Double) = style.update { it.with(all) { s -> v.coerceIn(s.range) } }
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         OptionLabel(stringResource(label))
-        // Keys at the end of the range go on to the other step, and from reset as it goes, to a step.
         val minus = remember { FocusRequester() }
         val plus = remember { FocusRequester() }
-        // Less at the left and more at the right in every language, as the sliders have it.
         LeftToRight {
             Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 val down = value > setting.range.start
@@ -698,10 +648,6 @@ private fun Stepper(
     if (style.style.common(all) == null) OptionHint(stringResource(R.string.style_differ_step), Modifier.padding(bottom = 4.dp))
 }
 
-/**
- * A [Style] number dragged or tapped across its range in steps of 0.01, applied as it moves
- * (style.toml is saved once it settles).
- */
 @Composable
 private fun NumberSlider(
     @StringRes label: Int,
@@ -726,11 +672,9 @@ private fun NumberSlider(
             Modifier
                 .weight(1f)
                 .height(40.dp)
-                // Keys step it, a twentieth of its range or with Shift a hundredth.
                 .keyStepped(vertical = false) { by, fine ->
                     val span = range.endInclusive - range.start
                     val v = Math.round((value + by * span / (if (fine) 100 else 20)).coerceIn(range.start, range.endInclusive) * 100) / 100.0
-                    // At the end, the arrow goes on, to reset.
                     if (v == value) return@keyStepped false
                     style.update { it.with(setting, v) }
                     true
@@ -752,12 +696,10 @@ private fun NumberSlider(
                 },
         )
         BasicText(Toml.format(value), Modifier.widthIn(min = 56.dp).padding(start = 12.dp), style = Mono.copy(textAlign = TextAlignEnd), softWrap = false)
-        // Always there, so the slider doesn't narrow under the finger as it leaves the default.
         BracketAction(stringResource(R.string.style_reset), Palette.muted) { style.update { it.with(setting, setting.default) } }
     }
 }
 
-/** [Style] flags as a choice of two, [on] first, set together. */
 @Composable
 private fun Flag(
     @StringRes label: Int,
@@ -776,7 +718,6 @@ private fun Flag(
     StyleOption(label, listOf(stringResource(on), stringResource(off)), selected, stringResource(R.string.style_differ)) { i -> style.update { it.with(all) { i == 0 } } }
 }
 
-/** A [Style] number as named [presets]; a value set in style.toml between them shows as custom. */
 @Composable
 private fun NumberOption(
     @StringRes label: Int,
@@ -801,10 +742,6 @@ private fun CountOption(
     StyleOption(label, counts.map(Int::toString), counts.indexOf(style.style[setting])) { i -> style.update { it.with(setting, counts[i]) } }
 }
 
-/**
- * A labeled segmented choice: the picked option fills with the accent color.
- * None is picked for a value set in style.toml outside the options; [custom] says what it is.
- */
 @Composable
 private fun StyleOption(
     @StringRes label: Int,
@@ -815,7 +752,6 @@ private fun StyleOption(
 ) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         OptionLabel(stringResource(label))
-        // At a large Android font size the options may not fit: they scroll rather than wrap.
         Box(Modifier.horizontalScroll(rememberScrollState())) {
             Row(Modifier.frame(1.dp, Palette.border, radius = 12.dp)) {
                 options.forEachIndexed { i, option ->
@@ -839,7 +775,6 @@ private fun StyleOption(
 @Composable
 private fun DownloadPrompt(
     state: ThemeDownload,
-    /** Some themes are here already (first run fetches only the picked one). */
     partial: Boolean,
     onDownload: () -> Unit,
 ) {
@@ -872,7 +807,6 @@ private fun ThemeCard(
             .frame(2.dp, if (selected) Palette.accent else Palette.border, bg, radius = 12.dp)
             .clickable(onClick = onClick),
     ) {
-        // The card takes the tap, so keys stop on it once rather than on it and its picture.
         Thumbnail(theme.preview, selected = false, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f), onClick = null)
         Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicText(theme.title, Modifier.weight(1f), style = Mono.copy(color = theme.colors["foreground"].toColor(), fontSize = TextSize.Small), maxLines = 1)
@@ -888,7 +822,6 @@ private fun Thumbnail(
     file: File,
     selected: Boolean,
     modifier: Modifier,
-    /** Null when what holds it takes the tap. */
     onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)? = null,
 ) {

@@ -2,11 +2,15 @@
 
 Part of the widget docs: README.md, one folder up, comes first, and paths here are from the widgets folder.
 
-- Numbers `12`, `0.5`, `3x2`; durations `500ms`, `2s`, `5m`, `1h` (in seconds). Strings are
+- Numbers `12`, `0.5`, `0xff`, `1_000_000`, `3x2`; durations `500ms`, `2s`, `5m` (or `5min`), `1h` (in seconds); `90deg`, `8dp` and
+  `8px` are just the number, for reading. `pi` is π, and the color `transparent` is no color. Strings are
   `"hi ${name}"` (interpolated) or `'raw $text'` (handy for shell commands).
-  Also `"""multi-line"""`, `true`/`false`/`null`, lists `[1, 2]` and maps `{a: 1}`.
-- Operators: `+ - * / %`, `== != < <= > >=`, `&& || !`, `a ?? b` (b if a is null), `c ? a : b`.
-- Paths: `info.list[0].name` or `info.list.0.name`. Anything missing is `null`, never an error.
+  Also `"""multi-line"""`, taken as written like `'...'` (no `${}`) and with its common indent removed, for shader code
+  and long scripts; `true`/`false`/`null`, lists `[1, 2]` and maps `{a: 1}`.
+- Operators: `+ - * / %`, `== != < <= > >=`, `&& || !` (as in JavaScript, `a || b` is a unless it's null, false, 0, `""` or empty, else b, and `a && b` the other way round: `x || "none"`), `a ?? b` (b if a is null), `c ? a : b`. Dividing by
+  zero gives 0, not an error, and `%` is never negative for a positive divisor: `-1 % 5` is 4.
+- Paths: `info.list[0].name` or `info.list.0.name`; a negative index counts from the end, `xs[-1]` is the last.
+  Anything missing is `null`, never an error.
 - Command output is text, but numeric text acts like a number: `used > 80` works on `"81"`.
 - `null` shows as `…` in text, meaning the value hasn't loaded yet. Math and formatting
   functions pass `null` through.

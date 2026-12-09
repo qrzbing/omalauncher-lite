@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_title">configuración</string>
-
     <string name="settings_style">estilo</string>
     <string name="settings_style_subtitle">tema, fondo, pantalla principal</string>
     <string name="settings_pages">páginas</string>
@@ -20,7 +19,6 @@
     <string name="settings_local_network_subtitle">permite que los widgets lleguen a tu impresora, home assistant, …</string>
     <string name="settings_permissions">permisos</string>
     <string name="settings_permissions_subtitle">micrófono, ubicación, calendario, …</string>
-
     <string name="permissions_title">permisos</string>
     <string name="permissions_note">los widgets pueden usar todo lo que esté activado aquí. android tiene los interruptores: activar lo pide, desactivar abre su configuración de android</string>
     <string name="permissions_on">activado · %1$s</string>
@@ -37,12 +35,10 @@
     <string name="permissions_notifications_uses">widgets que te notifican</string>
     <string name="permissions_notification_access">acceso a notificaciones</string>
     <string name="permissions_notification_access_uses">puntos de notificación, lo que se está reproduciendo y no molestar para widgets</string>
-
     <string name="settings_android">configuración de android</string>
     <string name="settings_android_subtitle">la configuración del sistema del teléfono</string>
     <string name="settings_licenses">licencias</string>
     <string name="settings_licenses_subtitle">software de código abierto en Omalauncher</string>
-
     <string name="settings_system_updating">actualizando el sistema: %1$s…</string>
     <string name="settings_retry">reintentar</string>
     <string name="settings_widget_updates">widgets</string>
@@ -60,4 +56,22 @@
     <string name="settings_minutes_ago">hace %1$d min</string>
     <string name="settings_hours_ago">hace %1$d h</string>
     <string name="settings_days_ago">hace %1$d d</string>
+    <string name="permissions_call_log">historial de llamadas</string>
+    <string name="permissions_call_log_uses">tus llamadas, y borrar las que deslizas · apps de teléfono</string>
+    <string name="permissions_sms">mensajes de texto</string>
+    <string name="permissions_sms_uses">tus SMS, y enviar los que escribes · apps y widgets de mensajes</string>
+    <string name="permissions_screen_lock">bloqueo de pantalla</string>
+    <string name="permissions_screen_lock_uses">un servicio de accesibilidad que solo bloquea la pantalla · doble toque en inicio y widgets</string>
+    <string name="screen_lock_description">Permite que Omalauncher bloquee la pantalla cuando tocas dos veces el inicio o un widget lo pide. No recibe eventos ni lee nada de la pantalla.</string>
+    <string name="permissions_restricted_settings">toca ⋮ › permitir ajustes restringidos y vuelve a intentarlo</string>
+    <string name="permissions_contacts">contactos</string>
+    <string name="permissions_contacts_uses">nombres y números, solo lectura · apps de teléfono</string>
+    <string name="permissions_phone">llamadas</string>
+    <string name="permissions_phone_uses">llamadas que inicias desde una app de teléfono</string>
+    <string name="permissions_kept_calls">llamadas guardadas</string>
+    <string name="permissions_kept_calls_uses">whatsapp, messenger y, sin el registro de llamadas, las del teléfono, desde sus notificaciones · solo en el teléfono · al desactivarlo se olvidan</string>
+    <string name="settings_hall_of_fame">salón de la fama</string>
+    <string name="hall_of_fame_empty">todavía no hay publicaciones</string>
+    <string name="hall_of_fame_offline">no se pudieron cargar las publicaciones de X</string>
+    <string name="hall_of_fame_intro">una lista seleccionada de pantallas de inicio y setups geniales de la comunidad. ¿quieres que salga el tuyo? etiqueta a %1$s en X.</string>
 </resources>

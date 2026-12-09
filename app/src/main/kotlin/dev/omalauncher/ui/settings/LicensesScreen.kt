@@ -39,11 +39,6 @@ import dev.omalauncher.ui.Symbol
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.card
 import dev.omalauncher.ui.keyScrolled
-
-/**
- * What the app ships that others wrote. [license] names a text in assets/licenses; [notice] is
- * the component's copyright line, which goes next to the license.
- */
 private class Component(
     val name: String,
     @StringRes val use: Int,
@@ -112,7 +107,6 @@ private val COMPONENTS =
         Component("JSON-java", R.string.licenses_use_json, "public-domain", "Public Domain.", "https://github.com/stleary/JSON-java"),
     )
 
-/** Third-party notices, opened from settings. Tapping an entry shows its full license text. */
 @Composable
 fun LicensesScreen(onDismiss: () -> Unit) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
@@ -127,8 +121,6 @@ fun LicensesScreen(onDismiss: () -> Unit) {
             }
             items(COMPONENTS, key = { it.name }) { c ->
                 val expanded = open == c.name
-                // Only its header opens and closes it: keys go from there into what it shows, which a tap target around
-                // it all would keep them out of.
                 Column(Modifier.card()) {
                     Row(Modifier.clickable { open = if (expanded) null else c.name }, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {

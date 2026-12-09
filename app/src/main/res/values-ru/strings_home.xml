@@ -4,22 +4,18 @@
     <string name="home_edit_by_voice">изменить голосом</string>
     <string name="home_share">поделиться</string>
     <string name="home_remove">убрать</string>
-
     <string name="home_create_with">создать с помощью %1$s</string>
     <string name="home_browse_store">открыть магазин</string>
     <string name="home_create_widget">виджет</string>
     <string name="home_create_app">приложение</string>
     <string name="home_create_panel">панель</string>
-
     <string name="home_face_invite_title">свой полноэкранный виджет</string>
     <string name="home_face_invite_text">Эту страницу можно занять полноэкранным виджетом: лентой новостей, дашбордом, стартовой страницей, игрой. Опишите, что вам нужно, и %1$s соберёт его прямо здесь.</string>
     <string name="home_widget_invite_title">место для виджетов</string>
-
     <string name="home_drop_here">отпустите здесь</string>
     <string name="home_drop_face_only">сюда можно положить только полноэкранный виджет</string>
     <string name="home_lock_locked">экран заблокирован</string>
     <string name="home_lock_unlock">разблокировать</string>
-
     <plurals name="home_file_problems">
         <item quantity="one">%1$s: %2$d ошибка</item>
         <item quantity="few">%1$s: %2$d ошибки</item>
@@ -33,20 +29,16 @@
         <item quantity="other">ещё %1$d в errors.txt · нажмите, чтобы скрыть</item>
     </plurals>
     <string name="home_file_problems_hide">нажмите, чтобы скрыть</string>
-
     <string name="home_widget_needs">нужно: %1$s</string>
     <string name="home_installing">установка…</string>
     <string name="home_install">установить</string>
     <string name="home_retry">повторить</string>
-
     <string name="home_prompt_hint">открыть приложение</string>
     <string name="home_prompt_hint_short">приложения</string>
-
     <string name="home_folder_named">папка %1$s</string>
     <string name="home_app_has_notifications">%1$s, есть уведомления</string>
     <string name="home_folder">папка</string>
     <string name="home_folder_tap_to_name">нажмите, чтобы назвать</string>
-
     <string name="home_refresh">обновить</string>
     <string name="home_refreshing">обновление</string>
     <string name="home_job_failed">ошибка:</string>
@@ -54,7 +46,7 @@
     <string name="home_job_less">свернуть</string>
     <string name="home_job_copy">копировать</string>
     <string name="home_settings">настройки</string>
-
     <string name="home_import_link">импорт ссылки на виджет</string>
     <string name="home_import">импорт</string>
+    <string name="home_clear_text">очистить</string>
 </resources>

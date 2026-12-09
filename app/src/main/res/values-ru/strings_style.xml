@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="style_title">оформление</string>
-
     <string name="style_home_screen">главный экран</string>
     <string name="style_widgets">виджеты</string>
     <string name="style_screens">экраны</string>
@@ -9,7 +8,6 @@
     <string name="style_launcher_widgets">лаунчер и виджеты</string>
     <string name="style_theme">тема</string>
     <string name="style_background">фон</string>
-
     <string name="style_icons">значки</string>
     <string name="style_monochrome">монохромные</string>
     <string name="style_colored">цветные</string>
@@ -60,7 +58,6 @@
     <string name="style_differ">разные</string>
     <string name="style_custom">своё: %1$s, из style.toml</string>
     <string name="style_more_settings">больше настроек, например цвета рамок и панелей: %1$s</string>
-
     <string name="style_keys">клавиши</string>
     <string name="style_file_errors">с ошибками</string>
     <string name="style_strip">панель приложений</string>
@@ -72,7 +69,6 @@
     <string name="style_strip_restore_title">вернуть стандартную панель?</string>
     <string name="style_strip_restore_message">Ваш strip.owl будет заменён тем, что поставляется с лаунчером.</string>
     <string name="style_replace">заменить</string>
-
     <string name="style_browse">обзор</string>
     <string name="style_install">установить</string>
     <string name="style_install_theme">установить тему</string>
@@ -89,14 +85,11 @@
     <string name="style_failed">ошибка: %1$s</string>
     <string name="style_retry">повторить</string>
     <string name="style_download_themes">скачать темы</string>
-
     <string name="style_add_image">+ изображение</string>
     <string name="style_wallpaper_active">✓ обои android и системные цвета подстраиваются под тему (системные цвета обновятся, когда экран выключится)</string>
     <string name="style_wallpaper_use">установить как обои android + системные цвета</string>
     <string name="style_remove_background_title">удалить фон?</string>
-
     <string name="style_keyboard_suggestions">подсказки клавиатуры</string>
-
     <string name="pages_title">страницы</string>
     <string name="pages_intro">Страницы главного экрана слева направо. Чтобы переместить страницу, перетащите её за ≡ или с клавиатуры: возьмите ≡ клавишей Enter и двигайте стрелками. Главный экран открывается на первой странице с плитками; полноэкранные виджеты перед ней располагаются слева.</string>
     <string name="pages_loading">загрузка…</string>
@@ -117,7 +110,6 @@
     <string name="pages_home">главная</string>
     <string name="pages_edit">изменить</string>
     <string name="pages_share">поделиться</string>
-
     <string name="gestures_title">жесты</string>
     <string name="gestures_swipe_up">свайп вверх</string>
     <string name="gestures_swipe_down">свайп вниз</string>
@@ -131,4 +123,19 @@
     <string name="gestures_swipe_down_nothing">свайп вниз ничего не открывает</string>
     <string name="gestures_until_fixed">%1$s, пока ошибка не исправлена: %2$s</string>
     <string name="gestures_strip_until_fixed">панель приложений будет стандартной, пока ошибка не исправлена: %1$s</string>
+    <string name="style_keyboard_button">кнопка клавиатуры</string>
+    <string name="style_keyboard_button_hint">⌨ в углу терминалов и приложений Linux · без неё клавиатуру открывает касание строки с курсором</string>
+    <string name="gestures_double_tap">двойное касание</string>
+    <string name="gestures_lock">заблокировать экран</string>
+    <string name="gestures_lock_allow">включить</string>
+    <string name="gestures_lock_settings">настройки</string>
+    <string name="gestures_lock_on">блокировка экрана включена</string>
+    <string name="gestures_lock_off">блокировка экрана выключена</string>
+    <string name="gestures_lock_why">android разрешает лаунчеру блокировать экран только через службу специальных возможностей. служба omalauncher не получает событий и ничего не читает с экрана: она только блокирует. включите её в открывшемся списке</string>
+    <string name="gestures_lock_restricted">если android пишет, что это ограниченная настройка: о приложении › ⋮ › разрешить ограниченные настройки, затем включите</string>
+    <string name="gestures_double_tap_nothing">двойное касание ничего не делает</string>
+    <string name="style_parallax">параллакс обоев</string>
+    <string name="gestures_store">больше панелей в магазине</string>
+    <string name="style_app_animation">анимация открытия приложений</string>
+    <string name="gestures_share">поделиться</string>
 </resources>

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="style_title">stile</string>
-
     <string name="style_home_screen">schermata home</string>
     <string name="style_widgets">widget</string>
     <string name="style_screens">schermate</string>
@@ -9,7 +8,6 @@
     <string name="style_launcher_widgets">launcher &amp; widget</string>
     <string name="style_theme">tema</string>
     <string name="style_background">sfondo</string>
-
     <string name="style_icons">icone</string>
     <string name="style_monochrome">monocromatiche</string>
     <string name="style_colored">a colori</string>
@@ -60,7 +58,6 @@
     <string name="style_differ">sono diversi</string>
     <string name="style_custom">personalizzato: %1$s, da style.toml</string>
     <string name="style_more_settings">altre impostazioni, come i colori di bordi e barre: %1$s</string>
-
     <string name="style_keys">tasti</string>
     <string name="style_file_errors">ha errori</string>
     <string name="style_strip">barra app</string>
@@ -72,7 +69,6 @@
     <string name="style_strip_restore_title">tornare alla barra originale?</string>
     <string name="style_strip_restore_message">Il tuo strip.owl viene sostituito con quello incluso in questo launcher.</string>
     <string name="style_replace">sostituisci</string>
-
     <string name="style_browse">sfoglia</string>
     <string name="style_install">installa</string>
     <string name="style_install_theme">installa tema</string>
@@ -89,14 +85,11 @@
     <string name="style_failed">errore: %1$s</string>
     <string name="style_retry">riprova</string>
     <string name="style_download_themes">scarica i temi</string>
-
     <string name="style_add_image">+ immagine</string>
     <string name="style_wallpaper_active">✓ lo sfondo android e i colori di sistema seguono il tema (i colori di sistema si aggiornano dopo che lo schermo si spegne)</string>
     <string name="style_wallpaper_use">usa come sfondo android + colori di sistema</string>
     <string name="style_remove_background_title">rimuovere lo sfondo?</string>
-
     <string name="style_keyboard_suggestions">parole suggerite</string>
-
     <string name="pages_title">pagine</string>
     <string name="pages_intro">Le pagine della home, da sinistra a destra. Trascinane una tenendo ≡ per spostarla, oppure con i tasti prendi ≡ con Invio e spostala con le frecce. La home si apre sulla prima pagina con dei riquadri; i widget a schermo intero prima di questa stanno alla sua sinistra.</string>
     <string name="pages_loading">caricamento…</string>
@@ -116,7 +109,6 @@
     <string name="pages_home">home</string>
     <string name="pages_edit">modifica</string>
     <string name="pages_share">condividi</string>
-
     <string name="gestures_title">gesti</string>
     <string name="gestures_swipe_up">scorri verso l’alto</string>
     <string name="gestures_swipe_down">scorri verso il basso</string>
@@ -130,4 +122,19 @@
     <string name="gestures_swipe_down_nothing">scorrere verso il basso non apre niente</string>
     <string name="gestures_until_fixed">%1$s finché non viene corretto: %2$s</string>
     <string name="gestures_strip_until_fixed">la barra app recenti resta quella originale finché non viene corretta: %1$s</string>
+    <string name="style_keyboard_button">pulsante tastiera</string>
+    <string name="style_keyboard_button_hint">il ⌨ nell’angolo dei terminali e delle app Linux · senza, tocca la riga del cursore per aprire la tastiera</string>
+    <string name="gestures_double_tap">doppio tocco</string>
+    <string name="gestures_lock">blocca schermo</string>
+    <string name="gestures_lock_allow">attiva</string>
+    <string name="gestures_lock_settings">impostazioni</string>
+    <string name="gestures_lock_on">il blocco schermo è attivo</string>
+    <string name="gestures_lock_off">il blocco schermo è disattivato</string>
+    <string name="gestures_lock_why">android permette a un launcher di bloccare lo schermo solo con un servizio di accessibilità. quello di omalauncher non riceve eventi e non legge nulla sullo schermo: blocca e basta. attivalo nell\'elenco che si apre</string>
+    <string name="gestures_lock_restricted">se android dice che è un\'impostazione con limitazioni: info app › ⋮ › consenti impostazioni con limitazioni, poi attivalo</string>
+    <string name="gestures_double_tap_nothing">il doppio tocco non fa nulla</string>
+    <string name="style_parallax">parallasse sfondo</string>
+    <string name="gestures_store">altri pannelli nello store</string>
+    <string name="style_app_animation">animazione apertura app</string>
+    <string name="gestures_share">condividi</string>
 </resources>

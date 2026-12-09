@@ -48,6 +48,17 @@ pauses while home is backgrounded or the device sleeps.
 `voice/Speech.kt` provides OWL system dictation through Android
 `SpeechRecognizer` and the device's recognition activity fallback.
 
+`PhoneCalls` and `PhoneSms` provide OWL call and message data after permission
+requests from a touch. Enabling kept calls also records call notifications
+through `VoipCalls`; disabling it deletes that recorded history. The FOSS
+`ScreenLock` accessibility service implements double-tap and OWL screen locking.
+It requests no events or window content.
+
+The panel store installs panels onto a gesture chosen by the user. Gesture
+settings edit panels with the native editor and share them through the same
+compiler-checked links and QR codes as widgets. Store ratings are catalog
+metadata; they do not invoke models or agents.
+
 ## Updates
 
 - `upgrade/ManagedFiles.kt` tracks hashes for files provided by the launcher.

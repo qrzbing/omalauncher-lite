@@ -4,23 +4,18 @@
     <string name="home_edit_by_voice">editar por voz</string>
     <string name="home_share">compartilhar</string>
     <string name="home_remove">remover</string>
-
     <string name="home_create_with">criar com %1$s</string>
     <string name="home_browse_store">explorar a loja</string>
     <string name="home_create_widget">widget</string>
     <string name="home_create_app">app</string>
     <string name="home_create_panel">painel</string>
-
     <string name="home_face_invite_title">um widget de tela cheia só seu</string>
     <string name="home_face_invite_text">Esta página é sua para preencher com um widget de tela cheia: um feed, um painel de controle, uma página inicial, um jogo. Diga o que quer e o %1$s cria aqui.</string>
     <string name="home_widget_invite_title">espaço para widgets</string>
-
     <string name="home_drop_here">solte aqui</string>
     <string name="home_drop_face_only">aqui só cabe um widget de tela cheia</string>
-    <!-- The cue over a locked home screen. -->
     <string name="home_lock_locked">tela bloqueada</string>
     <string name="home_lock_unlock">desbloquear</string>
-
     <plurals name="home_file_problems">
         <item quantity="one">%1$s: %2$d problema</item>
         <item quantity="many">%1$s: %2$d problemas</item>
@@ -32,20 +27,16 @@
         <item quantity="other">mais %1$d em errors.txt · toque para ocultar</item>
     </plurals>
     <string name="home_file_problems_hide">toque para ocultar</string>
-
     <string name="home_widget_needs">requer %1$s</string>
     <string name="home_installing">instalando…</string>
     <string name="home_install">instalar</string>
     <string name="home_retry">tentar de novo</string>
-
     <string name="home_prompt_hint">abra um app</string>
     <string name="home_prompt_hint_short">apps</string>
-
     <string name="home_folder_named">pasta %1$s</string>
     <string name="home_app_has_notifications">%1$s, tem notificações</string>
     <string name="home_folder">pasta</string>
     <string name="home_folder_tap_to_name">toque para nomear</string>
-
     <string name="home_refresh">atualizar</string>
     <string name="home_refreshing">atualizando</string>
     <string name="home_job_failed">falhou:</string>
@@ -53,7 +44,7 @@
     <string name="home_job_less">menos</string>
     <string name="home_job_copy">copiar</string>
     <string name="home_settings">configurações</string>
-
     <string name="home_import_link">importar link de widget</string>
     <string name="home_import">importar</string>
+    <string name="home_clear_text">limpar</string>
 </resources>

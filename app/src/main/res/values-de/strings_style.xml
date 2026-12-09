@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="style_title">stil</string>
-
     <string name="style_home_screen">startbildschirm</string>
     <string name="style_widgets">widgets</string>
     <string name="style_screens">bildschirme</string>
@@ -9,7 +8,6 @@
     <string name="style_launcher_widgets">launcher &amp; widgets</string>
     <string name="style_theme">theme</string>
     <string name="style_background">hintergrund</string>
-
     <string name="style_icons">symbole</string>
     <string name="style_monochrome">monochrom</string>
     <string name="style_colored">farbig</string>
@@ -60,7 +58,6 @@
     <string name="style_differ">verschieden</string>
     <string name="style_custom">angepasst: %1$s, aus style.toml</string>
     <string name="style_more_settings">mehr einstellungen, etwa rahmen- und leistenfarben: %1$s</string>
-
     <string name="style_keys">tasten</string>
     <string name="style_file_errors">hat fehler</string>
     <string name="style_strip">app-leiste</string>
@@ -72,7 +69,6 @@
     <string name="style_strip_restore_title">zurück zur standardleiste?</string>
     <string name="style_strip_restore_message">Deine strip.owl wird durch die vom Launcher ersetzt.</string>
     <string name="style_replace">ersetzen</string>
-
     <string name="style_browse">durchsuchen</string>
     <string name="style_install">installieren</string>
     <string name="style_install_theme">theme installieren</string>
@@ -89,14 +85,11 @@
     <string name="style_failed">hat nicht geklappt: %1$s</string>
     <string name="style_retry">nochmal versuchen</string>
     <string name="style_download_themes">themes herunterladen</string>
-
     <string name="style_add_image">+ bild</string>
     <string name="style_wallpaper_active">✓ android-hintergrund &amp; systemfarben folgen dem theme (systemfarben ändern sich, sobald der bildschirm einmal aus war)</string>
     <string name="style_wallpaper_use">als android-hintergrund + systemfarben nutzen</string>
     <string name="style_remove_background_title">hintergrund entfernen?</string>
-
     <string name="style_keyboard_suggestions">tastaturvorschläge</string>
-
     <string name="pages_title">seiten</string>
     <string name="pages_intro">Die Seiten des Startbildschirms, von links nach rechts. Zieh eine an ≡, um sie zu verschieben, oder nimm ≡ per Tastatur mit Enter auf und verschieb sie mit den Pfeiltasten. Der Startbildschirm öffnet mit der ersten Seite mit Kacheln; Vollbild-Widgets davor liegen links davon.</string>
     <string name="pages_loading">lädt…</string>
@@ -115,7 +108,6 @@
     <string name="pages_home">start</string>
     <string name="pages_edit">bearbeiten</string>
     <string name="pages_share">teilen</string>
-
     <string name="gestures_title">gesten</string>
     <string name="gestures_swipe_up">nach oben wischen</string>
     <string name="gestures_swipe_down">nach unten wischen</string>
@@ -129,4 +121,19 @@
     <string name="gestures_swipe_down_nothing">nach unten wischen öffnet nichts</string>
     <string name="gestures_until_fixed">%1$s, bis der fehler behoben ist: %2$s</string>
     <string name="gestures_strip_until_fixed">die app-leiste ist die standardleiste, bis der fehler behoben ist: %1$s</string>
+    <string name="style_keyboard_button">tastaturknopf</string>
+    <string name="style_keyboard_button_hint">das ⌨ in der ecke von terminals und Linux-apps · ohne es öffnet ein tipp auf die zeile mit dem cursor die tastatur</string>
+    <string name="gestures_double_tap">doppeltippen</string>
+    <string name="gestures_lock">bildschirm sperren</string>
+    <string name="gestures_lock_allow">einschalten</string>
+    <string name="gestures_lock_settings">einstellungen</string>
+    <string name="gestures_lock_on">die bildschirmsperre ist an</string>
+    <string name="gestures_lock_off">die bildschirmsperre ist aus</string>
+    <string name="gestures_lock_why">android lässt einen launcher den bildschirm nur über eine bedienungshilfe sperren. die von omalauncher bekommt keine ereignisse und liest nichts auf dem bildschirm: sie sperrt nur. schalte sie in der liste ein, die sich öffnet</string>
+    <string name="gestures_lock_restricted">wenn android sagt, es sei eine eingeschränkte einstellung: app-info › ⋮ › eingeschränkte einstellungen zulassen, dann einschalten</string>
+    <string name="gestures_double_tap_nothing">doppeltippen tut nichts</string>
+    <string name="style_parallax">hintergrund-parallaxe</string>
+    <string name="gestures_store">mehr panels im store</string>
+    <string name="style_app_animation">animation beim app-start</string>
+    <string name="gestures_share">teilen</string>
 </resources>

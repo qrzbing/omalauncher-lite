@@ -67,6 +67,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.storage.LauncherData
@@ -97,7 +98,6 @@ import dev.omalauncher.ui.extraKeysWanted
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 
-/** The editor's word wrap and recently opened launcher configuration files. */
 internal class EditorPrefs(
     context: Context,
 ) {
@@ -105,14 +105,14 @@ internal class EditorPrefs(
 
     var wrap: Boolean
         get() = prefs.getBoolean("wrap", true)
-        set(value) = prefs.edit().putBoolean("wrap", value).apply()
+        set(value) = prefs.edit { putBoolean("wrap", value) }
 
     val recent: List<String>
         get() = prefs.getString("recent", "").orEmpty().split('\n').filter { it.isNotEmpty() }
 
     fun opened(path: String) {
         val list = (listOf(path) + recent.filter { it != path }).take(MAX_RECENT)
-        prefs.edit().putString("recent", list.joinToString("\n")).apply()
+        prefs.edit { putString("recent", list.joinToString("\n")) }
     }
 
     private companion object {
@@ -120,10 +120,6 @@ internal class EditorPrefs(
     }
 }
 
-/**
- * Native editor for one launcher configuration file, with Android selection,
- * clipboard, keyboard and the additional keys used to edit code.
- */
 @Composable
 fun EditorScreen(
     path: String,
@@ -202,7 +198,6 @@ private fun EditorBody(
         if (dirty) confirmClose = true else onExit()
     }
 
-    /** Scrolls [offset]'s line a third of the way down the view, if it's off screen. */
     fun reveal(offset: Int) {
         val l = layout ?: return
         if (offset > l.layoutInput.text.length) return
@@ -234,7 +229,6 @@ private fun EditorBody(
         if (query != null) closeFind() else close()
     }
 
-    // Keys start in the text, to type; Shift+Tab goes back up to the header.
     Column(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().padding(PanelGap).holdsKeys(start = editorFocus)) {
         val q = query
         PanelFrame(
@@ -246,7 +240,6 @@ private fun EditorBody(
                         value = q,
                         onValueChange = {
                             query = it
-                            // Searching as you type, from where the last match began.
                             match = match?.let { m -> TextRange(m.start) }
                             find()
                         },
@@ -282,7 +275,6 @@ private fun EditorBody(
                 }
             },
         ) {
-            // Line numbers at the left and lines from the left in every language, as code is written.
             LeftToRight {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 Gutter(state, layout, scroll, Modifier.fillMaxHeight())
@@ -294,7 +286,6 @@ private fun EditorBody(
                             .fillMaxHeight()
                             .then(if (wrap) Modifier.fillMaxWidth() else Modifier.horizontalScroll(hScroll))
                             .drawBehind {
-                                // The find match, marked even while the find field has the focus.
                                 val m = match ?: return@drawBehind
                                 val l = layout ?: return@drawBehind
                                 if (m.max > l.layoutInput.text.length) return@drawBehind
@@ -311,7 +302,6 @@ private fun EditorBody(
                                     .fillMaxHeight()
                                     .then(if (wrap) Modifier.fillMaxWidth() else Modifier.widthIn(min = viewport))
                                     .focusRequester(editorFocus),
-                            // Each line in its own direction, from the left: Arabic prose still reads right to left.
                             textStyle = Mono.copy(fontSize = TextSize.Large, textAlign = TextAlign.Left),
                             keyboardOptions =
                                 KeyboardOptions(
@@ -334,12 +324,10 @@ private fun EditorBody(
     }
 
     if (confirmClose) {
-        // Keys start on save: Enter right away shouldn't throw the changes away.
         val saveFocus = remember { FocusRequester() }
         DialogFrame(onDismiss = { confirmClose = false }, start = saveFocus) {
             BasicText(stringResource(R.string.editor_save_confirm, name), style = Mono.copy(fontSize = TextSize.Title))
             BasicText(stringResource(R.string.editor_save_confirm_message), style = Mono.copy(color = Palette.muted))
-            // Cancel is a tap outside or back; three actions don't fit a phone's dialog.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 BracketAction(stringResource(R.string.editor_discard), Palette.red) {
                     confirmClose = false
@@ -356,7 +344,6 @@ private fun EditorBody(
     }
 }
 
-/** Line numbers, kept level with the text as it scrolls; the cursor's line in the accent color. */
 @Composable
 private fun Gutter(
     state: TextFieldState,
@@ -369,12 +356,10 @@ private fun Gutter(
     val style = Mono.copy(color = Palette.muted, fontSize = TextSize.Large)
     val text = state.text
     val starts = remember(text) { lineStarts(text) }
-    // The widest number, then the gap to the text.
     val width = with(density) { measurer.measure("0".repeat(starts.size.toString().length), style).size.width.toDp() } + 8.dp
     val cursor = state.selection.start
     Canvas(modifier.width(width).reachLeft(GutterReach).clipToBounds()) {
         val l = layout ?: return@Canvas
-        // The layout trails an edit by a frame; draw only lines it already has.
         val length = l.layoutInput.text.length
         val top = scroll.value.toFloat()
         val first = l.getLineStart(l.getLineForVerticalPosition(top))
@@ -390,10 +375,8 @@ private fun Gutter(
     }
 }
 
-/** How far the line numbers reach into the panel's padding, so they don't take more room than they need. */
 private val GutterReach = 4.dp
 
-/** Draws the element [by] further left, into its parent's padding, taking that much less room. */
 private fun Modifier.reachLeft(by: Dp) =
     layout { measurable, constraints ->
         val reach = by.roundToPx()
@@ -401,7 +384,6 @@ private fun Modifier.reachLeft(by: Dp) =
         layout((placeable.width - reach).coerceAtLeast(0), placeable.height) { placeable.place(-reach, 0) }
     }
 
-/** One key above the keyboard: a label, or [icon] turned [rotation] degrees. */
 private class EditorKey(
     val label: String,
     val icon: ImageVector? = null,
@@ -409,12 +391,6 @@ private class EditorKey(
     val repeats: Boolean = false,
     val action: () -> Unit,
 )
-
-/**
- * The keys a phone keyboard lacks for code: tab, line start and end, arrows
- * (fine cursor moves are fiddly by touch), undo and redo. These keys never take
- * the focus, so the keyboard stays up.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EditorKeys(
@@ -422,7 +398,6 @@ private fun EditorKeys(
     layout: () -> TextLayoutResult?,
     indent: String,
     modifier: Modifier,
-    /** After a move, to keep the cursor in view. */
     onMoved: () -> Unit,
 ) {
     fun moveTo(offset: Int) {
@@ -458,7 +433,6 @@ private fun EditorKeys(
                 onMoved()
             },
             EditorKey("home") {
-                // To the line's first non-blank character, then to column 0.
                 val text = state.text
                 val at = state.selection.end
                 val start = text.lastIndexOf('\n', at - 1) + 1
@@ -501,9 +475,6 @@ private fun EditorKeys(
     }
 }
 
-/**
- * Configuration files and recents. A pick opens in an editor task of its own.
- */
 @Composable
 fun EditorHome(
     runtime: Runtime,
@@ -527,7 +498,6 @@ fun EditorHome(
     }
 
     BackHandler(onBack = onExit)
-    // Keys start on the close mark, as in the launcher's panels.
     val close = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding().padding(PanelGap)) {
         PanelFrame(

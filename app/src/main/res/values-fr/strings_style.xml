@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="style_title">style</string>
-
     <string name="style_home_screen">écran d’accueil</string>
     <string name="style_widgets">widgets</string>
     <string name="style_screens">écrans</string>
@@ -9,7 +8,6 @@
     <string name="style_launcher_widgets">launcher &amp; widgets</string>
     <string name="style_theme">thème</string>
     <string name="style_background">fond d’écran</string>
-
     <string name="style_icons">icônes</string>
     <string name="style_monochrome">monochrome</string>
     <string name="style_colored">en couleur</string>
@@ -60,7 +58,6 @@
     <string name="style_differ">différents</string>
     <string name="style_custom">personnalisé : %1$s, depuis style.toml</string>
     <string name="style_more_settings">plus de réglages, comme les couleurs de bordure et de barre : %1$s</string>
-
     <string name="style_keys">touches</string>
     <string name="style_file_errors">a des erreurs</string>
     <string name="style_strip">barre d’applis</string>
@@ -72,7 +69,6 @@
     <string name="style_strip_restore_title">revenir à la barre d’origine ?</string>
     <string name="style_strip_restore_message">Ton strip.owl est remplacé par celui fourni avec ce launcher.</string>
     <string name="style_replace">remplacer</string>
-
     <string name="style_browse">parcourir</string>
     <string name="style_install">installer</string>
     <string name="style_install_theme">installer un thème</string>
@@ -89,14 +85,11 @@
     <string name="style_failed">échec : %1$s</string>
     <string name="style_retry">réessayer</string>
     <string name="style_download_themes">télécharger les thèmes</string>
-
     <string name="style_add_image">+ image</string>
     <string name="style_wallpaper_active">✓ le fond d’écran android et les couleurs système suivent le thème (les couleurs système changent une fois l’écran éteint)</string>
     <string name="style_wallpaper_use">utiliser comme fond d’écran android + couleurs système</string>
     <string name="style_remove_background_title">supprimer le fond d’écran ?</string>
-
     <string name="style_keyboard_suggestions">suggestions du clavier</string>
-
     <string name="pages_title">pages</string>
     <string name="pages_intro">Les pages de l’accueil, de gauche à droite. Fais-en glisser une par ≡ pour la déplacer, ou au clavier, prends ≡ avec Entrée et déplace-la avec les flèches. L’accueil s’ouvre sur la première page avec des tuiles ; les widgets plein écran placés avant sont à sa gauche.</string>
     <string name="pages_loading">chargement…</string>
@@ -116,7 +109,6 @@
     <string name="pages_home">accueil</string>
     <string name="pages_edit">modifier</string>
     <string name="pages_share">partager</string>
-
     <string name="gestures_title">gestes</string>
     <string name="gestures_swipe_up">balayer vers le haut</string>
     <string name="gestures_swipe_down">balayer vers le bas</string>
@@ -130,4 +122,19 @@
     <string name="gestures_swipe_down_nothing">balayer vers le bas n’ouvre rien</string>
     <string name="gestures_until_fixed">%1$s jusqu’à ce que ce soit corrigé : %2$s</string>
     <string name="gestures_strip_until_fixed">la barre d’applis récentes est celle d’origine jusqu’à ce que ce soit corrigé : %1$s</string>
+    <string name="style_keyboard_button">bouton du clavier</string>
+    <string name="style_keyboard_button_hint">le ⌨ dans le coin des terminaux et des apps Linux · sans lui, touche la ligne du curseur pour ouvrir le clavier</string>
+    <string name="gestures_double_tap">double appui</string>
+    <string name="gestures_lock">verrouiller l\'écran</string>
+    <string name="gestures_lock_allow">activer</string>
+    <string name="gestures_lock_settings">réglages</string>
+    <string name="gestures_lock_on">le verrouillage est activé</string>
+    <string name="gestures_lock_off">le verrouillage est désactivé</string>
+    <string name="gestures_lock_why">android ne laisse un launcher verrouiller l\'écran que via un service d\'accessibilité. celui d\'omalauncher ne reçoit aucun événement et ne lit rien à l\'écran : il verrouille seulement. active-le dans la liste qui s\'ouvre</string>
+    <string name="gestures_lock_restricted">si android dit que c\'est un paramètre restreint : infos de l\'appli › ⋮ › autoriser les paramètres restreints, puis active-le</string>
+    <string name="gestures_double_tap_nothing">le double appui ne fait rien</string>
+    <string name="style_parallax">parallaxe du fond</string>
+    <string name="gestures_store">plus de panneaux dans la boutique</string>
+    <string name="style_app_animation">animation d\'ouverture des apps</string>
+    <string name="gestures_share">partager</string>
 </resources>

@@ -7,7 +7,7 @@ and its `docs/` folder.
 ## Build and test
 
 Run Gradle with JDK 25, with a JDK 17 toolchain available for OWL. Set
-`ANDROID_HOME` with SDK platform 37.0, build-tools 36.0.0, NDK 30.0.16248370
+`ANDROID_HOME` with SDK platform 37.1, build-tools 36.0.0, NDK 30.0.16248370
 and CMake 3.22.1 installed. Run both checks before calling a change done.
 
 ```sh

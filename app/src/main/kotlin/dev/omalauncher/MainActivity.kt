@@ -10,8 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import kotlinx.coroutines.flow.first
@@ -40,13 +42,11 @@ import dev.omalauncher.widgets.market.Share
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.system.AppLanguage
 
-/** The Android home screen, native widgets, pinned apps and app drawer. */
 class MainActivity : ComponentActivity() {
     private val runtime get() = (application as App).runtime
     private val state = LauncherState()
     private val asks = WidgetAsks(this)
 
-    /** Apply the language chosen in launcher settings. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
         AppLanguage.applyTo(this)
@@ -54,8 +54,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // While a backup or device transfer runs, the process has a plain Application and no runtime;
-        // Home starts this activity in it anyway. Close until the process restarts as itself.
         if (application !is App) {
             finish()
             return
@@ -66,32 +64,27 @@ class MainActivity : ComponentActivity() {
         setContent {
             KeyIndicated { LauncherDirection { LauncherRoot(runtime, state) } }
             SystemBarsEffect(this@MainActivity)
-            // A face whose statusBar is false takes the status bar's room too.
             val fullScreen by remember { derivedStateOf { state.fullScreen && runtime.widgets.openScreen == null } }
             val statusBar = LauncherStyle.style[Style.STATUS_BAR_SHOWN] && !fullScreen
             LaunchedEffect(statusBar) { showStatusBar(this@MainActivity, statusBar) }
         }
         handleDebugExec(intent)
         handleSharedWidget(intent)
-        // Ask after the first-run theme selection, once home is in front.
         lifecycleScope.launch {
             snapshotFlow { runtime.launcherReady }.first { it }
             withResumed { requestHomeRole() }
         }
     }
 
-    /** Asks once to become the default home app; Android shows its own chooser. */
     private fun requestHomeRole() {
         val roles = getSystemService(RoleManager::class.java)
         if (!roles.isRoleAvailable(RoleManager.ROLE_HOME) || roles.isRoleHeld(RoleManager.ROLE_HOME)) return
         val prefs = LauncherData.prefs(this)
         if (prefs.getBoolean("home_role_asked", false)) return
-        prefs.edit().putBoolean("home_role_asked", true).apply()
+        prefs.edit { putBoolean("home_role_asked", true) }
         @Suppress("DEPRECATION")
         startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
     }
-
-    /** Debug builds can apply a named theme for screenshots. */
     private fun handleDebugExec(intent: Intent) {
         if (!BuildConfig.DEBUG) return
         intent.getStringExtra("theme")?.let { name ->
@@ -102,11 +95,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    /**
-     * A widget link (see [Share]): from the camera, a browser, or the store page's "open in Omalauncher" button,
-     * which can't keep the link's fragment and passes the data as the `widget` extra instead.
-     */
     private fun handleSharedWidget(intent: Intent) {
         if (intent.action != Intent.ACTION_VIEW) return
         val data = intent.data
@@ -121,19 +109,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         away = false
         asks.resumed(runtime)
-        // Made the default home app (or no longer it) while away: only then does Android show us pinned shortcuts.
         runtime.androidApps.checkShortcutAccess()
-        // The user may have set or replaced the wallpaper while we were in the background.
         lifecycleScope.launch { runtime.themes.refreshLiveWallpaper() }
     }
 
-    /** Whether the launcher was out of sight since it was last in front: Home then only brings it back. */
     private var away = false
 
-    /**
-     * Pressing Home while already home closes the menu, like other launchers; with nothing open, it goes back to
-     * page 1 (an open folder closes first). Coming back from an app keeps the page it was left on.
-     */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val nothingOpen =
@@ -141,7 +122,6 @@ class MainActivity : ComponentActivity() {
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
         if (!away && nothingOpen && intent.hasCategory(Intent.CATEGORY_HOME)) state.onHomeAgain()
         state.close()
-        // The swipe-down panel only for a Home pressed on home: coming back from an app opened from it keeps it.
         if (!away) state.closePull()
         state.closeScreens()
         runtime.widgets.openScreen = null
@@ -150,24 +130,20 @@ class MainActivity : ComponentActivity() {
         handleSharedWidget(intent)
     }
 
-    // Lint flags super.dispatchKeyEvent: ComponentActivity marks its override @RestrictTo, but Activity's is public API.
-    /**
-     * Launcher shortcuts (Super+key), then native Android input handling. Back stays the launcher's,
-     * and so does Esc that nothing else took ([escapeAsBack]): it closes the drawer, a panel or a widget's screen.
-     */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        runtime.androidApps.openAnimation.touched(window.decorView, event)
+        return super.dispatchTouchEvent(event)
+    }
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) keyPressed(window.decorView)
         if (event.isMetaPressed && event.action == KeyEvent.ACTION_DOWN && shortcut(event.keyCode)) return true
-        // Nothing in the window has the keys (yet, or since a tap), so an arrow has nowhere to move from: it starts in the
-        // open panel, or at home's first tile. One a tap opened starts it too, though the keys are still behind it.
         if (movesFocus(event.keyCode) && event.action == KeyEvent.ACTION_DOWN) {
             if (keysStartAgain(window.decorView) || !keysFocused(window.decorView) && state.focusHome()) return true
         }
         return super.dispatchKeyEvent(event) || escapeAsBack(event)
     }
 
-    /** Widgets only refresh while the home screen is visible. */
     override fun onStart() {
         super.onStart()
         runtime.widgets.homeStarted()
@@ -183,18 +159,14 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         away = true
         state.closeNow()
-        // An app was just opened from home: it moves to the front of the strip now, out of sight.
         runtime.usage.settle()
         runtime.widgets.homeStopped()
-        // Every Browser page's script waits, the ones on pages home isn't drawing too.
         BrowserPages.started(false)
     }
 
     private fun shortcut(keyCode: Int): Boolean {
         when (keyCode) {
-            // Android keeps Super+Space on some phones; those that pass it on open the drawer.
             KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_SPACE -> state.toggle()
-            // The panel swiping down opens, and closed again: it comes from above, as the drawer from the bar.
             KeyEvent.KEYCODE_DPAD_DOWN ->
                 if (state.pulled != null) {
                     state.closePull()

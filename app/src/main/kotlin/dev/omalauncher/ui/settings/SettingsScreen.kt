@@ -9,6 +9,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import dev.omalauncher.net.GitHubStars
+import dev.omalauncher.system.openUrl
+import dev.omalauncher.ui.frame
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.ColorFilter
+import dev.omalauncher.ui.Icons
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -56,7 +70,6 @@ import dev.omalauncher.ui.home.gestureLabel
 import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.rememberAskPermission
 
-/** The launcher's settings hub, opened from the gear next to the drawer's search. */
 @Composable
 fun SettingsScreen(
     runtime: Runtime,
@@ -66,15 +79,14 @@ fun SettingsScreen(
     onLicenses: () -> Unit,
     onGestures: () -> Unit,
     onPermissions: () -> Unit,
+    onHallOfFame: () -> Unit,
 ) {
     val context = LocalContext.current
     var localNetworkMissing by remember { mutableStateOf(LocalNetwork.missing(context)) }
-    // Once Android won't show its dialog any more, a tap opens the app's own settings, where the switch then is.
     val askLocalNetwork = rememberAskPermission(LocalNetwork.PERMISSION) { localNetworkMissing = !it }
     val roles = remember { context.getSystemService(RoleManager::class.java) }
     val homeRoleMissing = { roles.isRoleAvailable(RoleManager.ROLE_HOME) && !roles.isRoleHeld(RoleManager.ROLE_HOME) }
     var notHome by remember { mutableStateOf(homeRoleMissing()) }
-    // Made the default (or not), or the local network allowed, in Android's settings or the permissions screen while away.
     LifecycleResumeEffect(Unit) {
         notHome = homeRoleMissing()
         localNetworkMissing = LocalNetwork.missing(context)
@@ -83,7 +95,6 @@ fun SettingsScreen(
     val askHome =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             notHome = homeRoleMissing()
-            // Refused, or Android didn't ask at all after earlier refusals: the choice is then in its home app settings.
             if (notHome) context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     OverlayPanel(stringResource(R.string.settings_title), onDismiss, contentWidth = ReadingWidth) {
@@ -117,19 +128,14 @@ fun SettingsScreen(
                 },
                 SettingsRow(R.string.settings_licenses, stringResource(R.string.settings_licenses_subtitle), onLicenses),
             )
-        // The updates scroll with the rows: at a large Android font size a long list of them would leave the rows a strip.
-        // Not lazy: scrolled out and back, the updates would check again.
         Column(Modifier.verticalScroll(rememberScrollState())) {
             UpdatesBox(runtime)
             SettingsRows(rows)
+            CommunityChips(runtime, onHallOfFame)
         }
     }
 }
 
-/**
- * A row of the settings hub: [title] is its string, which also keys it. With [menu], a tap opens that under the row's
- * end instead of calling [onClick]; it's given what closes it.
- */
 private class SettingsRow(
     @StringRes val title: Int,
     val subtitle: String,
@@ -138,7 +144,6 @@ private class SettingsRow(
     var menu: (@Composable (close: () -> Unit) -> Unit)? = null
 }
 
-/** The language the launcher is in: the phone's, or one it has its text in; a pick brings the open screens back in it. */
 @Composable
 private fun languageRow(): SettingsRow {
     val context = LocalContext.current
@@ -152,7 +157,6 @@ private fun languageRow(): SettingsRow {
 
 @Composable
 private fun SettingsRows(rows: List<SettingsRow>) {
-    // The home app and local network rows go once granted: keys on them go on to the next.
     val next = remember { FocusRequester() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (row in rows) {
@@ -180,7 +184,6 @@ private fun SettingsRows(rows: List<SettingsRow>) {
     }
 }
 
-/** Community widget updates use the retained catalogs and compiler checks. */
 @Composable
 private fun UpdatesBox(runtime: Runtime) {
     val engine = runtime.widgets
@@ -198,10 +201,6 @@ private fun UpdatesBox(runtime: Runtime) {
     }
 }
 
-/**
- * Store updates for installed widgets and apps, from the catalogs (reloaded when an hour old); "update" installs the
- * [ready] ones. [held] ones were edited, so they're only listed.
- */
 @Composable
 private fun WidgetUpdatesRows(
     engine: WidgetEngine,
@@ -227,10 +226,6 @@ private fun WidgetUpdatesRows(
     engine.updateError?.let { BasicText(it, style = Mono.copy(color = Palette.red, fontSize = TextSize.Small), maxLines = 3) }
 }
 
-/**
- * A section of the updates box: what's pending, one per line (accent while [ready]; past [MAX_LINES], how many
- * more), and "update" beside the first line then.
- */
 @Composable
 private fun UpdateLines(
     lines: List<String>,
@@ -247,7 +242,6 @@ private fun UpdateLines(
     }
 }
 
-/** Lines a section of the updates box lists before it says how many more there are. */
 private const val MAX_LINES = 10
 
 @Composable
@@ -258,5 +252,46 @@ private fun ago(millis: Long): String {
         minutes < 60 -> stringResource(R.string.settings_minutes_ago, minutes)
         minutes < 48 * 60 -> stringResource(R.string.settings_hours_ago, minutes / 60)
         else -> stringResource(R.string.settings_days_ago, minutes / (24 * 60))
+    }
+}
+
+@Composable
+private fun CommunityChips(
+    runtime: Runtime,
+    onHallOfFame: () -> Unit,
+) {
+    val context = LocalContext.current
+    val stars = runtime.gitHubStars
+    LaunchedEffect(Unit) {
+        stars.check()
+        runtime.hallOfFame.refresh()
+    }
+    FlowRow(
+        Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        CommunityChip(Icons.X, HallOfFame.AUTHOR_HANDLE) { context.openUrl(HallOfFame.AUTHOR_URL) }
+        CommunityChip(Icons.GitHub, "★ " + (stars.count?.let(GitHubStars::label) ?: "")) { context.openUrl(GitHubStars.REPO_URL) }
+        CommunityChip(Icons.X, stringResource(R.string.settings_hall_of_fame), onHallOfFame)
+    }
+}
+
+@Composable
+private fun CommunityChip(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier
+            .frame(1.dp, Palette.border, Color.Transparent, radius = 14.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(icon, null, Modifier.size(14.dp), colorFilter = ColorFilter.tint(Palette.foreground))
+        Spacer(Modifier.width(8.dp))
+        BasicText(label.trim(), style = Mono.copy(color = Palette.foreground, fontSize = TextSize.Small))
     }
 }

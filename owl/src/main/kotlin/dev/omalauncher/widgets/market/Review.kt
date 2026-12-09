@@ -9,18 +9,9 @@ import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.lang.ShaderCost
 import dev.omalauncher.widgets.lang.Source
 
-/**
- * The marketplace rules for one submitted widget or app: it compiles, it lives at
- * `widgets/<author>/<name>/widget.owl` (an app at `apps/<author>/<name>/app.owl`),
- * its meta describes it, and anything risky in its commands is pointed out to the reviewer.
- * A face with several pages has its others beside face.owl as `page-2.owl`, `page-3.owl`, …;
- * face.owl's meta describes them all, so theirs isn't checked.
- */
 class Review(
-    /** Path relative to the marketplace repo root. */
     val path: String,
     val text: String,
-    /** The same widget on the main branch, when this is an update. */
     val previous: String? = null,
 ) {
     val errors = ArrayList<String>()
@@ -32,11 +23,9 @@ class Review(
     var name = ""
         private set
 
-    /** Which of its face's pages this is: 1 for face.owl (and every widget and app), 2 for page-2.owl, … */
     var page = 1
         private set
 
-    /** What the path says it is: under apps/ an app, under faces/ a face, else a widget. */
     val kind get() = OwlKind.entries.firstOrNull { path.startsWith(it.word + "s/") } ?: OwlKind.Widget
 
     val id get() = "$author/$name"
@@ -48,10 +37,10 @@ class Review(
     }
 
     private fun run() {
-        // Both name the author and the name as groups 2 and 3; a page's number is PAGE's group 4.
         val m = PATH.matchEntire(path) ?: PAGE.matchEntire(path)
         if (m == null) {
-            errors += "widgets go at widgets/<author>/<name>/widget.owl, faces at faces/<author>/<name>/face.owl and apps at apps/<author>/<name>/app.owl, " +
+            errors += "widgets go at widgets/<author>/<name>/widget.owl, faces at faces/<author>/<name>/face.owl, apps at apps/<author>/<name>/app.owl " +
+                "and panels at panels/<author>/<name>/panel.owl, " +
                 "in lowercase letters, digits and dashes (got $path); a face's other pages go beside it as page-2.owl, page-3.owl, …"
         } else {
             author = m.groupValues[2]
@@ -67,7 +56,6 @@ class Review(
                 errors += "doesn't compile: " + Source(text).format(e)
                 return
             } catch (e: RuntimeException) {
-                // A compiler bug, not the file's: turned down all the same rather than taking the share screen or CI with it.
                 errors += "doesn't compile: $e"
                 return
             }
@@ -90,12 +78,8 @@ class Review(
         }
         if (p.size == null && p.kind == OwlKind.Widget) warnings += "no size: set size: 3x2 so it's placed at the size you designed it for"
         warnings += risks(p.commands)
-        // A heavy shader hangs the GPU whenever its page shows. Code put together while the widget runs is counted by
-        // the launcher before it draws it.
         for (code in p.shaders.filterNotNull().distinct()) ShaderCost.problem(code)?.let { errors += "a Shader: $it" }
         warnings += costs(p)
-
-        // A later page has no version of its own: changing it needs face.owl's to go up, which the CLI checks.
         val before = previous
         if (before != null) {
             val old = runCatching { Compiler.compile(before) }.getOrNull()
@@ -109,10 +93,6 @@ class Review(
         }
     }
 
-    /**
-     * The catalog entry for this widget, app or face; a face's [pages] (its reviews of page-2.owl on) go with it: one
-     * approval covers what every page runs and needs, and it needs the highest language level of them.
-     */
     fun entry(
         preview: String?,
         themePreviews: Map<String, String> = emptyMap(),
@@ -134,7 +114,6 @@ class Review(
             requires = emptyMap(),
             commands = all.flatMap { it.commands }.distinct(),
             preview = preview,
-            // Launchers from before pages would install page 1 alone: a face with more needs one that knows them.
             owl = all.maxOf { it.level }.let { if (pages.isEmpty()) it else maxOf(it, PAGES_LEVEL) },
             category = Catalog.metaText(p.meta["category"]),
             themePreviews = themePreviews,
@@ -144,7 +123,6 @@ class Review(
         )
     }
 
-    /** A Markdown summary for the pull request, so the reviewer sees what the widget runs without reading it all. */
     fun markdown(): String {
         val p = program
         val sb = StringBuilder()
@@ -163,22 +141,14 @@ class Review(
 
     companion object {
         const val MAX_BYTES = 1024 * 1024
-        val PATH = Regex("""(widget|face|app)s/([a-z0-9][a-z0-9-]{0,38})/([a-z0-9][a-z0-9-]{0,38})/\1\.owl""")
-        /** The first language level whose launchers install a face's other pages. */
+        val PATH = Regex("""(widget|face|app|panel)s/([a-z0-9][a-z0-9-]{0,38})/([a-z0-9][a-z0-9-]{0,38})/\1\.owl""")
         const val PAGES_LEVEL = 14
 
-        /** A face's other pages, from 2 on. */
         val PAGE = Regex("""(face)s/([a-z0-9][a-z0-9-]{0,38})/([a-z0-9][a-z0-9-]{0,38})/page-([2-9]|[1-9][0-9])\.owl""")
         private val VERSION = Regex("""\d+(\.\d+){0,2}""")
-
-        /** What in [commands] matches [RISKS], one line each: "command pipes a download into a shell: curl ... | sh". */
         fun risks(commands: List<String>): List<String> =
             commands.flatMap { cmd -> RISKS.filter { (pattern, _) -> pattern.containsMatchIn(cmd) }.map { (_, why) -> "command $why: ${cmd.lines().first().take(80)}" } }
 
-        /**
-         * What makes a widget cost more than it needs to, one line each: sources that poll very often, a
-         * command that sleeps while it holds one of the few shells every widget shares, curl run once per item.
-         */
         fun costs(p: Program): List<String> {
             val out = ArrayList<String>()
             for (g in p.globals) {
@@ -188,16 +158,19 @@ class Review(
             }
             return out
         }
-
-        /** Patterns worth showing in a static review of retained network and phone actions. */
         val RISKS =
             listOf(
                 Regex("""^http GET \(a URL built from widget values\)$""") to "fetches a URL put together while the widget runs, which can send its data anywhere",
                 Regex("""^http (POST|PUT|PATCH|DELETE) \(a URL built from widget values\)$""") to "sends to a URL put together while the widget runs, which can send its data anywhere",
-                // An image, sound or font URL whose host comes from widget values (Compiler's webFile): it can go anywhere too.
                 Regex("""^(image|sound|font) GET https://[^/\s]*…$""") to "loads a file from a server put together while the widget runs, which can send its data anywhere",
                 Regex("""^read the phone's approximate location""") to "knows roughly where the phone is; check where it sends that",
                 Regex("""^read events in the phone's calendars""") to "sees calendar event titles, times and locations; check nothing sends them elsewhere",
+                Regex("""^read the phone's calls and contacts""") to "sees who you called and were called by, and your contacts; check nothing sends them elsewhere",
+                Regex("""^place phone calls""") to "places phone calls as you; check which numbers it calls and when",
+                Regex("""^delete calls from the call log""") to "deletes calls from the phone's call log; check it deletes only the one you swiped or tapped",
+                Regex("""^read your text messages""") to "sees your text messages, login codes too; check nothing sends them elsewhere",
+                Regex("""^send text messages""") to "sends text messages as you, which can cost money; check which numbers it texts and what it says",
+                Regex("""^read the clipboard""") to "reads what you copied (passwords, codes) when you tap; check nothing sends it elsewhere",
                 Regex("""^read and change the AirPods""") to "reads and changes the AirPods connected to the phone; check where it sends what it reads",
                 Regex("""^read Android notifications""") to "sees every notification on the phone; check nothing sends them anywhere",
                 Regex("""^reply to notifications as you""") to "sends messages as you through other apps; check when it replies and what it says",

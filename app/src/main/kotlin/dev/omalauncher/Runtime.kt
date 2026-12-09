@@ -1,6 +1,7 @@
 package dev.omalauncher
 
 import android.content.Context
+import androidx.core.content.edit
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -46,8 +47,6 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
-
-/** Process-wide Android launcher services and private configuration. */
 class Runtime(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e -> Log.e(TAG, "background job failed", e) })
     val input = HomeInput()
@@ -59,9 +58,13 @@ class Runtime(private val context: Context) {
     val themes = ThemeStore(context, style)
     val widgets = WidgetEngine(context, this)
     val dictation = Dictation(context)
+
     val location = PhoneLocation(context)
+
     val calendar = PhoneCalendar(context)
     private val launcherFiles = Provisioner(context.filesDir, LauncherData.LAUNCHER_MANIFEST, listOf(widgets::managed, style::managed))
+    val gitHubStars = dev.omalauncher.net.GitHubStars(context)
+    val hallOfFame = dev.omalauncher.ui.settings.HallOfFamePosts(context)
     private val prefs = LauncherData.prefs(context)
     private var started = false
 
@@ -100,31 +103,20 @@ class Runtime(private val context: Context) {
     }
 
     fun finishWelcome() {
-        prefs.edit().putBoolean(SETUP_DONE, true).apply()
+        prefs.edit { putBoolean(SETUP_DONE, true) }
         launcherReady = true
         scope.launch { themes.ensureRelease() }
     }
-
-    val appsListed get() = androidApps.listed && widgets.loaded
-
+    val appsListed get() = androidApps.listed && widgets.allLoaded
     fun shortcutIcon(shortcut: Shortcut, mono: Boolean): ImageBitmap? {
         androidKeyOf(shortcut)?.let { return if (mono) androidApps.masks[it] else androidApps.icons[it] }
         return shortcut.owl?.let { file -> widgets.specs.app(file)?.let { owlIcon(it, mono) } }
     }
 
-    /**
-     * Owl apps' icons and silhouettes, by their SVG (or image) and the accent they were drawn in: a theme change draws
-     * them anew, and drops the ones in the accent before once it has.
-     */
     private val owlIcons = mutableStateMapOf<Pair<String, Int>, Pair<ImageBitmap, ImageBitmap>>()
 
-    /** Icons drawn, or being drawn, into [owlIcons]; those with nothing to draw stay here and out of it. */
     private val owlIconsAsked = ConcurrentHashMap.newKeySet<Pair<String, Int>>()
 
-    /**
-     * An owl app's icon, or its silhouette; null if it has none. An SVG is drawn with `currentColor` in the theme's
-     * accent, an asset's image (a PNG) as it is.
-     */
     fun owlIcon(
         spec: WidgetSpec,
         mono: Boolean,
@@ -134,7 +126,6 @@ class Runtime(private val context: Context) {
         val accent = Palette.accent.toArgb()
         val drawn =
             owlIcons[key to accent] ?: run {
-                // Drawn off the main thread, as Android's icons are: an SVG is slow to draw, and a theme change drew all of them in one frame.
                 if (owlIconsAsked.add(key to accent)) {
                     scope.launch {
                         val icon = withContext(Dispatchers.Default) { drawOwlIcon(program, accent) } ?: return@launch
@@ -143,13 +134,11 @@ class Runtime(private val context: Context) {
                         owlIconsAsked.removeAll { it.first == key && it.second != accent }
                     }
                 }
-                // Until then, the one drawn in the accent before.
                 owlIcons.entries.firstOrNull { it.key.first == key }?.value
             }
         return if (mono) drawn?.second else drawn?.first
     }
 
-    /** Draws [specs]' icons in the accent now, all at once off the main thread: at start, so home and the recent apps have them from the first frame. */
     suspend fun drawOwlIcons(specs: List<WidgetSpec>) {
         val accent = Palette.accent.toArgb()
         val programs = specs.mapNotNull { it.program }.filter { p -> p.iconKey.let { it != null && owlIconsAsked.add(it to accent) } }
@@ -167,22 +156,16 @@ class Runtime(private val context: Context) {
         return bmp?.let { it.asImageBitmap() to bitmapMask(it).asImageBitmap() }
     }
 
-    /**
-     * A pinned app's name as the drawer shows it, so it follows the phone's language and the app's updates; the name
-     * it was pinned with while its app is gone or not listed yet. An owl app's follows its file's name.
-     */
     fun shortcutLabel(shortcut: Shortcut) =
         androidKeyOf(shortcut)?.let { androidApps.labels[it] }
             ?: shortcut.owl?.let { widgets.specs.app(it)?.name }
             ?: shortcut.label
 
-    /** Whether a pinned Android app or shortcut has a notification dot. */
     fun hasDot(shortcut: Shortcut) =
         shortcut.component?.let { NotificationDots.has(it.packageName, shortcut.profile) }
             ?: shortcut.androidShortcut?.let { NotificationDots.has(it.packageName, shortcut.profile, it.id) }
             ?: false
 
-    /** A pinned Android app's or shortcut's key in [androidApps]; null for an OWL app. */
     private fun androidKeyOf(shortcut: Shortcut) =
         shortcut.component?.let { androidApps.pinned(it, shortcut.profile)?.key ?: androidAppKey(it, shortcut.profile) }
             ?: shortcut.androidShortcut?.let { androidShortcutKey(it, shortcut.profile) }
@@ -200,8 +183,6 @@ class Runtime(private val context: Context) {
     fun openOwlApp(name: String) {
         if (widgets.isApp(name)) InstantActivity.startInstantly(context, OwlAppActivity.intent(context, name))
     }
-
-    /** Opens one of this launcher's configuration files in the native editor. */
     fun edit(path: String? = null) {
         InstantActivity.startInstantly(context, EditorActivity.intent(context, path))
     }

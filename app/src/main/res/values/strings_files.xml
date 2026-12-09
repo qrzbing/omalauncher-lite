@@ -1,34 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Files (ui/FilesScreen.kt, FilesChrome.kt, FileDialogs.kt), the editor (ui/EditorScreen.kt) and the prompt bar
-     with its speech input (ui/PromptBar.kt, ui/Speech.kt). -->
 <resources>
-    <!-- A file operation failed without saying why. -->
-    <!-- %1$s is a file name. -->
-    <!-- %1$s is a file name. -->
-    <!-- Why a link can't be opened: its target doesn't exist. Shown as %2$s of files_cant_open. -->
-    <!-- %1$s is a file name, %2$s why it can't be opened. -->
-    <!-- The title while files are selected. -->
-    <!-- The home folder, /root: the title there and a quick jump. -->
-    <!-- Quick jumps to /root/.config, /root/Downloads and / -->
-    <!-- The phone folders the user granted (PhoneFolders), and the list of them. -->
     <string name="files_more">more</string>
     <string name="files_new_file">new file</string>
     <string name="files_create">create</string>
-    <!-- %1$s is a file or folder name. -->
-    <!-- How many items a folder holds, or how many are copied or cut. -->
-    <!-- A folder whose contents can't be counted. -->
     <string name="files_cancel">cancel</string>
-
-    <!-- The editor's name in Recents when it opens without a file. -->
     <string name="editor_title">Editor</string>
-    <!-- %1$s is a file name, %2$s why it can't be read. -->
     <string name="editor_cant_read">can\'t read %1$s: %2$s</string>
-    <!-- %1$s is a file name, %2$s why it can't be saved. -->
     <string name="editor_cant_save">can\'t save %1$s: %2$s</string>
-    <!-- Searching in the file found nothing. -->
     <string name="editor_not_found">not found</string>
     <string name="editor_find_hint">find in file</string>
-    <!-- The title of a file with unsaved changes; %1$s is its name. -->
     <string name="editor_title_unsaved">%1$s *</string>
     <string name="editor_previous_match">previous match</string>
     <string name="editor_next_match">next match</string>
@@ -36,30 +16,23 @@
     <string name="editor_find">find</string>
     <string name="editor_no_wrap">don\'t wrap lines</string>
     <string name="editor_wrap">wrap lines</string>
-    <!-- %1$s is a file name. -->
     <string name="editor_save_confirm">save %1$s?</string>
     <string name="editor_save_confirm_message">You have changes that aren\'t saved yet.</string>
     <string name="editor_discard">discard</string>
-    <!-- Screen reader names of the editor's arrow, undo and redo keys. -->
     <string name="editor_key_left">left</string>
     <string name="editor_key_up">up</string>
     <string name="editor_key_down">down</string>
     <string name="editor_key_right">right</string>
     <string name="editor_key_undo">undo</string>
     <string name="editor_key_redo">redo</string>
-    <!-- The editor's own screen, with recent files. -->
     <string name="editor_home_title">editor</string>
     <string name="editor_new">new</string>
     <string name="editor_recent_empty">Files you edit show up here.</string>
     <string name="editor_new_file_hint">configuration file path</string>
-
     <string name="prompt_listening">listening…</string>
     <string name="prompt_hint_apps">open an app…</string>
-
-    <!-- Speech input errors, in the prompt bar and to widgets. -->
     <string name="prompt_speech_no_recognizer">no speech recognizer on this phone</string>
     <string name="prompt_speech_refused">the phone\'s speech recognizer doesn\'t let other apps use it</string>
-    <!-- %1$d is the recognizer's error code. -->
     <string name="prompt_speech_failed">speech recognition failed (%1$d)</string>
     <string name="prompt_speech_language">speech isn\'t available in this language</string>
     <string name="prompt_speech_not_downloaded">speech for this language isn\'t downloaded on this phone</string>

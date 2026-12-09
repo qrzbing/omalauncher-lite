@@ -19,7 +19,7 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 | `asset logo = base64"iVBOR..."` | an embedded image (under 2 MB) for `Image { src: logo }`, or a font for `font: logo` (owl 10, see Fonts in docs/nodes.md), so the widget is one self-contained file |
 | `strings { en { title: "today" } id { title: "hari ini" } }` | the text a person reads, in more than one language: `str.title` is the phone's language's, or en's where it has none. See Text in more languages (owl 16) |
 | `meta { description: "..."; version: "1.0"; license: "MIT"; category: "news" }` | needed to publish to the widget store (see docs/sharing.md) |
-| `meta { owl: 12 }` | the language version the file needs (this launcher has 28; the default is 1). Older launchers say "update the launcher" instead of failing on what they don't know. Using what a later level added without declaring it is an error; docs/versions.md lists what came when |
+| `meta { owl: 12 }` | the language version the file needs (this launcher has 30; the default is 1). Older launchers say "update the launcher" instead of failing on what they don't know. Using what a later level added without declaring it is an error; docs/versions.md lists what came when |
 | `onTap: ...` | runs when the tile (not a button inside it) is tapped |
 | `screen { ... }` | a full-screen view of the widget, opened with `screen()`; see docs/screens.md (owl 5) |
 | `every 10s { ... }`, `at t { ... }`, `when c { ... }`, `on x { ... }` | statements that run without a tap; see Triggers |
@@ -110,12 +110,12 @@ widget "inbox" {
   }
   Column {
     Text { text: str.title; color: muted }
-    Text { text: len(n) == 0 ? str.empty : str.count(len(n)) }
+    Text { text: n.count == 0 ? str.empty : str.count(n.count) }
   }
 }
 ```
 
-- A text that takes values is an arrow function, called like one: `str.count(len(n))`. Plurals and word
+- A text that takes values is an arrow function, called like one: `str.count(n.count)`. Plurals and word
   order go in there, per language.
 - Every name in another set must be in en, taking as many values; a set that lacks some gets a warning,
   and those show in English.
@@ -127,7 +127,7 @@ widget "inbox" {
 ### Right to left
 
 Arabic, Persian, Hebrew and Urdu are written right to left. A file of owl 27 or later that has a `strings` set for
-the phone's language, one of those (`ar`, `fa`, `he`, `ur`), is laid out right to left on that phone:
+the phone's language, one of those (`ar`, `fa`, `he`, `ur`, and also `ps`, `sd`, `ug`, `yi`, `dv` and `ckb`), is laid out right to left on that phone:
 
 - A `Row`'s first child is the rightmost, and `Flow` and `Grid` fill from the right.
 - `start` is the right side and `end` the left, in `align`, `justify`, and a Text's `align`. `center`, `top`

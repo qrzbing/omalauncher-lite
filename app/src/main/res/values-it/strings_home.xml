@@ -4,22 +4,18 @@
     <string name="home_edit_by_voice">modifica con la voce</string>
     <string name="home_share">condividi</string>
     <string name="home_remove">rimuovi</string>
-
     <string name="home_create_with">crea con %1$s</string>
     <string name="home_browse_store">sfoglia lo store</string>
     <string name="home_create_widget">widget</string>
     <string name="home_create_app">app</string>
     <string name="home_create_panel">pannello</string>
-
     <string name="home_face_invite_title">un widget a schermo intero tutto tuo</string>
     <string name="home_face_invite_text">Puoi riempire questa pagina con un widget a schermo intero: un feed, una dashboard, una pagina iniziale, un gioco. Di’ cosa vuoi e %1$s lo crea qui.</string>
     <string name="home_widget_invite_title">spazio per i widget</string>
-
     <string name="home_drop_here">rilascia qui</string>
     <string name="home_drop_face_only">qui va solo un widget a schermo intero</string>
     <string name="home_lock_locked">schermo bloccato</string>
     <string name="home_lock_unlock">sblocca</string>
-
     <plurals name="home_file_problems">
         <item quantity="one">%1$s: %2$d problema</item>
         <item quantity="many">%1$s: %2$d problemi</item>
@@ -31,20 +27,16 @@
         <item quantity="other">altri %1$d in errors.txt · tocca per nascondere</item>
     </plurals>
     <string name="home_file_problems_hide">tocca per nascondere</string>
-
     <string name="home_widget_needs">richiede %1$s</string>
     <string name="home_installing">installazione…</string>
     <string name="home_install">installa</string>
     <string name="home_retry">riprova</string>
-
     <string name="home_prompt_hint">apri un’app</string>
     <string name="home_prompt_hint_short">app</string>
-
     <string name="home_folder_named">cartella %1$s</string>
     <string name="home_app_has_notifications">%1$s, ha notifiche</string>
     <string name="home_folder">cartella</string>
     <string name="home_folder_tap_to_name">tocca per dare un nome</string>
-
     <string name="home_refresh">aggiorna</string>
     <string name="home_refreshing">aggiornamento in corso</string>
     <string name="home_job_failed">errore:</string>
@@ -52,7 +44,7 @@
     <string name="home_job_less">meno</string>
     <string name="home_job_copy">copia</string>
     <string name="home_settings">impostazioni</string>
-
     <string name="home_import_link">importa link del widget</string>
     <string name="home_import">importa</string>
+    <string name="home_clear_text">cancella</string>
 </resources>

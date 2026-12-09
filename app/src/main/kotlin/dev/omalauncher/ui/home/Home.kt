@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
+import dev.omalauncher.system.ScreenLock
 import dev.omalauncher.Runtime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.text.BasicText
@@ -97,7 +98,6 @@ import dev.omalauncher.ui.passesKeys
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.keyActivated
 
-/** Home pages of JSON widgets on a snap grid, bordered and gapped like Omarchy windows. */
 @Composable
 fun HomeScreen(
     runtime: Runtime,
@@ -106,9 +106,6 @@ fun HomeScreen(
 ) {
     val engine = runtime.widgets
     val arrange = remember { Arrange() }
-    // A foldable's cover screen has a layout of its own (its cells and pages in the layout, [cover] in layout.toml), and
-    // with home.unfolded-layout so does a Fold's unfolded inner screen ([unfolded]): home shows that one there, and the
-    // main one back on the phone-shaped screen. The pages below follow a frame later.
     val screen =
         when {
             coverScreen() -> Screen.COVER
@@ -116,14 +113,6 @@ fun HomeScreen(
             else -> Screen.MAIN
         }
     SideEffect { engine.show(screen) }
-    // One empty page always waits after the last one, to drop tiles on or pin apps to. Pages only exist
-    // while they hold something, so it becomes a real page once used and a new empty one follows.
-    // Left of page 1 the same, for faces: like a stock launcher's feed, but the user's own. An empty one waits left of
-    // the leftmost, page 0 at first, then -1, -2, ... as they fill.
-    // home.empty-page-left and home.empty-page-right turn each off; the right one still comes while a tile is carried,
-    // to drop it on.
-    // Not the left one: adding a page before the one on screen would shift the pager under the finger.
-    // Unfolded, tile pages show in pairs and a face across both halves: the pager counts slots (see slotsOf).
     val per = if (showsTwoPages(windowSize())) 2 else 1
     val pageNumbers =
         pagerPages(
@@ -132,22 +121,12 @@ fun HomeScreen(
             emptyPageLeft = LauncherStyle.emptyPageLeft,
             emptyPageRight = LauncherStyle.emptyPageRight || arrange.carry != null,
         )
-    // Only faces on screen, or the empty one waiting left of them: they get it whole, the bar's room too (see
-    // LauncherState.faceShowing), and the status bar's while all of them say statusBar: false.
     fun faceOn(page: Int?) = page?.let { engine.layout.owner(engine.itemsOn(it)) as? WidgetItem }?.takeIf { it.isFace }
     fun full(page: Int?) = page != null && (isFacePage(page) || faceOn(page) != null)
-    // No pages until the widgets have loaded: pinned apps load first, and pages shown before them would fill in, then
-    // shift as the widgets' pages joined, with home turning to page 1 among them.
     val slots = if (engine.loaded) slotsOf(pageNumbers, per, ::full) else emptyList()
     fun slotOf(page: Int) = slots.indexOfFirst { page in it }
     fun homePage() = homePageIn(engine.pages, LauncherStyle.homePage)
-    // Home opens on home.home-page, page 1 unless set, or the first page after it if none is numbered so. Among the pages
-    // that hold something: the empty ones waiting at either end aren't home.
-    // Made again once the widgets have loaded, so it starts on that page among all of them.
     val pager = key(engine.loaded) { rememberPagerState(initialPage = slotOf(homePage()).coerceAtLeast(0)) { slots.size } }
-    // A tile dropped on another page: show that page once the page list has caught up, by the list as it is then. The
-    // list the request was made with could be one from before (a store add spilling onto page 2 showed a face). A swipe
-    // meanwhile wins, and the request goes with it rather than firing later.
     var showPage by remember { mutableStateOf<Int?>(null) }
     val currentSlots by rememberUpdatedState(slots)
     LaunchedEffect(showPage) {
@@ -155,44 +134,33 @@ fun HomeScreen(
         try {
             withTimeoutOrNull(2_000) { snapshotFlow { currentSlots.indexOfFirst { page in it } }.first { it >= 0 } }?.let { pager.scrollToPage(it) }
         } finally {
-            // Not when another page was asked for meanwhile: that one runs this again.
             if (showPage == page) showPage = null
         }
     }
-    var menuFor by remember { mutableStateOf<HomeItem?>(null) }
 
     val input = runtime.input
-    // A page that has the tile holds the screen still, so its drags stay its own; editing lets go so a page can be moved.
     val editing = state.editing != null || arrange.folder != null
     SideEffect { input.editing = editing }
-    // Composed last, a BackHandler takes Back first; this one goes before the others to take it only when nothing else on
-    // home wants it, so a tile typing or browsing its history gets it as it does now.
     BackHandler(enabled = input.locked) { input.unlock() }
     BackHandler(enabled = input.typing) { input.deactivate() }
-    // A focused page takes Back for its own history first, as any web view does, and only then lets go of the tile.
-    // Composed after the one above, so it is asked first: a BackHandler takes Back before the ones before it.
     val page = input.browser
     BackHandler(enabled = page != null && page.canGoBack) { page?.back() }
     BackHandler(enabled = state.homeMenuOpen) { state.homeMenuOpen = false }
     BackHandler(enabled = arrange.folder != null && !state.homeMenuOpen) { arrange.folder = null }
-    // After the folder's, so back puts down an app selected in it before closing it.
     BackHandler(enabled = state.editing != null && !state.homeMenuOpen) { state.editing = null }
-    // An app selected in a folder goes with it.
     LaunchedEffect(arrange.folder) {
         if (arrange.folder == null && engine.shortcuts.items.any { it.key == state.editing && it.folder != null }) state.editing = null
     }
     LaunchedEffect(engine) {
         engine.launcherAction = { action ->
             when (action) {
-                // "themes" from before the screen was style; widgets still send it.
                 "style", "themes" -> state.show(SettingsPage.Style)
                 "store" -> state.show(SettingsPage.Store)
                 "store:apps" -> state.show(SettingsPage.AppStore)
                 "store:faces" -> state.show(SettingsPage.FaceStore)
                 "drawer" -> state.open()
                 "settings" -> state.show()
-                // "page:0": turns home to that page, a face left of page 1 too, as Super+1…9 does. What covers home
-                // closes first, as for Home pressed, so the page is seen: a widget's screen, the drawer, a panel.
+                "lock" -> if (runtime.gestures.canLock && !ScreenLock.lock()) state.show(SettingsPage.Permissions)
                 else ->
                     action.removePrefix("page:").takeIf { it != action }?.toIntOrNull()?.let {
                         state.close()
@@ -204,7 +172,6 @@ fun HomeScreen(
             }
         }
     }
-    // Folding or unfolding keeps the page that was showing: unfolded, the pair it's in; folded, the left one of the pair.
     var shownPer by remember { mutableIntStateOf(per) }
     LaunchedEffect(per) {
         if (per == shownPer) return@LaunchedEffect
@@ -212,9 +179,6 @@ fun HomeScreen(
         shownPer = per
         if (i >= 0) pager.scrollToPage(i)
     }
-    // Switching screens (a fold or unfold with a home of its own there, or the cover screen) goes back to the page that
-    // screen last showed, page 1 the first time: the page numbers are another screen's. A drag the switch cuts short
-    // drops nothing, and carries nothing on.
     val lastPage = remember { HashMap<Screen, Int>() }
     var shownScreen by remember { mutableStateOf(screen) }
     LaunchedEffect(screen) {
@@ -225,15 +189,10 @@ fun HomeScreen(
         arrange.drop()
         showPage = lastPage[screen] ?: homePage()
     }
-    // The drawer pins apps to whichever page is showing (the left one of a pair); from a face, wherever it is, to page 1.
-    // Pages appearing before the one showing don't move home off it, unless home was just sent to another page. At
-    // start, pinned apps load before widgets, so page 1 may join after the faces and later pages: until widgets have
-    // loaded, home keeps to page 1 rather than whatever stands at its index.
     val listed = remember { arrayOf(slots) }
     LaunchedEffect(pager.currentPage, slots, engine.loaded) {
         if (!engine.loaded) return@LaunchedEffect
         if (slots != listed[0]) {
-            // The first pages after loading: the pager was made on home.home-page, so that is the active page.
             if (listed[0].isEmpty()) engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
             listed[0] = slots
             val i = slotOf(engine.activePage)
@@ -247,26 +206,21 @@ fun HomeScreen(
         state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
     }
     val shown = slots.getOrElse(pager.currentPage) { listOf(1) }
-    // A face showing has the keyboard, for one of its fields or pages: it isn't lifted, it makes room itself.
     val faceTyping = shown.mapNotNull(::faceOn).any { f -> engine.instance(f.spec)?.let(input::typingIn) == true }
     val faceShowing = shown.all(::full)
     val statusBarAway = shown.all { faceOn(it)?.let { f -> engine.instance(f.spec) }?.showsStatusBar() == false }
-    // The widgets showing whose lock: holds keep the screen still, read here rather than in composition, so a game's state
-    // changing doesn't recompose home. Only those showing: a page turned away from can't hold the one turned to.
     LaunchedEffect(engine, shown) {
         snapshotFlow {
             val showing = shown.flatMap(engine::itemsOn).filterIsInstance<WidgetItem>().mapNotNullTo(HashSet()) { engine.instance(it.spec) }
             showing to showing.filterTo(HashSet()) { it.holdsHome() }
         }.collect { (showing, holding) -> input.holdWidgets(showing, holding) }
     }
-    // Which pager slots are full screen, for the bar to slide with the others.
     val fullSlots = slots.map { it.all(::full) }
     SideEffect {
         state.faceShowing = faceShowing
         state.statusBarAway = statusBarAway
         state.barShift = { barShift(fullSlots, pager.currentPage + pager.currentPageOffsetFraction) }
     }
-    // The background slides with the pages, like stock launchers. Our live wallpaper gets it through Android.
     val view = LocalView.current
     DisposableEffect(engine, view) {
         engine.view = view
@@ -276,8 +230,7 @@ fun HomeScreen(
         val wallpapers = WallpaperManager.getInstance(view.context)
         snapshotFlow {
             val last = pager.pageCount - 1
-            val offset = if (last <= 0) 0.5f else ((pager.currentPage + pager.currentPageOffsetFraction) / last).coerceIn(0f, 1f)
-            // Also resent when our live wallpaper is picked, which starts out centered.
+            val offset = if (last <= 0 || !LauncherStyle.parallax) 0.5f else ((pager.currentPage + pager.currentPageOffsetFraction) / last).coerceIn(0f, 1f)
             offset to runtime.themes.liveWallpaperActive
         }.collect { (offset, live) ->
             state.wallpaperOffset = offset
@@ -289,7 +242,6 @@ fun HomeScreen(
             }
         }
     }
-    // A tile keeps input focus only while its page shows.
     LaunchedEffect(pager.currentPage) { input.deactivate() }
     DisposableEffect(state) {
         state.onHomeAgain = { if (arrange.folder != null) arrange.folder = null else state.requestedPage = homePage() }
@@ -298,11 +250,6 @@ fun HomeScreen(
     LaunchedEffect(state.requestedPage) {
         state.requestedPage?.let { slotOf(it).takeIf { i -> i >= 0 }?.let { i -> pager.animateScrollToPage(i) } }
         state.requestedPage = null
-    }
-
-    fun openMenu(item: HomeItem?) {
-        menuFor = item
-        state.homeMenuOpen = true
     }
 
     fun remove(item: HomeItem) {
@@ -314,27 +261,21 @@ fun HomeScreen(
         engine.layout.remove(item.key)
     }
 
-    /** Opens the widget file in the native editor. */
     fun edit(spec: WidgetSpec) {
         state.editing = null
         runtime.edit(spec.file.absolutePath)
     }
 
-    // Overlays below are siblings of the pager inside this Box, so they never change the page's size.
     val density = LocalDensity.current
     val ime = WindowInsets.ime
-    // Where the keyboard ends up, so a typing tile resizes once rather than with every frame of its animation.
     @OptIn(ExperimentalLayoutApi::class)
     val imeTarget = WindowInsets.imeAnimationTarget
     val statusBar = WindowInsets.statusBars.union(WindowInsets.displayCutout)
-    // Android handles Back while the keyboard is up. Once it closes, release the field so the bar returns.
-    // Wait until the animation ends, so a predictive Back does not leave home taking no touches.
     LaunchedEffect(input) {
         snapshotFlow { ime.getBottom(density) > 0 }.collect { shown ->
             if (!shown && input.field != null) input.deactivate()
         }
     }
-    // The bar and recent apps don't wait for that: back as the keyboard starts closing, like the pages.
     LaunchedEffect(input) {
         snapshotFlow { imeTarget.getBottom(density) == 0 && input.field != null }
             .collect { input.keyboardLeaving = it }
@@ -348,22 +289,15 @@ fun HomeScreen(
     Box(
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
-            // Sees every press first, without taking it: one outside the typing tile ends its turn.
             .pointerInput(input) {
                 awaitEachGesture { input.pressAt(origin + awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position) }
             },
     ) {
-    // A widget's text field on a tile lifts it above the keyboard.
     CompositionLocalProvider(LocalHomeTiles provides input) {
     Column(
         Modifier
             .fillMaxSize()
-            // Swiping up opens the drawer, like stock launchers, or what gesture settings say; not while editing, in a
-            // folder or typing in a tile, nor while a widget holds the screen still. A long-press drag takes its touches
-            // first, and the pager only wants sideways ones.
             .homeSwipe(runtime, state, enabled = !input.typing && state.editing == null && arrange.folder == null && !input.locked)
-            // Typing in a tile (its Browser or a widget's text field): lift the pages so the tile stays above the keyboard,
-            // but not under the status bar; a tile too tall for both gives up the rest at its bottom.
             .graphicsLayer {
                 translationY =
                     -input.liftFor(
@@ -375,11 +309,7 @@ fun HomeScreen(
                         minHeight = 64.dp.toPx(),
                     )
             }
-            // Nothing below where the typing tile ends above the keyboard, so its margin shows the wallpaper, and
-            // nothing lifted under the status bar. A face typing is the whole screen: it isn't lifted and keeps drawing
-            // under the status bar and down to the keyboard.
             .drawWithContent {
-                // Typing first: reading the keyboard's inset would draw this again on each frame it slides, typing or not.
                 val keyboard = if (!input.typing || faceTyping) 0 else ime.getBottom(density)
                 if (keyboard == 0) {
                     drawContent()
@@ -392,11 +322,6 @@ fun HomeScreen(
                 }
             }
     ) {
-        // The pages fill the window, so a face can; tiles keep clear of the system bars (as if shown, so they
-        // don't move when a face hides the status bar; with style hiding it they reach the top, as always) and of the
-        // bar, which DesktopScreen draws over the pages (so the keyboard lifts it without shrinking the grid). Below the
-        // grid the strip, a gap, the bar and the gap to the edge: the bar as measured, since a large font makes it
-        // taller. In a phone's landscape they stand beside it instead, on the side portrait's bottom turned to.
         @OptIn(ExperimentalLayoutApi::class)
         val bars = (if (LauncherStyle.style[Style.STATUS_BAR_SHOWN]) WindowInsets.systemBarsIgnoringVisibility else WindowInsets.systemBars).union(WindowInsets.displayCutout)
         val direction = LocalLayoutDirection.current
@@ -409,8 +334,6 @@ fun HomeScreen(
                     bottom = bars.getBottom(density) + if (side != null) 0 else barRoom.roundToPx(),
                 )
             }
-        // Left to right in every language: pages are where the user put them, a face's run on from one to the next,
-        // and tiles and fingers are placed by their left edge. What home says there is in the launcher's direction again.
         LeftToRight {
         HomeGrid(
             pager = pager,
@@ -424,11 +347,7 @@ fun HomeScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    // Down out of the tiles stops at the recent apps first, which Compose's own search passes over.
                     .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Down) state.stripEntry.requestFocus() } }
-                    // In landscape there's nothing below for that search to find, so it never leaves: Down, or the arrow
-                    // toward the rail once there's no page left to turn to that way, goes to the recent apps (the bar's
-                    // rail without them) where the arrow finds nothing else.
                     .then(
                         if (side == null) {
                             Modifier
@@ -451,13 +370,11 @@ fun HomeScreen(
             locked = input.locked,
             onSelect = { state.editing = it },
             actions = { item ->
-                // A pinned Android app offers its shortcuts above the bar, as its long-press menu in the drawer does.
                 val app = (item as? Shortcut)?.component?.let { runtime.androidApps.pinned(it, item.profile) }
                 val (menu, offered) =
                     offeredShortcuts(item.key) {
                         app?.let { shortcutMenu(runtime, it, page = { item.page }, onOpen = { arrange.folder = null }) }
                     }
-                // Nothing until they're loaded, so the bar doesn't jump down as they arrive.
                 if (offered != null) LauncherDirection { Column {
                     if (menu != null && offered.isNotEmpty()) {
                         MenuItems(emptyList(), { state.editing = null }, minWidth = 160.dp, itemPadding = 12.dp) {
@@ -466,10 +383,8 @@ fun HomeScreen(
                         Spacer(Modifier.height(6.dp))
                     }
                     EditBar {
-                        // A widget's own file, or the owl app a pinned shortcut opens.
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
-                        // Share as a QR code or link, or submit your own widget to the store.
                         if (spec != null) {
                             EditAction(stringResource(R.string.home_share)) {
                                 state.editing = null
@@ -480,16 +395,13 @@ fun HomeScreen(
                     }
                 } }
             },
-            // A function of its own, which skips when its tile didn't change: a lambda's body here would run again for
-            // every tile each time home recomposes, as on each page turn.
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned) },
-            // The recent apps strip's room: kept while it's empty, so tiles don't reflow when it fills, and still
-            // home's to swipe and long-press there until it does.
             room = if (LauncherStyle.recentApps && side == null) stripRoom(runtime, vertical = false) else 0.dp,
             turned = turned,
             side = side,
             per = per,
-            onLongPressEmpty = { openMenu(null) },
+            onLongPressEmpty = { state.homeMenuOpen = true },
+            onDoubleTap = runtime.doubleTapAction(state) { state.show(SettingsPage.Gestures) },
             feed = {
                 LauncherDirection {
                     PageInvite(stringResource(R.string.home_face_invite_title)) { state.show(SettingsPage.FaceStore) }
@@ -500,8 +412,6 @@ fun HomeScreen(
                     PageInvite(stringResource(R.string.home_widget_invite_title)) { state.show(SettingsPage.Store) }
                 }
             },
-            // Home turns to where a tile the user just added went; a shipped one that doesn't fit, as on a short
-            // screen's first home, moves without taking home off page 1.
             onNoRoom = { item ->
                 val turn = engine.placedOnPhone(item)
                 val page = engine.moveToFreePage(item)
@@ -518,9 +428,6 @@ fun HomeScreen(
         }
     }
     }
-
-    // A widget holds the home screen still: the border, and the way out of it, over the pages and above them here, so
-    // a widget that covers the tile area can't cover the way out.
     if (input.locked) {
         LockCue(
             face = faceShowing,
@@ -528,16 +435,9 @@ fun HomeScreen(
         )
     }
 
-
     }
 }
 
-
-/**
- * An invitation on an empty page to browse the store: on the page left
- * of the first, while it's empty, a face of the user's own, where a stock launcher has its news feed; on an empty
- * tile page, the one after the last or page 1 of an empty home, a widget.
- */
 @Composable
 private fun PageInvite(
     title: String,
@@ -552,20 +452,12 @@ private fun PageInvite(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BasicText(title, style = Mono.copy(color = Palette.accent))
-            // The theme's own text color: muted is too faint on some themes' card.
-            // Pulled left by the buttons' own padding, so the first bracket lines up with the text.
             Column(Modifier.offset(x = (-8).dp)) {
                 BracketAction(stringResource(R.string.home_browse_store), Palette.accent, onClick = onBrowse)
             }
         }
     }
 }
-
-/**
- * Home's page numbers as the pager has them: [pages], with the empty page waiting left of the leftmost for a new face
- * when [emptyPageLeft], and one after the last when [emptyPageRight], for tiles, unless that one is empty already
- * ([lastEmpty]). Neither (both settings off, no tile carried) leaves only [pages], so home ends at its own pages.
- */
 internal fun pagerPages(
     pages: List<Int>,
     lastEmpty: Boolean,
@@ -576,18 +468,11 @@ internal fun pagerPages(
     return if (!emptyPageRight || lastEmpty) withFace else withFace + (withFace.last() + 1)
 }
 
-/** The page [wanted] names among [pages]: the first at or after it, the last when it is beyond them all. */
 internal fun homePageIn(
     pages: List<Int>,
     wanted: Int,
 ): Int = pages.firstOrNull { it >= wanted } ?: pages.last()
 
-/**
- * The pager's slots, what each of its positions shows left to right: a page each with [per] 1. Unfolded ([per] 2), tile
- * pages in pairs, so every tile keeps its folded size, and a [full] page (a face's, or the empty one waiting for one)
- * alone across both halves, as a face is the whole screen. A tile page with a full one after it stands alone, its other
- * half empty; the last one gets the number after it as an empty partner, to drop tiles on.
- */
 internal fun slotsOf(
     pages: List<Int>,
     per: Int,
@@ -611,11 +496,6 @@ internal fun slotsOf(
     return slots
 }
 
-/**
- * Where the strip and the bar stand across at pager [position] (slots, fractional while swiping), in screen widths: 0
- * over a tile page; past a [full] slot (a face's, or the empty one waiting left of page 1) they slide out with the tile page beside it,
- * as its tiles do, and they're a whole width away between two full ones.
- */
 internal fun barShift(
     full: List<Boolean>,
     position: Float,
@@ -626,15 +506,12 @@ internal fun barShift(
     val rightFull = full.getOrElse(left + 1) { leftFull }
     return when {
         !leftFull && !rightFull -> 0f
-        // Going right from a tile page: the bar leaves to the left with it.
         !leftFull -> -f
-        // Coming from a face on the left: the bar comes in from the right with the tile page.
         !rightFull -> 1f - f
         else -> 1f
     }
 }
 
-/** A tile on home: a widget, a pinned app or a folder, [selected] for editing, at [placed]. */
 @Composable
 private fun HomeTile(
     item: HomeItem,
@@ -643,7 +520,6 @@ private fun HomeTile(
     runtime: Runtime,
     state: LauncherState,
     arrange: Arrange,
-    /** As homeTurned(): cells are shown on their side. */
     turned: Boolean,
 ) {
     val engine = runtime.widgets
@@ -652,34 +528,25 @@ private fun HomeTile(
     val open: () -> Unit =
         when (item) {
             is WidgetItem -> { -> engine.tap(item.spec) }
-            // Opening an app from a folder closes the folder, like Android.
             is Shortcut -> { ->
                 arrange.folder = null
                 runtime.open(item)
             }
             is Folder -> { -> arrange.folder = item.key }
         }
-    // Keys reach a tile as a finger does: Enter opens it, and Menu or holding Enter selects it, as a long press.
-    // What takes taps in a widget is inside it, Right away; Enter goes there too on one with no tap of its own.
-    // It shows as the tile's own focus.
     var keyed by remember(item.key) { mutableStateOf(false) }
     val inside = remember(item.key) { FocusRequester() }
     val keyOpen: () -> Unit = if (item is WidgetItem && item.spec.program?.onTap == null) { { inside.requestFocus() } } else open
-    // Keys on a tile as it's removed, or as its page goes, go to the first tile of the page that shows.
     val tile = placed.passesKeys(state.homeEntry).keyActivated(keyOpen, { state.editing = item.key }, inside) { keyed = it.hasFocus }
     val highlighted = selected || keyed
     when (item) {
         is WidgetItem -> {
-            // Whose field or Browser has input focus: the tile gives up what the keyboard covers once the lift is spent.
             val instance = engine.instance(item.spec)
             val typing = instance != null && input.typingIn(instance)
             WidgetTile(
                 spec = item.spec,
                 instance = engine.instance(item.spec),
-                // As shown: on its side in landscape. A face is the whole grid.
                 cells = (if (item.isFace) engine.layout.grid else engine.layout.cell(item.key)?.let { it.w to it.h })?.let { (w, h) -> if (turned) h to w else w to h },
-                // Accent like Hyprland's active border: only while one of its input has the keyboard. A face
-                // has none, being the whole screen; its screenInset grows by what the keyboard covers instead.
                 focused = highlighted || (typing && !item.isFace),
                 keyboard = if (typing && item.isFace) input.cut else 0f,
                 modifier =

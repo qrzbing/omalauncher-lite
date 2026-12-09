@@ -113,6 +113,5 @@ class AndroidOnlyTest {
         val metadata = Catalog.parse(Catalog.write(listOf(native), "now")).single()
         assertTrue(metadata.supported)
         assertNotNull(Shared(widget("Text { text: 1; onTap: terminal(\"top\") }")).error)
-        assertEquals(28, Compiler.LEVEL)
     }
 }

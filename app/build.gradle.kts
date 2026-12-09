@@ -5,19 +5,25 @@ plugins {
 
 android {
     namespace = "dev.omalauncher"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
         applicationId = "dev.omalauncher.standalone"
         minSdk = 29
         targetSdk = 37
-        versionCode = 48
-        versionName = "1.12.0"
+        versionCode = 55
+        versionName = "1.19.0"
     }
 
     buildFeatures { buildConfig = true }
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     flavorDimensions += "store"
     productFlavors {
         create("foss") {
@@ -32,31 +38,30 @@ android {
             version = "3.22.1"
         }
     }
-
-    // android.util.Log and friends are no-ops in JVM tests instead of throwing.
     testOptions { unitTests.isReturnDefaultValues = true }
 
     buildTypes {
-        // en-XA and ar-XB: text that stays plain English or left-to-right there isn't in res/ yet.
         debug {
             isPseudoLocalesEnabled = true
             ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
         release {
-            // Shrinks the APK and drops what the app doesn't use, like the owl module's unused parts.
             isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-reproducible.pro")
             ndk { abiFilters += "arm64-v8a" }
             signingConfig = signingConfigs.getByName("debug")
         }
     }
 }
 
-// ExamplesTest reads the widget examples and the README from here, so editing them reruns it.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main/assets/widgets")
-    // The native tests build these for the machine they run on (HostNative).
     inputs.dir("src/main/cpp")
+    inputs.dir("src/main/assets")
+    inputs.dir(rootProject.file("owl/src"))
+    inputs.dir(rootProject.file("scripts"))
+    inputs.files(rootProject.file("build.gradle.kts"), rootProject.file("settings.gradle.kts"), rootProject.file("owl/build.gradle.kts"))
+    inputs.files(rootProject.fileTree("store") { include("**/*.py") })
 }
 
 composeCompiler {
@@ -65,6 +70,7 @@ composeCompiler {
 
 dependencies {
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigationevent)
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
@@ -73,6 +79,5 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(project(":owl"))
     testImplementation(libs.junit)
-    // android.jar only has stubs of org.json.
     testImplementation(libs.org.json)
 }

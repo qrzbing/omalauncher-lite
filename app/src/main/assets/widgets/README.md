@@ -10,7 +10,7 @@ Save files with the native configuration editor; changes reload automatically. C
 application's private files directory: `widgets/`, `home/`, `style/` and `widget-state/`.
 Compile errors appear on the tile and in `widgets/.errors/<file>.txt`. The desktop checker is `java -jar owl.jar check <file>`.
 
-This branch implements Android-only OWL at level 28. It keeps native rendering, HTTP/HTTPS, WebSocket,
+This branch implements Android-only OWL at level 30. It keeps native rendering, HTTP/HTTPS, WebSocket,
 Android phone sources, Browser and Input. Files using removed Linux, terminal or agent capabilities are rejected,
 including optional sources and click actions. Store installs, updates, shared links and local files use the same compiler.
 
@@ -70,7 +70,7 @@ A file holds declarations, then the nodes it shows:
   while a is null. Lists have `map`, `filter`, `sortBy` and the rest. Colors are the theme's names (`accent`,
   `foreground`, `muted`, `red`, ...), so widgets follow theme changes.
 - `meta { owl: 12 }` says which version of the language the file needs. Declare the highest it uses; without it,
-  it's 1. This launcher has 28.
+  it's 1. This launcher has 30.
 - Text is written in the language of whoever uses the widget. One meant for the store keeps its text in
   `strings { en { ... } id { ... } }` and shows `str.name`, the phone's language's (owl 16, see Text in more
   languages in docs/declarations.md).
@@ -126,7 +126,7 @@ docs say what's current.
 |---|---|
 | a clock and theme data | `examples/10-clock` (clock, Android theme name) |
 | the web | `examples/50-weather` (http), `10-today` (weather, Input for a city, persist), `examples/75-live-price` (ws: a WebSocket, greeting each connection, every message) |
-| the phone's own data | `examples/40-battery` (Ring), `examples/85-quick` (alarm, modes, torch), `examples/97-now-playing` (media, album art), `examples/98-notifications`, `examples/99-volume` (Slider), `examples/airpods` (AirPods' batteries and settings, a screen), `examples/calendar` (the phone's calendars, asked for on a tap), `20-fetch` (phone data) |
+| the phone's own data | `examples/40-battery` (Ring), `examples/85-quick` (alarm, modes, torch), `examples/97-now-playing` (media, album art), `examples/98-notifications`, `examples/99-volume` (Slider), `examples/airpods` (AirPods' batteries and settings, a screen), `examples/calendar` (the phone's calendars, asked for on a tap), `examples/messages` (SMS), `examples/phone` (calls, contacts and dialling), `20-fetch` (phone data) |
 | state, buttons and timers | `examples/91-focus` (persist, `at`, notify), `examples/87-breathe` (a session paced by the clock), `examples/88-notes` (Input, a saved list) |
 | drawing | `examples/90-analog-clock` (Canvas), `50-koi` (pixel art, taps), `60-owl` (sprites, a pet that keeps its state), `examples/92-aurora` and `examples/89-lava` (Shader) |
 | a game | `examples/space-bounce` (an app: `every frame` moving things by their speed, steering by tilting with `android.motion`, aiming with a finger, a Shader grid behind a Canvas), `examples/sky-raid` (a pixel-art scrolling shooter: sprites in one palette, a pixel font drawn with `sprite`, scrolling ground from a Shader, stages and a boss, keeping under the 2000 drawing calls), `examples/sunset-heist` (a 3D city seen from above, made from a seed: two scenes on one camera, the ground first; traffic on a road grid, police that chase, getting in and out of seven kinds of vehicle, each a convex body made with `mesh` so it never sorts wrong, jobs, guns with auto-aim and a held fire button, health and armor, pickups placed from the seed that come back after a while, police that follow the road grid and get out to chase on foot, a minimap; a joystick wherever the thumb goes down, from `onTouch`), `examples/canyon-run` (3D: a Canvas `scene` of terrain tiles laid end to end, models spawned ahead and dropped behind, hits as distances, a camera following the ship, `project` for a sun behind the scene) |
@@ -138,9 +138,10 @@ docs say what's current.
 
 ## Limits
 
-A widget has at most 500 nodes (a page 1000), 2000 drawing calls per frame, lists of 1000
-items, 32 images and 128 SVGs on show at once (a view with more draws only those, and says so
-in `.errors/`), and a step budget per update. A widget that draws slowly animates at
+A widget's tile has at most 500 nodes (a face, an app, a panel, the strip or a widget's `screen { }` 1000), 4000 drawing calls per frame, lists of 1000
+items, 64 images and 128 SVGs on show at once (a view with more draws only those, and says so
+in `.errors/`), and a step budget per update. Launchers before owl 28 stop at 2000 drawing calls
+and 32 images: a file that needs more declares `owl: 28`. A widget that draws slowly animates at
 half rate (an app with `fps: 60` keeps its 60). Errors never take the home screen down: the failing value shows `…`
 and the message goes to `.errors/`.
 
