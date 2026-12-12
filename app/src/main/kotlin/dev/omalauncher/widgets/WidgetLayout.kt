@@ -79,8 +79,33 @@ class WidgetLayout(
     context: Context,
 ) {
     private val prefs = context.getSharedPreferences("widget_grid", Context.MODE_PRIVATE)
-    private val cellsOf = Screen.entries.associateWith { mutableStateMapOf<String, Cell>() }
-    private val pagesOf = Screen.entries.associateWith { java.util.concurrent.ConcurrentHashMap<String, Int>() }
+    private val cellLayouts = listOf(false, true).associateWith { Screen.entries.associateWith { mutableStateMapOf<String, Cell>() } }
+    private val pageLayouts = listOf(false, true).associateWith { Screen.entries.associateWith { java.util.concurrent.ConcurrentHashMap<String, Int>() } }
+    private val cellsOf get() = cellLayouts.getValue(scrolling)
+    private val pagesOf get() = pageLayouts.getValue(scrolling)
+
+    var scrolling by mutableStateOf(false)
+        private set
+    private var scrollSeeded = false
+
+    /** Each mode keeps its own arrangement; membership is shared by the widget files and Shortcuts. */
+    fun scroll(enabled: Boolean, items: Map<Screen, List<HomeItem>>) {
+        if (enabled == scrolling) return
+        if (enabled && !scrollSeeded) {
+            for (s in Screen.entries) {
+                cellLayouts.getValue(true).getValue(s).putAll(cellLayouts.getValue(false).getValue(s))
+                pageLayouts.getValue(true).getValue(s).putAll(pageLayouts.getValue(false).getValue(s))
+                if (s == Screen.MAIN || has(s)) {
+                    for (item in items[s].orEmpty()) pageLayouts.getValue(true).getValue(s)[item.key] = item.page
+                }
+            }
+            scrollSeeded = true
+        }
+        scrolling = enabled
+        grid = null
+        pageStamp++
+        save()
+    }
 
     var screen: Screen by mutableStateOf(Screen.MAIN)
         private set
@@ -114,7 +139,7 @@ class WidgetLayout(
     val columns get() = columnsOf(screen)
 
     init {
-        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) as? JSONObject)?.let { data ->
+        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) { _, data -> data } as? JSONObject)?.let { data ->
             mainColumns = savedColumns(data, Screen.MAIN)
             for ((screen, c) in columnsBy) c.intValue = savedColumns(data, screen)
             load(data)
@@ -134,10 +159,11 @@ class WidgetLayout(
 
     private fun load(data: JSONObject) {
         // The main screen's keys are "cells" and "pages", as saved before there were two screens.
-        for (screen in Screen.entries) {
-            val suffix = suffix(screen)
-            data.optJSONObject("cells$suffix")?.mapEntries { _, c -> Cell(c.getInt("x"), c.getInt("y"), c.getInt("w"), c.getInt("h")) }?.let(cellsOf.getValue(screen)::putAll)
-            data.optJSONObject("pages$suffix")?.let { p -> for (k in p.keys()) pagesOf.getValue(screen)[k] = p.optInt(k, 1) }
+        scrollSeeded = data.optBoolean("scrollSeeded")
+        for (mode in listOf(false, true)) for (screen in Screen.entries) {
+            val suffix = suffix(screen) + if (mode) "_scroll" else ""
+            data.optJSONObject("cells$suffix")?.mapEntries { _, c -> Cell(c.getInt("x"), c.getInt("y"), c.getInt("w"), c.getInt("h")) }?.let(cellLayouts.getValue(mode).getValue(screen)::putAll)
+            data.optJSONObject("pages$suffix")?.let { p -> for (k in p.keys()) pageLayouts.getValue(mode).getValue(screen)[k] = p.optInt(k, 1) }
         }
     }
 
@@ -164,8 +190,8 @@ class WidgetLayout(
         if (to == from) return
         val minWidth = tiles.flatten().associate { it.key to it.minSize.first }
         val on = Screen.entries.filter { if (screen.ownColumns) it == screen else !it.ownColumns }
-        for (s in on) {
-            val screenCells = cellsOf.getValue(s)
+        for (mode in listOf(false, true)) for (s in on) {
+            val screenCells = cellLayouts.getValue(mode).getValue(s)
             for ((key, c) in screenCells.toMap()) screenCells[key] = c.rescaled(from, to, minWidth[key] ?: 1)
         }
         columnsBy[screen]?.let { it.intValue = to } ?: run { mainColumns = to }
@@ -220,13 +246,13 @@ class WidgetLayout(
         if (cells[name] != cell) cells[name] = cell
     }
 
-    fun portraitRows(size: String) = prefs.getInt(PORTRAIT_ROWS + size, 0).takeIf { it > 0 }
+    fun portraitRows(size: String) = prefs.getInt(PORTRAIT_ROWS + (if (scrolling) "scroll_" else "") + size, 0).takeIf { it > 0 }
 
     fun setPortraitRows(
         size: String,
         rows: Int,
     ) {
-        if (portraitRows(size) != rows) prefs.edit { putInt(PORTRAIT_ROWS + size, rows) }
+        if (portraitRows(size) != rows) prefs.edit { putInt(PORTRAIT_ROWS + (if (scrolling) "scroll_" else "") + size, rows) }
     }
 
     var grid: Pair<Int, Int>? = null
@@ -248,6 +274,14 @@ class WidgetLayout(
         if (owner != null) return items.filter { it.key != owner.key }
         var changed = false
         val homeless = ArrayList<HomeItem>()
+        // Regridding can make cells in an inactive mode overlap; resolve them when that page next shows.
+        val kept = ArrayList<Cell>()
+        for (item in items) cells[item.key]?.let { c ->
+            if (kept.any { it.overlaps(c) }) {
+                cells.remove(item.key)
+                changed = true
+            } else kept += c
+        }
         for (item in items) {
             if (item.isFace) {
                 homeless += item
@@ -290,8 +324,9 @@ class WidgetLayout(
         val others = items.mapNotNull { other -> if (other.key == item.key) null else cells[other.key]?.let { if (other.resizable) it else it.copy(w = 1, h = 1) } }
         val (pw, ph) = item.size ?: (cols / 2 to 3)
         val w = pw.coerceIn(1, cols)
-        val h = ph.coerceIn(1, rows)
-        for (y in 0..rows - h) for (x in 0..cols - w) {
+        val h = if (scrolling) ph.coerceAtLeast(1) else ph.coerceIn(1, rows)
+        val bottom = if (scrolling) maxOf(rows, (others.maxOfOrNull { it.bottom } ?: 0) + h) else rows
+        for (y in 0..bottom - h) for (x in 0..cols - w) {
             val c = Cell(x, y, w, h)
             if (others.none { it.overlaps(c) }) return c
         }
@@ -306,10 +341,23 @@ class WidgetLayout(
     }
 
     fun remove(name: String) {
-        for (c in cellsOf.values) c.remove(name)
-        for (p in pagesOf.values) p.remove(name)
+        for (mode in listOf(false, true)) {
+            for (c in cellLayouts.getValue(mode).values) c.remove(name)
+            for (p in pageLayouts.getValue(mode).values) p.remove(name)
+        }
         pageStamp++
         save()
+    }
+
+    /** A folder replaces its first app, or its last remaining app replaces it, in both layouts. */
+    fun inherit(from: String, to: String) {
+        for (mode in listOf(false, true)) for (s in Screen.entries) {
+            val cells = cellLayouts.getValue(mode).getValue(s)
+            val pages = pageLayouts.getValue(mode).getValue(s)
+            cells[from]?.let { cells.putIfAbsent(to, it) }
+            pages[from]?.let { pages.putIfAbsent(to, it) }
+        }
+        pageStamp++
     }
 
     @Volatile var geometry: Triple<Float, Float, Int>? = null
@@ -335,13 +383,13 @@ class WidgetLayout(
     fun pagePx(metrics: android.util.DisplayMetrics) = pageSize ?: (metrics.widthPixels to (metrics.heightPixels * 0.8f).toInt())
 
     fun save() {
-        val data = JSONObject().put("columns", mainColumns)
+        val data = JSONObject().put("columns", mainColumns).put("scrollSeeded", scrollSeeded)
         for ((screen, c) in columnsBy) data.put("columns${suffix(screen)}", c.intValue)
-        for (screen in Screen.entries) {
-            val suffix = suffix(screen)
+        for (mode in listOf(false, true)) for (screen in Screen.entries) {
+            val suffix = suffix(screen) + if (mode) "_scroll" else ""
             val json = JSONObject()
-            for ((name, c) in cellsOf.getValue(screen)) json.put(name, JSONObject().put("x", c.x).put("y", c.y).put("w", c.w).put("h", c.h))
-            data.put("cells$suffix", json).put("pages$suffix", JSONObject(pagesOf.getValue(screen) as Map<*, *>))
+            for ((name, c) in cellLayouts.getValue(mode).getValue(screen)) json.put(name, JSONObject().put("x", c.x).put("y", c.y).put("w", c.w).put("h", c.h))
+            data.put("cells$suffix", json).put("pages$suffix", JSONObject(pageLayouts.getValue(mode).getValue(screen) as Map<*, *>))
         }
         prefs.edit { putString(LAYOUT, Versioned.write(VERSION, data)) }
         onSave()
@@ -351,7 +399,7 @@ class WidgetLayout(
 
     private companion object {
         const val LAYOUT = "layout"
-        const val VERSION = 1
+        const val VERSION = 2
         const val PORTRAIT_ROWS = "portrait_rows_"
     }
 }

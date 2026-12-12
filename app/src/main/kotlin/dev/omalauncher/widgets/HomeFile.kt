@@ -70,7 +70,8 @@ object HomeFile {
         """
         |# Home's pages, left to right: a face, or tiles on a grid of `columns` columns (home.columns in
         |# ../style/style.toml sets the grid). Moving things on the phone rewrites this file, and home
-        |# follows edits to it. A tile is { widget = "file.owl" }, { app = "…" } or { folder = "name", apps = [...] },
+        |# follows edits to it. This file edits the mode selected by home.vertical-scroll; the other mode
+        |# keeps its own arrangement. A tile is { widget = "file.owl" }, { app = "…" } or { folder = "name", apps = [...] },
         |# at x, y (cells from the top left) and w, h wide and tall; without x and y it takes the first free spot.
         |# A widget file left out stays where it is, and a new one goes by its own page:, order: and size:;
         |# an app left out comes off home. An app is a package, "pkg/activity" (with "@profile" for a work

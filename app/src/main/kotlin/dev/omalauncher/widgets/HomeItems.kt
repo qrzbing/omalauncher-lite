@@ -85,7 +85,7 @@ class Shortcuts(
     }
 
     fun onGrid(screen: Screen = layout.screen): List<HomeItem> {
-        if (screen == Screen.MAIN) return items.filter { it.folder == null } + folderEntries.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name) }
+        if (screen == Screen.MAIN && !layout.scrolling) return items.filter { it.folder == null } + folderEntries.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name) }
         layout.pageStamp
         return items.filter { it.folder == null }.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) } +
             folderEntries.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), items.filter { it.folder == f.key }, f.name) }
@@ -103,8 +103,8 @@ class Shortcuts(
                     val key = "folder:" + System.currentTimeMillis().toString(36)
                     val saved = items.first { it.key == target.key }
                     folderEntries += FolderEntry(key, saved.page)
-                    if (layout.screen != Screen.MAIN) layout.setPage(key, target.page)
-                    for (screen in Screen.entries) layout.cell(target.key, screen)?.let { layout.set(key, it, screen) }
+                    layout.inherit(target.key, key)
+                    if (layout.screen != Screen.MAIN || layout.scrolling) layout.setPage(key, target.page)
                     layout.remove(target.key)
                     setFolder(target.key, key, saved.page)
                     key
@@ -160,10 +160,7 @@ class Shortcuts(
             if (apps.size >= 2) continue
             layout.save()
             apps.firstOrNull()?.let { app ->
-                for (screen in Screen.entries) {
-                    if (layout.cell(app.key, screen) == null) layout.cell(f.key, screen)?.let { layout.set(app.key, it, screen) }
-                    if (screen != Screen.MAIN) layout.page(f.key, screen)?.let { layout.setPage(app.key, it, screen) }
-                }
+                layout.inherit(f.key, app.key)
                 setFolder(app.key, null, f.page)
             }
             folderEntries.remove(f)
@@ -218,8 +215,13 @@ class Shortcuts(
     private fun keyOf(shortcut: AndroidShortcut) = "shortcut:" + shortcut.key
 
     private fun add(shortcut: Shortcut) {
+        val previous = items.firstOrNull { it.key == shortcut.key }
         items.removeAll { it.key == shortcut.key }
-        if (layout.screen == Screen.MAIN) {
+        if (layout.scrolling) {
+            items += shortcut.copy(page = previous?.page ?: 1)
+            layout.clearCell(shortcut.key)
+            layout.setPage(shortcut.key, shortcut.page)
+        } else if (layout.screen == Screen.MAIN) {
             items += shortcut
         } else {
             items += shortcut.copy(page = 1)
@@ -235,7 +237,7 @@ class Shortcuts(
         screen: Screen = layout.screen,
     ) {
         val f = folderEntries.indexOfFirst { it.key == key }
-        if (screen != Screen.MAIN) {
+        if (screen != Screen.MAIN || layout.scrolling) {
             if (f < 0) {
                 val i = items.indexOfFirst { it.key == key }
                 if (i < 0) return
@@ -266,10 +268,16 @@ class Shortcuts(
     ) {
         val keep = apps.mapTo(HashSet()) { it.key } + folders.map { it.key }
         (items.map { it.key } + folderEntries.map { it.key }).filter { it !in keep }.forEach(layout::remove)
+        val oldApps = items.associateBy { it.key }
+        val oldFolders = folderEntries.associateBy { it.key }
+        if (layout.scrolling) {
+            for (app in apps) layout.setPage(app.key, app.page, Screen.MAIN)
+            for (folder in folders) layout.setPage(folder.key, folder.page, Screen.MAIN)
+        }
         items.clear()
-        items += apps
+        items += if (layout.scrolling) apps.map { it.copy(page = oldApps[it.key]?.page ?: 1) } else apps
         folderEntries.clear()
-        folderEntries += folders
+        folderEntries += if (layout.scrolling) folders.map { it.copy(page = oldFolders[it.key]?.page ?: 1) } else folders
         tidy()
         save()
     }
@@ -280,6 +288,7 @@ class Shortcuts(
             items.removeAll { it.folder == key }
         }
         items.removeAll { it.key == key }
+        layout.remove(key)
         tidy()
         save()
     }

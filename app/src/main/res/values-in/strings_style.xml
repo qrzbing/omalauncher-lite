@@ -21,6 +21,7 @@
     <string name="style_hidden">tersembunyi</string>
     <string name="style_empty_page_left">halaman kosong kiri</string>
     <string name="style_empty_page_right">halaman kosong kanan</string>
+    <string name="style_vertical_scroll">gulir vertikal</string>
     <string name="style_columns">kolom</string>
     <string name="style_pages">halaman</string>
     <string name="style_pages_one">satu</string>

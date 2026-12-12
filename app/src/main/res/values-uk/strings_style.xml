@@ -21,6 +21,7 @@
     <string name="style_hidden">не показувати</string>
     <string name="style_empty_page_left">порожня сторінка зліва</string>
     <string name="style_empty_page_right">порожня сторінка справа</string>
+    <string name="style_vertical_scroll">вертикальне прокручування</string>
     <string name="style_columns">стовпці</string>
     <string name="style_pages">сторінки</string>
     <string name="style_pages_one">одна</string>

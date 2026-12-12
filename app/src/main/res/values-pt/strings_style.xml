@@ -21,6 +21,7 @@
     <string name="style_hidden">ocultos</string>
     <string name="style_empty_page_left">página vazia à esquerda</string>
     <string name="style_empty_page_right">página vazia à direita</string>
+    <string name="style_vertical_scroll">rolagem vertical</string>
     <string name="style_columns">colunas</string>
     <string name="style_pages">páginas</string>
     <string name="style_pages_one">uma</string>

@@ -157,6 +157,7 @@ fun StyleScreen(
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onEdit, STRIP_TEXTS)
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
+            Flag(R.string.style_vertical_scroll, R.string.style_on, R.string.style_off, style, Style.VERTICAL_SCROLL)
             Flag(R.string.style_parallax, R.string.style_on, R.string.style_off, style, Style.PARALLAX)
             Flag(R.string.style_app_animation, R.string.style_on, R.string.style_off, style, Style.APP_ANIMATION)
             CountOption(R.string.style_columns, Style.COLUMNS, style)

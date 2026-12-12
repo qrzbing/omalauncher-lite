@@ -21,6 +21,7 @@
     <string name="style_hidden">非表示</string>
     <string name="style_empty_page_left">左の空ページ</string>
     <string name="style_empty_page_right">右の空ページ</string>
+    <string name="style_vertical_scroll">縦スクロール</string>
     <string name="style_columns">列数</string>
     <string name="style_pages">ページ</string>
     <string name="style_pages_one">1 ページ</string>

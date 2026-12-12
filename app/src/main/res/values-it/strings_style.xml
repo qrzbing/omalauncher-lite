@@ -21,6 +21,7 @@
     <string name="style_hidden">nascondi</string>
     <string name="style_empty_page_left">pag. vuota a sinistra</string>
     <string name="style_empty_page_right">pag. vuota a destra</string>
+    <string name="style_vertical_scroll">scorrimento verticale</string>
     <string name="style_columns">colonne</string>
     <string name="style_pages">pagine</string>
     <string name="style_pages_one">una</string>

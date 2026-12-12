@@ -9,6 +9,15 @@ right, and where each tile sits. Moving things on the phone rewrites it, and
 home follows your edits within a second. A widget's `page:`, `order:` and
 `size:` only place it the first time; after that, move it here.
 
+Style → home screen → vertical scrolling (`home.vertical-scroll` in style.toml) lets each tile page
+extend downward, in portrait and landscape, while keeping left/right paging. New tiles fill gaps first,
+then extend the page. Faces keep their own full-screen layouts and scrolling.
+The two modes save their arrangements separately; this file edits the selected mode.
+Adding or removing a tile applies to both modes, with new tiles placed automatically in the other one.
+Scrolling a tile's own list takes priority over scrolling home. The bar still opens the drawer.
+Home keeps each page's scroll position when you switch pages or return from an app;
+pressing Home again returns to the configured home page's top.
+
 ```toml
 version = 1
 columns = 6   # the grid the cells are on; home.columns in ../style/style.toml sets the grid

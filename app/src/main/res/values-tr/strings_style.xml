@@ -21,6 +21,7 @@
     <string name="style_hidden">gizli</string>
     <string name="style_empty_page_left">solda boş sayfa</string>
     <string name="style_empty_page_right">sağda boş sayfa</string>
+    <string name="style_vertical_scroll">dikey kaydırma</string>
     <string name="style_columns">sütunlar</string>
     <string name="style_pages">sayfalar</string>
     <string name="style_pages_one">tek</string>

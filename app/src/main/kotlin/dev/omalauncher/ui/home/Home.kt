@@ -21,6 +21,7 @@ import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetItem
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -112,7 +113,12 @@ fun HomeScreen(
             unfoldedScreen() -> Screen.UNFOLDED
             else -> Screen.MAIN
         }
-    SideEffect { engine.show(screen) }
+    val scrolling = LauncherStyle.style[Style.VERTICAL_SCROLL]
+    SideEffect { engine.show(screen, scrolling) }
+    val scrolls = remember { HashMap<Pair<Screen, Int>, ScrollState>() }
+    // A gesture can outlive the frame that chose the screen, so read the layout's current one.
+    fun scrollFor(page: Int) = scrolls.getOrPut(engine.layout.screen to page) { ScrollState(0) }
+    var scrollHomeRequest by remember { mutableIntStateOf(0) }
     val per = if (showsTwoPages(windowSize())) 2 else 1
     val pageNumbers =
         pagerPages(
@@ -179,15 +185,17 @@ fun HomeScreen(
         shownPer = per
         if (i >= 0) pager.scrollToPage(i)
     }
-    val lastPage = remember { HashMap<Screen, Int>() }
+    val lastPage = remember { HashMap<Pair<Screen, Boolean>, Int>() }
     var shownScreen by remember { mutableStateOf(screen) }
-    LaunchedEffect(screen) {
-        if (screen == shownScreen) return@LaunchedEffect
+    var shownMode by remember { mutableStateOf(scrolling) }
+    LaunchedEffect(screen, scrolling) {
+        if (screen == shownScreen && scrolling == shownMode) return@LaunchedEffect
         shownScreen = screen
+        shownMode = scrolling
         state.editing = null
         arrange.folder = null
         arrange.drop()
-        showPage = lastPage[screen] ?: homePage()
+        showPage = lastPage[screen to scrolling] ?: homePage()
     }
     val listed = remember { arrayOf(slots) }
     LaunchedEffect(pager.currentPage, slots, engine.loaded) {
@@ -202,7 +210,7 @@ fun HomeScreen(
             }
         }
         engine.activePage = slots.getOrNull(pager.currentPage)?.first() ?: 1
-        if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen] = engine.activePage
+        if (engine.layout.screen == shownScreen && showPage == null) lastPage[shownScreen to shownMode] = engine.activePage
         state.currentPage = engine.activePage.takeIf { it >= 1 && !full(it) } ?: 1
     }
     val shown = slots.getOrElse(pager.currentPage) { listOf(1) }
@@ -244,8 +252,16 @@ fun HomeScreen(
     }
     LaunchedEffect(pager.currentPage) { input.deactivate() }
     DisposableEffect(state) {
-        state.onHomeAgain = { if (arrange.folder != null) arrange.folder = null else state.requestedPage = homePage() }
+        state.onHomeAgain = {
+            if (arrange.folder != null) arrange.folder = null else {
+                state.requestedPage = homePage()
+                scrollHomeRequest++
+            }
+        }
         onDispose { state.onHomeAgain = {} }
+    }
+    LaunchedEffect(scrollHomeRequest) {
+        if (scrollHomeRequest > 0 && scrolling) scrollFor(homePage()).scrollTo(0)
     }
     LaunchedEffect(state.requestedPage) {
         state.requestedPage?.let { slotOf(it).takeIf { i -> i >= 0 }?.let { i -> pager.animateScrollToPage(i) } }
@@ -283,7 +299,7 @@ fun HomeScreen(
     var origin by remember { mutableStateOf(Offset.Zero) }
     val side = homeSide()
     val focusManager = LocalFocusManager.current
-    val turned = homeTurned()
+    val turned = homeTurned() && !scrolling
     val sideRoom = sideWidth(runtime)
     val barRoom = with(density) { state.barHeight.takeIf { it > 0 }?.toDp() ?: (PromptBarHeight + HomeGap + EdgeGap) }
     Box(
@@ -297,7 +313,7 @@ fun HomeScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .homeSwipe(runtime, state, enabled = !input.typing && state.editing == null && arrange.folder == null && !input.locked)
+            .homeSwipe(runtime, state, enabled = (!scrolling || faceShowing) && !input.typing && state.editing == null && arrange.folder == null && !input.locked)
             .graphicsLayer {
                 translationY =
                     -input.liftFor(
@@ -342,6 +358,7 @@ fun HomeScreen(
             full = ::full,
             itemsOn = engine::itemsOn,
             layout = engine.layout,
+            scrollFor = ::scrollFor,
             arrange = arrange,
             modifier =
                 Modifier

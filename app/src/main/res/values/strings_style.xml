@@ -21,6 +21,7 @@
     <string name="style_hidden">hidden</string>
     <string name="style_empty_page_left">empty page left</string>
     <string name="style_empty_page_right">empty page right</string>
+    <string name="style_vertical_scroll">vertical scrolling</string>
     <string name="style_columns">columns</string>
     <string name="style_pages">pages</string>
     <string name="style_pages_one">one</string>

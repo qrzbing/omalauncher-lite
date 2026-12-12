@@ -21,6 +21,7 @@
     <string name="style_hidden">隐藏</string>
     <string name="style_empty_page_left">左侧空白页</string>
     <string name="style_empty_page_right">右侧空白页</string>
+    <string name="style_vertical_scroll">纵向滚动</string>
     <string name="style_columns">列数</string>
     <string name="style_pages">页数</string>
     <string name="style_pages_one">一页</string>

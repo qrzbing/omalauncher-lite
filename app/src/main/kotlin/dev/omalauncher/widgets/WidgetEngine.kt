@@ -239,11 +239,13 @@ class WidgetEngine(
         page: Int,
     ) = layout.setPage(fileName, page)
 
-    fun show(screen: Screen) {
+    fun show(screen: Screen, scrolling: Boolean = layout.scrolling) {
+        val changedMode = scrolling != layout.scrolling
+        if (changedMode) layout.scroll(scrolling, Screen.entries.associateWith { itemsByPageOn(it).values.flatten() })
         val seeding = screen == Screen.UNFOLDED && loaded && !layout.has(screen)
         if (seeding) seedUnfoldedScreen()
         if (layout.screen == screen) {
-            if (seeding) repage()
+            if (seeding || changedMode) repage()
             return
         }
         layout.show(screen)
@@ -412,6 +414,7 @@ class WidgetEngine(
     private var checkObserver: FileObserver? = null
 
     fun start() {
+        show(layout.screen, runtime.style.style[Style.VERTICAL_SCROLL])
         scope.launch {
             withContext(Dispatchers.IO) {
                 dir.mkdirs()

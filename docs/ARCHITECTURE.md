@@ -13,6 +13,10 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
   wires the launcher's services together.
 - `ui/home/` manages pages, folders, pinned apps, the drawer, widgets and input
   focus. `ui/settings/` contains settings and first-run theme selection.
+  `home.vertical-scroll` gives each tile page a vertical scroll while keeping horizontal paging and full-screen faces.
+  `WidgetLayout` versions and saves each mode's cells and page choices separately for every screen; pinned membership stays shared.
+  `home/layout.toml` edits the currently selected mode. Returning from apps or switching pages retains scroll position;
+  pressing Home again returns to the configured home page's top.
   `ui/files/` contains the native configuration editor.
 - `apps/` handles Android apps, shortcuts, app usage and icon packs.
   `system/` handles Android permissions, notifications, sharing and locale.

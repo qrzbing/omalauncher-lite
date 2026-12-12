@@ -21,6 +21,7 @@
     <string name="style_hidden">ẩn</string>
     <string name="style_empty_page_left">trang trống bên trái</string>
     <string name="style_empty_page_right">trang trống bên phải</string>
+    <string name="style_vertical_scroll">cuộn dọc</string>
     <string name="style_columns">cột</string>
     <string name="style_pages">trang</string>
     <string name="style_pages_one">một</string>

@@ -21,6 +21,7 @@
     <string name="style_hidden">إخفاء</string>
     <string name="style_empty_page_left">صفحة فارغة يسارا</string>
     <string name="style_empty_page_right">صفحة فارغة يمينا</string>
+    <string name="style_vertical_scroll">التمرير العمودي</string>
     <string name="style_columns">الأعمدة</string>
     <string name="style_pages">الصفحات</string>
     <string name="style_pages_one">واحدة</string>
