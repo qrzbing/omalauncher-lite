@@ -5,6 +5,7 @@ import android.app.role.RoleManager
 import android.content.Intent
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
@@ -107,6 +108,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (away) returnedAtMs = SystemClock.uptimeMillis()
         away = false
         asks.resumed(runtime)
         runtime.androidApps.checkShortcutAccess()
@@ -114,15 +116,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private var away = false
+    private var returnedAtMs = Long.MIN_VALUE
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        val returning = !shouldTriggerHomeAgain(away, SystemClock.uptimeMillis(), returnedAtMs)
         val nothingOpen =
             state.drawer.value == 0f && state.pulled == null && !state.homeMenuOpen && !state.importLink && state.shared == null &&
                 state.sharing == null && runtime.widgets.openScreen == null && state.editing == null
-        if (!away && nothingOpen && intent.hasCategory(Intent.CATEGORY_HOME)) state.onHomeAgain()
+        if (!returning && nothingOpen && intent.hasCategory(Intent.CATEGORY_HOME)) state.onHomeAgain()
         state.close()
-        if (!away) state.closePull()
+        if (!returning) state.closePull()
         state.closeScreens()
         runtime.widgets.openScreen = null
         state.editing = null
@@ -183,4 +187,17 @@ class MainActivity : ComponentActivity() {
         }
         return true
     }
+}
+
+internal const val HOME_RETURN_DEBOUNCE_MS = 350L
+
+internal fun shouldTriggerHomeAgain(
+    away: Boolean,
+    nowMs: Long,
+    returnedAtMs: Long,
+    debounceMs: Long = HOME_RETURN_DEBOUNCE_MS,
+): Boolean {
+    if (away) return false
+    if (returnedAtMs == Long.MIN_VALUE) return true
+    return nowMs - returnedAtMs >= debounceMs
 }

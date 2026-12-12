@@ -137,8 +137,11 @@ class ThemeStore(
         private set
 
     suspend fun refreshLiveWallpaper() {
-        liveWallpaperActive = WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName
-        if (!liveWallpaperActive && wallpaper == null) wallpaper = decodeWallpaper(background)
+        val live = withContext(Dispatchers.IO) {
+            WallpaperManager.getInstance(context).wallpaperInfo?.packageName == context.packageName
+        }
+        liveWallpaperActive = live
+        if (!live && wallpaper == null) wallpaper = decodeWallpaper(background)
     }
 
     private suspend fun decodeWallpaper(file: File?) = file?.let { withContext(Dispatchers.IO) { decodeForScreen(it, context)?.asImageBitmap() } }
