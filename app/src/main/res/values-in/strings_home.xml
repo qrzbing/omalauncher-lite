@@ -46,4 +46,5 @@
     <string name="home_app_size">ukuran</string>
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">ruang tidak cukup; pindahkan ikon atau widget untuk memberi ruang</string>
+    <string name="home_next_wallpaper">wallpaper berikutnya</string>
 </resources>

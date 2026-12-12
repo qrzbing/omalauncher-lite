@@ -25,7 +25,11 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
 - `apps/` handles Android apps, shortcuts, app usage and icon packs.
   `system/` handles Android permissions, notifications, sharing and locale.
 - `theme/` handles bundled and user themes, wallpapers, style and fonts.
-  `storage/LauncherData.kt` defines the private theme, widget, style and
+  `WallpaperRotator` rotates wallpapers across Bing, Chrome NTP, Google Earth View,
+  local SAF folders, custom URLs and theme backgrounds via `style/wallpaper.toml`,
+  with crossfade rendering in home and `OmarchyWallpaperService`, background scheduling
+  through `WallpaperJobService`, and optional static system/lockscreen sync.
+  `storage/LauncherData.kt` defines the private theme, widget, style, wallpaper and
   layout directories. Use these paths when reading or editing configuration.
 - `widgets/` contains the engine and renderers. Each on-screen widget owns
   its state and data sources through `WidgetInstance` in `widgets/runtime/`.

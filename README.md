@@ -7,7 +7,7 @@ with [Omarchy](https://omarchy.org) themes and wallpapers. Its own Android packa
 - Search and launch Android apps, pin shortcuts, and arrange pages, folders and widgets.
 - Enable vertical scrolling in Style to extend each home page downward, with a separate saved arrangement from one-screen pages.
 - Long-press a pinned app and use its corner arrow to cycle between 1×1, 2×2 and 4×2 cells; dragging or resizing over other tiles pushes them smoothly downward without disturbing empty gaps.
-- Choose bundled, community or custom themes and wallpapers.
+- Choose bundled, community or custom themes and wallpapers, or enable automatic wallpaper rotation in Style (Bing, Chrome NTP, Google Earth View, local folders, custom URLs and theme backgrounds) with crossfade transitions and optional phone wallpaper sync.
 - Edit OWL widgets, theme colors and layout in the configuration editor. OWL
   supports native drawing, HTTP and WebSocket data, Android data and actions,
   Android system dictation, and Browser tiles using Android System WebView.

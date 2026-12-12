@@ -56,4 +56,5 @@
     <string name="home_app_size">الحجم</string>
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">لا توجد مساحة كافية؛ حرّك الأيقونات أو الأدوات لتوفير مساحة</string>
+    <string name="home_next_wallpaper">الخلفية التالية</string>
 </resources>

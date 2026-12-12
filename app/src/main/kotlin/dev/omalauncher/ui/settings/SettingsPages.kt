@@ -26,6 +26,7 @@ import dev.omalauncher.ui.store.StoreScreen
 enum class SettingsPage {
     Settings,
     Style,
+    Wallpaper,
 
     Pages,
 
@@ -97,7 +98,15 @@ private fun SettingsPage(
                 onPermissions = { stack.push(SettingsPage.Permissions) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
-        SettingsPage.Style -> StyleScreen(runtime, onDismiss = close, onBrowse = { stack.push(SettingsPage.Themes) }, onEdit = runtime::edit)
+        SettingsPage.Style ->
+            StyleScreen(
+                runtime,
+                onDismiss = close,
+                onBrowse = { stack.push(SettingsPage.Themes) },
+                onWallpaper = { stack.push(SettingsPage.Wallpaper) },
+                onEdit = runtime::edit,
+            )
+        SettingsPage.Wallpaper -> WallpaperScreen(runtime, onDismiss = close, onEdit = runtime::edit)
         SettingsPage.Pages -> {
             var sharing by remember { mutableStateOf<WidgetSpec?>(null) }
             PagesScreen(runtime, onDismiss = close, onEdit = runtime::edit, onShare = { sharing = it })

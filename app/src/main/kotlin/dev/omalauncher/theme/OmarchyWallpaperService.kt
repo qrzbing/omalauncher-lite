@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import androidx.core.graphics.toColorInt
@@ -26,14 +27,27 @@ class OmarchyWallpaperService : WallpaperService() {
         private val main = Handler(Looper.getMainLooper())
         private val decoder = Executors.newSingleThreadExecutor()
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val fadePaint = Paint(Paint.FILTER_BITMAP_FLAG)
 
         private var colors: Map<String, String> = emptyMap()
         private var bitmap: Bitmap? = null
+        private var prevBitmap: Bitmap? = null
         private var loadedPath: String? = null
+        private var fadeStartMs = 0L
 
         private var xOffset = 0.5f
 
         private val onThemeChanged: () -> Unit = { main.post { reload() } }
+        private val fadeStep =
+            object : Runnable {
+                override fun run() {
+                    if (prevBitmap == null) return
+                    draw()
+                    if (prevBitmap != null && isVisible) {
+                        main.postDelayed(this, FRAME_MS)
+                    }
+                }
+            }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
@@ -44,6 +58,11 @@ class OmarchyWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             ThemeStore.changeListeners.remove(onThemeChanged)
+            main.removeCallbacks(fadeStep)
+            prevBitmap?.recycle()
+            prevBitmap = null
+            bitmap?.recycle()
+            bitmap = null
             decoder.shutdownNow()
             super.onDestroy()
         }
@@ -72,7 +91,19 @@ class OmarchyWallpaperService : WallpaperService() {
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
-            if (visible) draw()
+            if (visible) {
+                draw()
+                if (prevBitmap != null) main.post(fadeStep)
+            } else {
+                main.removeCallbacks(fadeStep)
+                finishFade()
+            }
+        }
+
+        private fun finishFade() {
+            prevBitmap?.recycle()
+            prevBitmap = null
+            fadeStartMs = 0L
         }
 
         private fun reload() {
@@ -85,8 +116,17 @@ class OmarchyWallpaperService : WallpaperService() {
                     colors = themeColors
                     if (file?.path != loadedPath) {
                         loadedPath = file?.path
-                        bitmap?.recycle()
-                        bitmap = decoded
+                        main.removeCallbacks(fadeStep)
+                        finishFade()
+                        if (isVisible && bitmap != null && decoded != null) {
+                            prevBitmap = bitmap
+                            bitmap = decoded
+                            fadeStartMs = SystemClock.uptimeMillis()
+                            main.post(fadeStep)
+                        } else {
+                            bitmap?.recycle()
+                            bitmap = decoded
+                        }
                     }
                     draw()
                     if (colorsChanged) notifyColorsChanged()
@@ -99,9 +139,20 @@ class OmarchyWallpaperService : WallpaperService() {
             val canvas = runCatching { holder.lockHardwareCanvas() }.getOrNull() ?: return
             try {
                 canvas.drawColor(color("background", Color.BLACK))
-                bitmap?.let { bmp ->
-                    val src = wallpaperCrop(bmp.width, bmp.height, canvas.width, canvas.height, xOffset)
-                    canvas.drawBitmap(bmp, src, Rect(0, 0, canvas.width, canvas.height), paint)
+                val dst = Rect(0, 0, canvas.width, canvas.height)
+                val old = prevBitmap
+                val current = bitmap
+                if (old != null && current != null) {
+                    val progress = ((SystemClock.uptimeMillis() - fadeStartMs).toFloat() / FADE_DURATION_MS).coerceIn(0f, 1f)
+                    val oldSrc = wallpaperCrop(old.width, old.height, canvas.width, canvas.height, xOffset)
+                    canvas.drawBitmap(old, oldSrc, dst, paint)
+                    fadePaint.alpha = (progress * 255f).toInt().coerceIn(0, 255)
+                    val curSrc = wallpaperCrop(current.width, current.height, canvas.width, canvas.height, xOffset)
+                    canvas.drawBitmap(current, curSrc, dst, fadePaint)
+                    if (progress >= 1f) finishFade()
+                } else if (current != null) {
+                    val src = wallpaperCrop(current.width, current.height, canvas.width, canvas.height, xOffset)
+                    canvas.drawBitmap(current, src, dst, paint)
                 }
             } finally {
                 holder.unlockCanvasAndPost(canvas)
@@ -124,5 +175,10 @@ class OmarchyWallpaperService : WallpaperService() {
                 if (colors["mode"] == "light") WallpaperColors.HINT_SUPPORTS_DARK_TEXT else WallpaperColors.HINT_SUPPORTS_DARK_THEME
             return WallpaperColors(primary, secondary, tertiary, hints)
         }
+    }
+
+    private companion object {
+        const val FADE_DURATION_MS = 450L
+        const val FRAME_MS = 16L
     }
 }

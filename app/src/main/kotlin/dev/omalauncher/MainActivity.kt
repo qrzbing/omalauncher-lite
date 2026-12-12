@@ -148,6 +148,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         runtime.androidApps.attachHost(this)
         runtime.widgets.homeStarted()
+        runtime.wallpapers.onHomeStarted()
         BrowserPages.started(true)
     }
 
@@ -163,6 +164,7 @@ class MainActivity : ComponentActivity() {
         state.closeNow()
         runtime.usage.settle()
         runtime.widgets.homeStopped()
+        runtime.wallpapers.onHomeStopped()
         BrowserPages.started(false)
     }
 

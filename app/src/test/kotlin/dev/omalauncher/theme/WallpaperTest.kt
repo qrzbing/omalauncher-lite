@@ -1,0 +1,309 @@
+package dev.omalauncher.theme
+
+import com.sun.net.httpserver.HttpServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.random.Random
+
+class WallpaperTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private fun fakeJpeg(size: Int = 2048): ByteArray =
+        ByteArray(size).apply {
+            this[0] = 0xFF.toByte()
+            this[1] = 0xD8.toByte()
+            this[2] = 0xFF.toByte()
+            this[3] = 0xE0.toByte()
+        }
+
+    private fun fakePng(size: Int = 2048): ByteArray =
+        ByteArray(size).apply {
+            val sig = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+            sig.copyInto(this)
+        }
+
+    private fun pbFieldBytes(
+        fieldNum: Int,
+        payload: ByteArray,
+    ): ByteArray =
+        ByteArrayOutputStream().apply {
+            write(WallpaperProtobuf.encodeVarint((fieldNum.toLong() shl 3) or 2L))
+            write(WallpaperProtobuf.encodeVarint(payload.size.toLong()))
+            write(payload)
+        }.toByteArray()
+
+    private fun pbFieldFixed64(
+        fieldNum: Int,
+        value: Long,
+    ): ByteArray =
+        ByteArrayOutputStream().apply {
+            write(WallpaperProtobuf.encodeVarint((fieldNum.toLong() shl 3) or 1L))
+            write(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(value).array())
+        }.toByteArray()
+
+    @Test fun protobufDecodesImageAndCollections() {
+        val attr = WallpaperProtobuf.encodeString(1, "Photo by Jane")
+        val imgMsg =
+            ByteArrayOutputStream().apply {
+                write(pbFieldFixed64(1, 9876543210L))
+                write(WallpaperProtobuf.encodeString(2, "https://lh3.googleusercontent.com/abc"))
+                write(WallpaperProtobuf.encodeString(3, "https://example.com/info"))
+                write(pbFieldBytes(4, attr))
+            }.toByteArray()
+
+        val decoded = WallpaperProtobuf.decodeImage(imgMsg)
+        assertEquals("9876543210", decoded.assetId)
+        assertEquals("https://lh3.googleusercontent.com/abc", decoded.imageUrl)
+        assertEquals("https://example.com/info", decoded.actionUrl)
+        assertEquals("Photo by Jane", decoded.attribution)
+
+        val colEntry =
+            ByteArrayOutputStream().apply {
+                write(WallpaperProtobuf.encodeString(1, "city_for_NTP"))
+                write(WallpaperProtobuf.encodeString(2, "Cityscapes"))
+            }.toByteArray()
+        val cols = WallpaperProtobuf.decodeCollections(pbFieldBytes(1, colEntry))
+        assertEquals(1, cols.size)
+        assertEquals("city_for_NTP", cols[0].id)
+        assertEquals("Cityscapes", cols[0].name)
+    }
+
+    @Test fun imageHeaderValidationChecksKnownFormats() {
+        assertTrue(WallpaperIO.isValidImageBytes(fakeJpeg(32)))
+        assertTrue(WallpaperIO.isValidImageBytes(fakePng(32)))
+        val webp = "RIFF\u0000\u0000\u0000\u0000WEBP\u0000\u0000\u0000\u0000".toByteArray(Charsets.ISO_8859_1)
+        assertTrue(WallpaperIO.isValidImageBytes(webp))
+        val avif = "\u0000\u0000\u0000\u001cftypavif\u0000\u0000\u0000\u0000".toByteArray(Charsets.ISO_8859_1)
+        assertTrue(WallpaperIO.isValidImageBytes(avif))
+        assertFalse(WallpaperIO.isValidImageBytes("<html>404 Not Found</html>".toByteArray()))
+        assertFalse(WallpaperIO.isValidImageBytes(ByteArray(4)))
+    }
+
+    @Test fun googleImageOptionsRespectsExistingResizeSuffix() {
+        val plain = "https://lh3.googleusercontent.com/proxy/photo123"
+        assertEquals("$plain=w1440-h2560-p-k-no-nd-mv", WallpaperIO.addGoogleImageOptions(plain, 1440, 2560))
+
+        val sized = "https://lh3.googleusercontent.com/proxy/photo123=w1920-h1080"
+        assertEquals(sized, WallpaperIO.addGoogleImageOptions(sized, 1440, 2560))
+    }
+
+    @Test fun tomlConfigRoundTripsAndSupportsLegacySourcesPrefix() {
+        val original =
+            WallpaperConfig(
+                enabled = true,
+                intervalMinutes = 360,
+                wifiOnly = true,
+                strategy = WallpaperStrategy.RoundRobin,
+                systemSync = SystemWallpaperSync.Lock,
+                sources = listOf(WallpaperConfig.SOURCE_BING, WallpaperConfig.SOURCE_LOCAL, WallpaperConfig.SOURCE_CUSTOM),
+                cacheMaxImages = 40,
+                historySize = 15,
+                bing = BingSourceConfig(weight = 3, markets = listOf("zh-CN", "ja-JP"), days = 5, catalogTtlHours = 12),
+                chrome = ChromeSourceConfig(weight = 4, language = "en-US", collections = listOf("underwater", "city_for_NTP"), catalogTtlHours = 48),
+                local = LocalSourceConfig(weight = 5, folders = listOf("content://tree/primary%3APictures%2FWall")),
+                custom = CustomSourceConfig(weight = 2, urls = listOf("https://example.com/random.jpg")),
+            )
+
+        val encoded = WallpaperFile.encode(config = original)
+        val text = Toml.write(encoded, WallpaperFile.HEADER)
+        val parsed = Toml.parse(text)
+        val decoded = WallpaperFile.decode(parsed)
+        assertTrue(decoded.problems.isEmpty())
+        assertEquals(original, decoded.config)
+
+        val legacyToml =
+            """
+            enabled = true
+            sources = ["bing", "chrome"]
+            [sources.bing]
+            weight = 5
+            days = 4
+            [sources.chrome]
+            collections = ["all"]
+            """.trimIndent()
+        val legacyDecoded = WallpaperFile.decode(Toml.parse(legacyToml))
+        assertTrue(legacyDecoded.problems.isEmpty())
+        assertTrue(legacyDecoded.config.enabled)
+        assertEquals(5, legacyDecoded.config.bing.weight)
+        assertEquals(4, legacyDecoded.config.bing.days)
+        assertEquals(listOf("all"), legacyDecoded.config.chrome.collections)
+    }
+
+    @Test fun schedulingHistoryAndCachePruningBehaveDeterministically() {
+        val sources = listOf("bing", "chrome", "local")
+        val (rr0, idx1) = orderWallpaperSources(sources, WallpaperStrategy.RoundRobin, { 1 }, 0)
+        assertEquals(listOf("bing", "chrome", "local"), rr0)
+        assertEquals(1, idx1)
+        val (rr1, idx2) = orderWallpaperSources(sources, WallpaperStrategy.RoundRobin, { 1 }, idx1)
+        assertEquals(listOf("chrome", "local", "bing"), rr1)
+        assertEquals(2, idx2)
+
+        val (weighted, _) = orderWallpaperSources(sources, WallpaperStrategy.WeightedRandom, { if (it == "chrome") 10 else 1 }, 0, Random(7))
+        assertEquals(sources.toSet(), weighted.toSet())
+
+        assertFalse(isWallpaperDue(enabled = false, intervalMinutes = 60, lastRotatedAt = 0L, nowMs = 10_000L))
+        assertTrue(isWallpaperDue(enabled = true, intervalMinutes = 60, lastRotatedAt = 0L, nowMs = 10_000L))
+        assertFalse(isWallpaperDue(enabled = true, intervalMinutes = 60, lastRotatedAt = 10_000L, nowMs = 10_000L + 59 * 60_000L))
+        assertTrue(isWallpaperDue(enabled = true, intervalMinutes = 60, lastRotatedAt = 10_000L, nowMs = 10_000L + 60 * 60_000L))
+
+        val hist = appendWallpaperHistory(listOf("a", "b", "c"), "b", maxSize = 3)
+        assertEquals(listOf("a", "c", "b"), hist)
+        assertEquals(listOf("c", "b", "d"), appendWallpaperHistory(hist, "d", maxSize = 3))
+
+        val dir = tmp.newFolder("images")
+        val files =
+            (1..5).map { i ->
+                File(dir, "img$i.jpg").apply {
+                    writeBytes(fakeJpeg())
+                    setLastModified(i * 10_000L)
+                }
+            }
+        WallpaperIO.pruneImageCache(dir, maxImages = 2, keepPaths = setOf(files[0].canonicalPath))
+        val left = dir.listFiles()?.map { it.name }?.toSet().orEmpty()
+        assertEquals(2, left.size)
+        assertTrue("img1.jpg" in left)
+        assertTrue("img5.jpg" in left)
+
+        val fallback = WallpaperIO.pickCachedFallback(dir, avoidPaths = setOf(files[4].absolutePath), Random(1))
+        assertNotNull(fallback)
+        assertEquals("img1.jpg", fallback!!.name)
+    }
+
+    @Test fun stateJsonRoundTripPreservesMetadataAndHistory() {
+        val file = File(tmp.newFolder("state"), "state.json")
+        val state =
+            WallpaperState(
+                active = WallpaperMeta("/tmp/a.jpg", "chrome", "chrome:42", "city", "Google", "city_for_NTP", 12345L),
+                lastRotatedAt = 12345L,
+                history = listOf("bing:1", "chrome:42"),
+                roundRobinIndex = 2,
+            )
+        WallpaperRotator.writeState(file, state)
+        assertEquals(state, WallpaperRotator.readState(file))
+    }
+
+    @Test fun networkProvidersFetchAndValidateImagesOverLoopback() {
+        val jpeg = fakeJpeg(4096)
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        val base = "http://127.0.0.1:${server.address.port}"
+        try {
+            server.createContext("/HPImageArchive.aspx") { ex ->
+                val body =
+                    """{"images":[{"urlbase":"/th?id=OHR.TestWall","url":"/th?id=OHR.TestWall_1920x1080.jpg","title":"Test Peak","copyright":"Bing Test"}]}"""
+                        .toByteArray()
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/th") { ex ->
+                ex.sendResponseHeaders(200, jpeg.size.toLong())
+                ex.responseBody.use { it.write(jpeg) }
+            }
+            server.createContext("/cast/chromecast/home/wallpaper/collections") { ex ->
+                val entry =
+                    ByteArrayOutputStream().apply {
+                        write(WallpaperProtobuf.encodeString(1, "city_for_NTP"))
+                        write(WallpaperProtobuf.encodeString(2, "City"))
+                    }.toByteArray()
+                val body = pbFieldBytes(1, entry)
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/cast/chromecast/home/wallpaper/collection-images") { ex ->
+                val img =
+                    ByteArrayOutputStream().apply {
+                        write(pbFieldFixed64(1, 555L))
+                        write(WallpaperProtobuf.encodeString(2, "$base/chrome-photo/img"))
+                        write(pbFieldBytes(4, WallpaperProtobuf.encodeString(1, "Chrome Credit")))
+                    }.toByteArray()
+                val body = pbFieldBytes(1, img)
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/chrome-photo") { ex ->
+                ex.sendResponseHeaders(200, jpeg.size.toLong())
+                ex.responseBody.use { it.write(jpeg) }
+            }
+            server.createContext("/_api/photos.json") { ex ->
+                val body = """[{"slug":"alps-100"}]""".toByteArray()
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/_api/alps-100.json") { ex ->
+                val body = """{"id":"100","name":"Swiss Alps","region":"Valais","country":"Switzerland","attribution":"Google Earth","photoUrl":"$base/ev-photo.jpg"}""".toByteArray()
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/ev-photo.jpg") { ex ->
+                ex.sendResponseHeaders(200, jpeg.size.toLong())
+                ex.responseBody.use { it.write(jpeg) }
+            }
+            server.createContext("/redirect") { ex ->
+                ex.responseHeaders.add("Location", "$base/ev-photo.jpg")
+                ex.sendResponseHeaders(302, -1)
+                ex.close()
+            }
+            server.start()
+
+            val catalogs = WallpaperCatalogCache(tmp.newFolder("catalogs"))
+            val images = tmp.newFolder("net-images")
+
+            val bingRes =
+                BingWallpaperProvider(
+                    BingSourceConfig(markets = listOf("zh-CN"), baseUrl = base),
+                    catalogs,
+                    File(images, "bing"),
+                    5_000,
+                ).fetch(emptySet(), Random(1))
+            assertEquals("bing", bingRes.source)
+            assertEquals("Test Peak", bingRes.title)
+            assertTrue(WallpaperIO.isValidImageFile(bingRes.file))
+
+            val chromeProvider =
+                ChromeNtpWallpaperProvider(
+                    ChromeSourceConfig(collections = listOf("all"), baseUrl = base),
+                    catalogs,
+                    File(images, "chrome"),
+                    5_000,
+                )
+            val cols = chromeProvider.listCollections()
+            assertEquals(listOf("city_for_NTP"), cols.map { it.id })
+            val chromeRes = chromeProvider.fetch(1440, 2560, emptySet(), Random(1))
+            assertEquals("chrome", chromeRes.source)
+            assertEquals("Chrome Credit", chromeRes.attribution)
+            assertTrue(WallpaperIO.isValidImageFile(chromeRes.file))
+
+            val evRes =
+                EarthViewWallpaperProvider(
+                    EarthViewSourceConfig(baseUrl = base),
+                    catalogs,
+                    File(images, "earthview"),
+                    5_000,
+                ).fetch(emptySet(), Random(1))
+            assertEquals("earthview", evRes.source)
+            assertEquals("Swiss Alps", evRes.title)
+            assertTrue(WallpaperIO.isValidImageFile(evRes.file))
+
+            val customRes =
+                CustomUrlWallpaperProvider(
+                    CustomSourceConfig(urls = listOf("$base/redirect")),
+                    File(images, "custom"),
+                    5_000,
+                ).fetch(Random(1))
+            assertEquals("custom", customRes.source)
+            assertTrue(WallpaperIO.isValidImageFile(customRes.file))
+        } finally {
+            server.stop(0)
+        }
+    }
+}

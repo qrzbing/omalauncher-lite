@@ -6,6 +6,7 @@
          from a row in settings (LocalNetwork.kt). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- System dictation for OWL widgets. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -179,6 +180,11 @@
                 android:name="android.service.wallpaper"
                 android:resource="@xml/wallpaper" />
         </service>
+
+        <service
+            android:name=".theme.WallpaperJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Notification access lets widgets show and control what's playing (android.media) and list notifications (android.notifications). -->
         <service

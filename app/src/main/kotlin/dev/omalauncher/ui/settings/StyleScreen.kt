@@ -127,6 +127,7 @@ fun StyleScreen(
     runtime: Runtime,
     onDismiss: () -> Unit,
     onBrowse: () -> Unit,
+    onWallpaper: () -> Unit,
     onEdit: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -147,7 +148,7 @@ fun StyleScreen(
                 },
                 onRemove = { removing = it },
             )
-            store.current?.let { BackgroundSection(store, it) }
+            store.current?.let { BackgroundSection(store, runtime.wallpapers, it, onWallpaper) }
             Heading(R.string.style_home_screen)
             val style = runtime.style
             Flag(R.string.style_icons, R.string.style_monochrome, R.string.style_colored, style, Style.MONOCHROME_ICONS)
@@ -352,7 +353,9 @@ private fun ThemeSection(
 @Composable
 private fun BackgroundSection(
     store: ThemeStore,
+    wallpapers: dev.omalauncher.theme.WallpaperRotator,
     theme: OmarchyTheme,
+    onWallpaper: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -400,6 +403,30 @@ private fun BackgroundSection(
             )
         } else {
             BasicText("[ ${stringResource(R.string.style_wallpaper_use)} ]", style = Mono.copy(color = Palette.accent))
+        }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onWallpaper)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText(stringResource(R.string.wallpaper_auto_title), style = Mono)
+            BasicText(
+                wallpaperSummary(wallpapers.config),
+                style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (wallpapers.config.enabled && wallpapers.config.sources.isNotEmpty()) {
+            BracketAction(
+                label = stringResource(if (wallpapers.rotating) R.string.wallpaper_changing else R.string.wallpaper_next_short),
+                color = if (wallpapers.rotating) Palette.muted else Palette.accent,
+            ) { if (!wallpapers.rotating) scope.launch { wallpapers.rotateNow(manual = true) } }
         }
     }
     removing?.let { file ->

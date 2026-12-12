@@ -93,6 +93,7 @@ class ThemeStore(
         private set
     var download by mutableStateOf<ThemeDownload>(ThemeDownload.Idle)
         private set
+    var onManualBackground: () -> Unit = {}
     val bundled: List<BundledTheme> by lazy {
         context.assets.list("themes").orEmpty().sorted().map { file ->
             val text = context.assetText("themes/$file")
@@ -163,7 +164,10 @@ class ThemeStore(
         val theme = themes.firstOrNull { it.name == picked } ?: return
         current = theme
         Palette.apply(theme.colors)
-        val bg = style.style[Style.BACKGROUND]?.let(theme::backgroundNamed) ?: theme.backgrounds().firstOrNull()
+        val bg =
+            WallpaperRotator.activeFile(context)
+                ?: style.style[Style.BACKGROUND]?.let(theme::backgroundNamed)
+                ?: theme.backgrounds().firstOrNull()
         val stale = wallpaper != null && bg != background
         background = bg
         refreshLiveWallpaper()
@@ -322,6 +326,7 @@ class ThemeStore(
     }
 
     suspend fun apply(theme: OmarchyTheme) {
+        onManualBackground()
         style.update { it.with(Style.THEME, theme.name).with(Style.BACKGROUND, null) }
         show(theme, theme.backgrounds().firstOrNull())
     }
@@ -336,7 +341,13 @@ class ThemeStore(
     }
 
     suspend fun setBackground(file: File?) {
+        onManualBackground()
         style.update { it.with(Style.BACKGROUND, file?.name) }
+        showBackground(file)
+    }
+
+    suspend fun applyRotatedBackground(file: File) {
+        if (!file.isFile) return
         showBackground(file)
     }
 
@@ -416,7 +427,10 @@ class ThemeStore(
             val saved = StyleStore.read(context)
             val name = saved[Style.THEME] ?: DEFAULT_THEME
             val theme = runCatching { themeDirs(context).load(name) }.getOrNull() ?: return null
-            val bg = saved[Style.BACKGROUND]?.let(theme::backgroundNamed) ?: theme.backgrounds().firstOrNull()
+            val bg =
+                WallpaperRotator.activeFile(context)
+                    ?: saved[Style.BACKGROUND]?.let(theme::backgroundNamed)
+                    ?: theme.backgrounds().firstOrNull()
             return theme.colors to bg
         }
     }

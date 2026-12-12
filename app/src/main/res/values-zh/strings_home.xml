@@ -46,4 +46,5 @@
     <string name="home_app_size">尺寸</string>
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">空间不足，请先移动图标或组件腾出位置</string>
+    <string name="home_next_wallpaper">下一张壁纸</string>
 </resources>

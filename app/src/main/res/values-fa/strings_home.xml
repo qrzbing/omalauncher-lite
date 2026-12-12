@@ -48,4 +48,5 @@
     <string name="home_app_size">اندازه</string>
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">فضای کافی نیست؛ برای ایجاد فضا نمادها یا ابزارک‌ها را جابه‌جا کن</string>
+    <string name="home_next_wallpaper">تصویر زمینه بعدی</string>
 </resources>

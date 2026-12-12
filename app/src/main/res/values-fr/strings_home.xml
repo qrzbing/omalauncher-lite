@@ -50,4 +50,5 @@
     <string name="home_app_size">taille</string>
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">pas assez de place ; déplace des icônes ou des widgets pour libérer de la place</string>
+    <string name="home_next_wallpaper">fond d\'écran suivant</string>
 </resources>

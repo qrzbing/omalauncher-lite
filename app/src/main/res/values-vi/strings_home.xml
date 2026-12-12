@@ -46,4 +46,5 @@
     <string name="home_app_size">kích thước</string>
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">không đủ chỗ; hãy di chuyển biểu tượng hoặc tiện ích để tạo chỗ trống</string>
+    <string name="home_next_wallpaper">hình nền tiếp theo</string>
 </resources>

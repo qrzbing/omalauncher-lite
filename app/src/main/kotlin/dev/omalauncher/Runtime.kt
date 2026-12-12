@@ -20,6 +20,7 @@ import dev.omalauncher.theme.LauncherFont
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
 import dev.omalauncher.theme.ThemeStore
+import dev.omalauncher.theme.WallpaperRotator
 import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.bitmapMask
 import dev.omalauncher.ui.decodeImageIcon
@@ -56,6 +57,7 @@ class Runtime(private val context: Context) {
     val androidApps = AndroidAppCatalog(context)
     val usage = AppUsage(context)
     val themes = ThemeStore(context, style)
+    val wallpapers = WallpaperRotator(context, themes)
     val widgets = WidgetEngine(context, this)
     val dictation = Dictation(context)
 
@@ -73,9 +75,13 @@ class Runtime(private val context: Context) {
 
     init {
         themes.loadPalette()
+        themes.onManualBackground = { wallpapers.clearActiveOverride() }
         style.onExternalChange = { old, new ->
             val changed = new.changed(old)
-            if (Style.THEME.key in changed || Style.BACKGROUND.key in changed) scope.launch { themes.followStyle() }
+            if (Style.THEME.key in changed || Style.BACKGROUND.key in changed) {
+                wallpapers.clearActiveOverride()
+                scope.launch { themes.followStyle() }
+            }
         }
         scope.launch {
             snapshotFlow { style.style[Style.FONT] }.drop(1).collect { launcherFont.apply() }
@@ -98,6 +104,7 @@ class Runtime(private val context: Context) {
             widgets.start()
             themes.load()
             style.start()
+            wallpapers.start()
             if (launcherReady) scope.launch { themes.ensureRelease() }
         }
     }

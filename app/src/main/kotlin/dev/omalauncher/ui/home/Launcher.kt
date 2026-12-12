@@ -1,5 +1,8 @@
 package dev.omalauncher.ui.home
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
@@ -105,6 +109,56 @@ fun LauncherRoot(
 }
 
 @Composable
+private fun WallpaperLayer(
+    wallpaper: ImageBitmap?,
+    offset: Float,
+) {
+    var shown by remember { mutableStateOf(wallpaper) }
+    var previous by remember { mutableStateOf<ImageBitmap?>(null) }
+    val fade = remember { Animatable(1f) }
+    LaunchedEffect(wallpaper) {
+        if (wallpaper === shown) return@LaunchedEffect
+        val old = shown
+        shown = wallpaper
+        if (old != null && wallpaper != null) {
+            previous = old
+            fade.snapTo(0f)
+            fade.animateTo(1f, tween(550, easing = FastOutSlowInEasing))
+            previous = null
+        } else {
+            previous = null
+            fade.snapTo(1f)
+        }
+    }
+    if (shown == null && previous == null) return
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+        val w = size.width.toInt()
+        val h = size.height.toInt()
+        previous?.let { old ->
+            val src = wallpaperCrop(old.width, old.height, w, h, offset)
+            drawImage(
+                old,
+                srcOffset = IntOffset(src.left, src.top),
+                srcSize = IntSize(src.width(), src.height()),
+                dstSize = IntSize(w, h),
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+        shown?.let { bmp ->
+            val src = wallpaperCrop(bmp.width, bmp.height, w, h, offset)
+            drawImage(
+                bmp,
+                srcOffset = IntOffset(src.left, src.top),
+                srcSize = IntSize(src.width(), src.height()),
+                dstSize = IntSize(w, h),
+                alpha = fade.value,
+                filterQuality = FilterQuality.Medium,
+            )
+        }
+    }
+}
+
+@Composable
 private fun DesktopScreen(
     runtime: Runtime,
     state: LauncherState,
@@ -121,18 +175,7 @@ private fun DesktopScreen(
     }
 
     if (!runtime.themes.liveWallpaperActive) {
-        runtime.themes.wallpaper?.let { bmp ->
-            Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-                val src = wallpaperCrop(bmp.width, bmp.height, size.width.toInt(), size.height.toInt(), state.wallpaperOffset)
-                drawImage(
-                    bmp,
-                    srcOffset = IntOffset(src.left, src.top),
-                    srcSize = IntSize(src.width(), src.height()),
-                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                    filterQuality = FilterQuality.Medium,
-                )
-            }
-        }
+        WallpaperLayer(runtime.themes.wallpaper, state.wallpaperOffset)
     }
     if (!state.faceShowing) SystemBarFrames()
     val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }

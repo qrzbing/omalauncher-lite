@@ -128,6 +128,12 @@ fun HomeMenu(
             state.homeMenuOpen = false
             state.importLink = true
         }
+        if (runtime.wallpapers.config.enabled && runtime.wallpapers.config.sources.isNotEmpty()) {
+            MenuItem(stringResource(R.string.home_next_wallpaper)) {
+                state.homeMenuOpen = false
+                scope.launch { runtime.wallpapers.rotateNow(manual = true) }
+            }
+        }
         Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             ThemeStrip(
                 runtime.themes,

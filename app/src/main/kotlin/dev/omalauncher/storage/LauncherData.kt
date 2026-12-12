@@ -24,6 +24,9 @@ object LauncherData {
     /** The user's extra backgrounds, per theme. */
     fun userBackgroundsDir(context: Context) = File(context.filesDir, "backgrounds")
 
+    /** Auto-wallpaper catalogs, cached images and state. */
+    fun wallpaperDir(context: Context) = File(context.filesDir, "wallpaper")
+
     /** OWL widget files. */
     fun widgetsDir(context: Context) = File(context.filesDir, "widgets")
 
