@@ -101,7 +101,7 @@ class Parser private constructor(
                 }
                 word in DECLS && (after.type == T.Ident || (word in BLOCK_DECLS && after.isP("{"))) -> {
                     if (!top) fail("'$word' is only allowed at the top of the widget")
-                    decls += decl()
+                    decl()?.let(decls::add)
                 }
                 after.isP(":") -> {
                     next()
@@ -204,9 +204,8 @@ class Parser private constructor(
         return Decl.Strings(sets, kw.pos)
     }
 
-    private fun decl(): Decl {
+    private fun decl(): Decl? {
         val kw = next()
-        if (kw.text == "requires") fail("unsupported in Android-only OWL: requires", kw)
         if (kw.text == "strings") return strings(kw)
         if (kw.text in BLOCK_DECLS) {
             punct("{")
@@ -219,6 +218,11 @@ class Parser private constructor(
                 fields += Prop(name, expr(), pos)
             }
             punct("}")
+            if (kw.text == "requires") {
+                // Older Android widgets declare pacman: [] even though they need no Linux packages.
+                if (fields.any { (it.value as? Expr.ListLit)?.items?.isEmpty() != true }) fail("unsupported in Android-only OWL: requires", kw)
+                return null
+            }
             return Decl.Meta(fields, kw.pos)
         }
         val name = ident()

@@ -28,6 +28,8 @@ Part of the widget docs: README.md, one folder up, comes first, and paths here a
 | `fps: hopping ? 30 : 10` | how many frames a second its `time` animation gets, 1 to 60 (60 without it): a pet that blinks and breathes needs 10, a slow drift 15 to 20, smooth swimming or a spinner 30, a game 60. Worked out as it changes, so it can rise for a moment after a tap and fall back. Fewer frames are less battery for as long as the page shows. A `time` in it doesn't keep the animation running on its own (owl 19; faces, apps and panels take it too). A widget that draws slowly, over 4 ms a frame, animates at half rate; an app that says `fps: 60` keeps 60 however long it draws, so a game doesn't lag behind the finger |
 
 Sources run while their page (or a neighbour) is on screen. HTTP errors go to `.errors/`.
+Legacy empty package declarations such as `requires { pacman: [] }` are accepted as no-ops;
+nonempty or computed package dependencies are unsupported in Android-only OWL.
 With `status`, the result is `{out, err, code, ok}`: `out` is parsed with `json`, `code` is the HTTP
 status and `ok` means 2xx. Plain HTTP and HTTPS are supported; secrets require HTTPS.
 

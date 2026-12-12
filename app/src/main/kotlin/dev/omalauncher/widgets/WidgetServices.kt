@@ -66,6 +66,7 @@ import dev.omalauncher.widgets.lang.Value
 import dev.omalauncher.widgets.lang.WidgetError
 import dev.omalauncher.widgets.lang.bool
 import dev.omalauncher.apps.androidAppKey
+import dev.omalauncher.apps.appPhonetics
 import dev.omalauncher.apps.launchFlags
 import dev.omalauncher.apps.OfferedShortcut
 import dev.omalauncher.apps.toneOfIconAt32px
@@ -364,10 +365,13 @@ class WidgetServices(
             runtime.androidApps.apps.take(Builtins.MAX_LIST).map { app ->
                 val kind = profileKind(app.profile)
                 val usage = "a:" + app.key
+                val (pinyin, pinyinInitials) = appPhonetics(app.label)
                 Obj(
                     mapOf(
                         "key" to Str(app.key),
                         "name" to Str(app.label),
+                        "pinyin" to Str(pinyin),
+                        "pinyinInitials" to Str(pinyinInitials),
                         "package" to Str(app.component.packageName),
                         "component" to Str(app.component.flattenToShortString()),
                         "profile" to (kind?.let(::Str) ?: Null),

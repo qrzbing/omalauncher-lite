@@ -21,7 +21,11 @@ class AndroidOnlyTest {
             "source x = cmd(\"date\") optional\nText { text: x }",
             "source x = stream(\"tail -f x\") optional\nText { text: x }",
             "source x = file(\"~/x\") optional\nText { text: x }",
-            "requires { pacman: [] }\nText { text: 1 }",
+            "requires { pacman: [\"curl\"] }\nText { text: 1 }",
+            "requires { pacman: \"curl\" }\nText { text: 1 }",
+            "requires { pacman: null }\nText { text: 1 }",
+            "let packages = []\nrequires { pacman: packages }\nText { text: 1 }",
+            "requires { pacman: []; pip: [\"requests\"] }\nText { text: 1 }",
             "Terminal { }",
             "Text { text: 1; onTap: terminal(\"top\") }",
             "Text { text: 1; onTap: app(\"foot\") }",
@@ -97,6 +101,18 @@ class AndroidOnlyTest {
         assertNotNull(Review("widgets/test/native/widget.owl", src).program)
     }
 
+    @Test fun emptyPackageDeclarationsRemainCompatibleAcrossImportPaths() {
+        for (declaration in listOf("requires {}", "requires { pacman: [] }", "requires { pacman: []; pip: [] }")) {
+            val src = widget("$declaration\nsource apps = android.apps\nText { text: len(apps) }")
+            val program = Compiler.compile(src)
+            assertEquals(listOf("read installed Android apps (names, packages and icons)"), program.commands)
+            assertNotNull(Shared(Share.decode(Share.link(src))).program)
+            val entry = Review("widgets/test/native/widget.owl", src).entry(null)
+            assertTrue(entry.requires.isEmpty())
+            assertTrue(Catalog.parse(Catalog.write(listOf(entry), "now")).single().supported)
+        }
+    }
+
     @Test fun nativeAppReferenceKindsRemainSupported() {
         for (key in listOf("a:org.pkg", "s:shortcut", "o:app.owl", "x:3", "org.pkg")) {
             Compiler.compile(widget("state menu = null\nColumn { Text { text: 1; onTap: open(\"$key\") }; Text { text: 1; onTap: appAction(\"pin\", \"$key\") }; Text { text: 1; onTap: menu = shortcuts(\"$key\") }; Image { src: \"icon:$key\" } }"))
@@ -106,6 +122,7 @@ class AndroidOnlyTest {
     @Test fun catalogMetadataIsOnlyAPreviewAndMissingCommandsCannotApproveContents() {
         val native = Review("widgets/test/native/widget.owl", widget("Text { text: 1 }")).entry(null)
         assertTrue(native.supported)
+        assertTrue(native.copy(requires = mapOf("pacman" to emptyList())).supported)
         assertFalse(native.copy(requires = mapOf("pacman" to listOf("curl"))).supported)
         assertFalse(native.copy(commands = listOf("if Linux is installed: date")).supported)
         assertFalse(native.copy(commands = listOf("ask the agent: hello")).supported)

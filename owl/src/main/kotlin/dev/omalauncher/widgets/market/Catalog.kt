@@ -43,7 +43,7 @@ data class CatalogEntry(
     val unsupportedReason: String?
         get() = when {
             owl > Compiler.LEVEL -> "this widget needs owl $owl; the launcher supports up to ${Compiler.LEVEL}"
-            requires.isNotEmpty() -> "unsupported in Android-only OWL: requires"
+            requires.values.any { it.isNotEmpty() } -> "unsupported in Android-only OWL: requires"
             commands.any { c -> ANDROID_COMMANDS.none(c::startsWith) } -> "unsupported in Android-only OWL: Linux or agent commands"
             else -> null
         }
