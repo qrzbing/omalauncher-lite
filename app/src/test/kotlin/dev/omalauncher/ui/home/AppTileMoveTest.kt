@@ -38,4 +38,14 @@ class AppTileMoveTest {
         assertFalse(button.has(Offset(115f, 105f)))
         assertEquals(IntRect(366, 166, 410, 210), appSizeButtonRect(IntRect(10, 10, 410, 210), 44))
     }
+
+    @Test fun centerZoneSeparatesFolderGroupingFromPushDownEdges() {
+        val tile = IntRect(100, 100, 200, 200)
+        assertTrue(tile.inCenterZone(Offset(150f, 150f)))
+        assertTrue(tile.inCenterZone(Offset(130f, 170f)))
+        assertFalse(tile.inCenterZone(Offset(105f, 150f)))
+        assertFalse(tile.inCenterZone(Offset(195f, 150f)))
+        assertFalse(tile.inCenterZone(Offset(150f, 105f)))
+        assertFalse(tile.inCenterZone(Offset(150f, 195f)))
+    }
 }

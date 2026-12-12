@@ -155,22 +155,42 @@ class ScrollingLayoutTest {
         }
     }
 
-    @Test fun appResizeRejectsOccupiedSpaceEdgesAndUnknownSizes() {
+    @Test fun appResizeRejectsOutOfBoundsOverflowAndUnknownSizes() {
         val layout = WidgetLayout(Prefs())
         val a = item("a")
         val b = item("b")
         val original = Cell(0, 0, 1, 1)
         layout.set("a", original)
-        layout.set("b", Cell(1, 1, 1, 1))
+        layout.set("b", Cell(1, 1, 1, 3))
         layout.place(listOf(a, b), 6, 4)
+        // Pushing b (height 3) below a (2x2) would reach row 5, past the 4-row one-screen grid.
         assertFalse(layout.resizeApp(a, 2 to 2, listOf(a, b)))
         assertFalse(layout.resizeApp(a, 3 to 2, listOf(a)))
         assertEquals(original, layout.cell("a"))
+        assertEquals(Cell(1, 1, 1, 3), layout.cell("b"))
         layout.set("a", Cell(5, 0, 1, 1))
         assertFalse(layout.resizeApp(a, 2 to 2, listOf(a)))
         layout.set("a", Cell(0, 3, 1, 1))
         assertFalse(layout.resizeApp(a, 2 to 2, listOf(a)))
         assertEquals(Cell(0, 3, 1, 1), layout.cell("a"))
+    }
+
+    @Test fun appResizePushesBlockedTilesDownwardWhenRoomAllows() {
+        val layout = WidgetLayout(Prefs())
+        val a = item("a")
+        val b = item("b")
+        val c = item("c")
+        val side = item("side")
+        layout.set("a", Cell(0, 0, 1, 1))
+        layout.set("b", Cell(1, 1, 1, 1))
+        layout.set("c", Cell(1, 2, 1, 1))
+        layout.set("side", Cell(4, 0, 1, 1))
+        layout.place(listOf(a, b, c, side), 6, 4)
+        assertTrue(layout.resizeApp(a, 2 to 2, listOf(a, b, c, side)))
+        assertEquals(Cell(0, 0, 2, 2), layout.cell("a"))
+        assertEquals(Cell(1, 2, 1, 1), layout.cell("b"))
+        assertEquals(Cell(1, 3, 1, 1), layout.cell("c"))
+        assertEquals(Cell(4, 0, 1, 1), layout.cell("side"))
     }
 
     @Test fun cornerButtonCyclesThroughAllThreeSizesAndPersistsEachStep() {
@@ -190,7 +210,7 @@ class ScrollingLayoutTest {
         val a = item("a")
         val b = item("b")
         layout.set("a", Cell(0, 0, 2, 2))
-        val blocker = Cell(3, 0, 1, 1)
+        val blocker = Cell(3, 0, 1, 3)
         layout.set("b", blocker)
         layout.place(listOf(a, b), 6, 4)
         assertTrue(layout.cycleAppSize(a, listOf(a, b)))
@@ -206,14 +226,46 @@ class ScrollingLayoutTest {
         val a = item("a")
         val b = item("b")
         layout.set("a", Cell(0, 0, 1, 1))
-        layout.set("b", Cell(1, 1, 1, 1))
+        layout.set("b", Cell(1, 1, 1, 3))
         layout.place(listOf(a, b), 6, 4)
         var saves = 0
         layout.onSave = { saves++ }
         assertFalse(layout.cycleAppSize(a, listOf(a, b)))
         assertEquals(Cell(0, 0, 1, 1), layout.cell("a"))
-        assertEquals(Cell(1, 1, 1, 1), layout.cell("b"))
+        assertEquals(Cell(1, 1, 1, 3), layout.cell("b"))
         assertEquals(0, saves)
+    }
+
+    @Test fun pushDownCascadesPreservesOrderAndLeavesUnrelatedColumnsAlone() {
+        val start = mapOf(
+            "weather" to Cell(0, 0, 4, 3),
+            "topIcon" to Cell(0, 3, 1, 1),
+            "belowIcon" to Cell(0, 4, 1, 1),
+            "sideIcon" to Cell(4, 4, 1, 1),
+            "bottomIcon" to Cell(0, 8, 1, 1),
+        )
+        val pushed = pushDownCells(start, "fetch", Cell(0, 2, 4, 3), cols = 6, maxRows = Int.MAX_VALUE)!!
+        assertEquals(Cell(0, 2, 4, 3), pushed["fetch"])
+        assertEquals(Cell(0, 5, 4, 3), pushed["weather"])
+        assertEquals(Cell(0, 8, 1, 1), pushed["topIcon"])
+        assertEquals(Cell(0, 9, 1, 1), pushed["belowIcon"])
+        assertEquals(Cell(0, 10, 1, 1), pushed["bottomIcon"])
+        assertEquals(Cell(4, 4, 1, 1), pushed["sideIcon"])
+        // Single-screen cap rejects a cascade that would push any tile past maxRows.
+        assertNull(pushDownCells(start, "fetch", Cell(0, 2, 4, 3), cols = 6, maxRows = 10))
+        assertNotNull(pushDownCells(start, "fetch", Cell(0, 2, 4, 3), cols = 6, maxRows = 11))
+    }
+
+    @Test fun pushDownPreservesStackedOrderWhenOneTileOverlapsSeveralInTheSameColumn() {
+        val start = mapOf(
+            "zFirst" to Cell(0, 1, 1, 1),
+            "aSecond" to Cell(0, 2, 1, 1),
+            "mThird" to Cell(0, 3, 1, 1),
+        )
+        val pushed = pushDownCells(start, "mover", Cell(0, 0, 2, 4), cols = 6, maxRows = Int.MAX_VALUE)!!
+        assertEquals(Cell(0, 4, 1, 1), pushed["zFirst"])
+        assertEquals(Cell(0, 5, 1, 1), pushed["aSecond"])
+        assertEquals(Cell(0, 6, 1, 1), pushed["mThird"])
     }
 
     @Test fun appResizeExtendsScrollingPagesAndKeepsModeSizesSeparate() {

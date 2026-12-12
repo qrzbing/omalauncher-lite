@@ -59,6 +59,31 @@ enum class Screen(
     fun fromMain(page: Int) = if (this == UNFOLDED && page >= 1) (page + 1) / 2 else page
 }
 
+fun pushDownCells(
+    cells: Map<String, Cell>,
+    movingKey: String,
+    target: Cell,
+    cols: Int,
+    maxRows: Int,
+): Map<String, Cell>? {
+    if (target.x < 0 || target.y < 0 || target.w <= 0 || target.h <= 0 || target.right > cols || target.y > maxRows - target.h) return null
+    val placed = LinkedHashMap<String, Cell>(cells.size + 1)
+    placed[movingKey] = target
+    val order = cells.entries.filter { it.key != movingKey }.sortedWith(compareBy({ it.value.y }, { it.value.x }, { it.key }))
+    for ((key, original) in order) {
+        var cur = original
+        while (true) {
+            var nextY = -1
+            for (b in placed.values) if (b.overlaps(cur) && b.bottom > nextY) nextY = b.bottom
+            if (nextY < 0) break
+            if (nextY > maxRows - cur.h) return null
+            cur = cur.copy(y = nextY)
+        }
+        placed[key] = cur
+    }
+    return placed
+}
+
 fun seedUnfolded(
     main: List<Triple<String, Int, Cell?>>,
     mainColumns: Int,
@@ -335,15 +360,15 @@ class WidgetLayout(
         return true
     }
 
-    /** Changes only this app, anchored at its top-left cell; a failed resize leaves the layout untouched. */
+    /** Resizes [item] anchored at its top-left cell, pushing overlapping tiles downward; leaves the layout untouched if it cannot fit. */
     fun resizeApp(item: Shortcut, size: Pair<Int, Int>, others: List<HomeItem>): Boolean {
-        if (size !in Shortcut.SIZES || item.folder != null) return false
+        if (size !in Shortcut.SIZES || item.folder != null || others.any { it.isFace }) return false
         val (cols, rows) = grid ?: return false
         val current = cells[item.key] ?: return false
         val next = current.copy(w = size.first, h = size.second)
-        val occupied = others.filter { it.key != item.key }.mapNotNull { cells[it.key] }
-        if (others.any { it.isFace } || !next.fits(cols, if (scrolling) Int.MAX_VALUE else rows, occupied)) return false
-        set(item.key, next)
+        val pageCells = others.mapNotNull { o -> cells[o.key]?.let { o.key to it } }.toMap()
+        val pushed = pushDownCells(pageCells, item.key, next, cols, if (scrolling) Int.MAX_VALUE else rows) ?: return false
+        for ((key, cell) in pushed) set(key, cell)
         save()
         return true
     }

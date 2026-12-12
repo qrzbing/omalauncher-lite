@@ -17,8 +17,10 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
   `WidgetLayout` versions and saves each mode's cells and page choices separately for every screen; pinned membership stays shared.
   `home/layout.toml` edits the currently selected mode. Returning from apps or switching pages retains scroll position;
   pressing Home again returns to the configured home page's top.
-  Selected pinned apps show a corner size button that cycles through 1×1, 2×2 and 4×2 cells (width × height) when free space allows,
-  keeping layout changes local to that tile and upgrading cached icon bitmaps for larger tiles.
+  Selected pinned apps show a corner size button that cycles through 1×1, 2×2 and 4×2 cells (width × height),
+  upgrading cached icon bitmaps for larger tiles. Dragging or resizing tiles over other tiles cascades overlapping
+  tiles downward from the pre-drag snapshot without compacting empty gaps; dropping an app on another app or folder's
+  center still groups them.
   `ui/files/` contains the native configuration editor.
 - `apps/` handles Android apps, shortcuts, app usage and icon packs.
   `system/` handles Android permissions, notifications, sharing and locale.

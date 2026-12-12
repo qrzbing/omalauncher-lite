@@ -20,10 +20,12 @@ Home keeps each page's scroll position when you switch pages or return from an a
 pressing Home again returns to the configured home page's top.
 
 Long-press a pinned app and tap its bottom-right arrow to cycle through 1×1, 2×2 and 4×2 cells (width × height).
-Larger icons stay centered and follow the existing icon pack and theme. A resize needs free cells
-beside the app; the button skips sizes that cannot fit. If no other size fits, the layout stays unchanged
-and a message asks you to make room. Widgets keep their free resize handles.
-Moving an app keeps its chosen size. Each screen and scrolling mode saves its own arrangement and sizes.
+Larger icons stay centered and follow the existing icon pack and theme. Dragging or resizing a tile over
+another pushes overlapping tiles downward in place (previewed live while dragging, snapping back if you move
+away), without pulling other tiles upward into empty gaps. Drop an app onto the center of another app or folder
+to group them; drop near an edge to push downward instead. On one-screen pages, a push that would exceed the
+page height is refused (or swaps when dragging). Moving an app keeps its chosen size. Each screen and scrolling
+mode saves its own arrangement and sizes.
 
 ```toml
 version = 1

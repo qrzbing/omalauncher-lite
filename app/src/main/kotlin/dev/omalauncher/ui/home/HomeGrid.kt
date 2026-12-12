@@ -9,6 +9,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.foundation.pager.PagerState
 import android.os.SystemClock
 import android.widget.Toast
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,6 +34,7 @@ import dev.omalauncher.widgets.Folder
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.HomeItem
 import dev.omalauncher.widgets.WidgetLayout
+import dev.omalauncher.widgets.pushDownCells
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -208,6 +212,13 @@ internal data class GridPad(
 
 internal fun IntRect.has(p: Offset) = p.x >= left && p.x < right && p.y >= top && p.y < bottom
 
+/** Inner hit region used to distinguish dropping onto a tile's center (grouping) from pushing it down. */
+internal fun IntRect.inCenterZone(p: Offset, fraction: Float = 0.55f): Boolean {
+    val mx = width * (1f - fraction) / 2f
+    val my = height * (1f - fraction) / 2f
+    return p.x >= left + mx && p.x <= right - mx && p.y >= top + my && p.y <= bottom - my
+}
+
 /** Keep a draggable area even in a one-cell tile, and keep the button out of neighboring tiles. */
 internal fun appSizeButtonRect(tile: IntRect, maxEdge: Int): IntRect {
     val edge = minOf(maxEdge, (tile.width - 1) / 2, (tile.height - 1) / 2).coerceAtLeast(1)
@@ -273,6 +284,7 @@ internal class Arrange {
 
     var page by mutableIntStateOf(0)
     var preview by mutableStateOf<Cell?>(null)
+    var previewCells by mutableStateOf<Map<String, Cell>>(emptyMap())
     var swapWith by mutableStateOf<String?>(null)
 
     var grouping by mutableStateOf(false)
@@ -288,6 +300,7 @@ internal class Arrange {
     fun drop() {
         carry = null
         preview = null
+        previewCells = emptyMap()
         swapWith = null
         grouping = false
     }
@@ -416,7 +429,15 @@ internal fun HomeGrid(
 
         fun pageGrid(page: Int, base: Grid): Grid {
             if (!layout.scrolling || full(page)) return base
-            val used = itemsOn(page).maxOfOrNull { item -> layout.cell(item.key)?.let { if (item.resizable) it.bottom else it.y + 1 } ?: 0 } ?: 0
+            val preview = if (arrange.page == page && arrange.previewCells.isNotEmpty()) arrange.previewCells else null
+            val used =
+                maxOf(
+                    itemsOn(page).maxOfOrNull { item ->
+                        val c = preview?.get(item.key) ?: layout.cell(item.key)
+                        c?.let { if (item.resizable) it.bottom else it.y + 1 } ?: 0
+                    } ?: 0,
+                    preview?.values?.maxOfOrNull { it.bottom } ?: 0,
+                )
             val extra = if (arrange.carry != null || current.third != null) base.rows else 0
             return Grid(base.width, base.height - base.pad.top - base.pad.bottom, base.gap, base.pad.copy(top = 0, bottom = 0), base.cols,
                 used = maxOf(base.rows, used) + extra, per = base.per, scrolling = true)
@@ -530,6 +551,7 @@ internal fun HomeGrid(
                             if (page == null) {
                                 arrange.page = from
                                 arrange.preview = null
+                                arrange.previewCells = emptyMap()
                                 arrange.swapWith = null
                                 arrange.grouping = false
                                 continue
@@ -539,27 +561,52 @@ internal fun HomeGrid(
                             scrollEdge(page, position)
                             val at = contentAt(page, g.local(position, side))
                             val others = placedOn(page, g).filter { it.first.key != item.key }
+                            val otherCells = others.associate { it.first.key to it.second }
+                            val dropX = g.colLine(at - hold).coerceIn(0, (g.cols - cell.w).coerceAtLeast(0))
+                            val dropY = g.rowLine(at - hold).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
+                            val candidate = Cell(dropX, dropY, cell.w, cell.h)
                             val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
-                            val groups = item is Shortcut && (under?.first is Shortcut || under?.first is Folder)
-                            val target = under?.takeIf { groups || (!inFolder && !item.isFace && !it.first.isFace) }
-                            val swapped = target?.takeUnless { groups }?.let { swap(it, page, g) }
+                            val groupTarget = under?.takeIf { item is Shortcut && (it.first is Shortcut || it.first is Folder) && g.rect(it.first, it.second).inCenterZone(at) }
+                            val multiOverlap = (cell.w > 1 || cell.h > 1) && others.count { it.second.overlaps(candidate) } > 1
+                            val groups = groupTarget != null && !multiOverlap
                             val onlyFaces = isFacePage(page) && !item.isFace
-                            arrange.grouping = groups
-                            arrange.swapWith = target?.takeIf { groups || swapped != null }?.first?.key
-                            arrange.preview =
-                                if (onlyFaces) {
-                                    null
-                                } else if (under != null) {
-                                    if (groups) target?.second else swapped?.first
+                            val blockedByFace = onlyFaces || (item.isFace && others.isNotEmpty()) || (!item.isFace && others.any { it.first.isFace })
+                            if (blockedByFace) {
+                                arrange.grouping = false
+                                arrange.swapWith = null
+                                arrange.preview = null
+                                arrange.previewCells = emptyMap()
+                            } else if (groups) {
+                                arrange.grouping = true
+                                arrange.swapWith = groupTarget.first.key
+                                arrange.preview = groupTarget.second
+                                arrange.previewCells = emptyMap()
+                            } else {
+                                val pushed =
+                                    if (item.isFace) {
+                                        emptyMap()
+                                    } else {
+                                        pushDownCells(otherCells, item.key, candidate, g.cols, if (layout.scrolling) Int.MAX_VALUE else g.rows)
+                                    }
+                                if (pushed != null) {
+                                    arrange.grouping = false
+                                    arrange.swapWith = null
+                                    arrange.preview = candidate
+                                    arrange.previewCells = pushed
                                 } else {
-                                    val x = g.colLine(at - hold).coerceIn(0, (g.cols - cell.w).coerceAtLeast(0))
-                                    val y = g.rowLine(at - hold).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
-                                    Cell(x, y, cell.w, cell.h).takeIf { n -> others.none { it.second.overlaps(n) } }
+                                    val swapTarget = under?.takeIf { !inFolder && !item.isFace && !it.first.isFace }
+                                    val swapped = swapTarget?.let { swap(it, page, g) }
+                                    arrange.grouping = false
+                                    arrange.swapWith = swapTarget?.takeIf { swapped != null }?.first?.key
+                                    arrange.preview = swapped?.first
+                                    arrange.previewCells = emptyMap()
                                 }
+                            }
                         }
                         val page = arrange.page
                         val target = arrange.swapWith?.let { key -> itemsOn(page).firstOrNull { it.key == key } }
                         val drop = arrange.preview
+                        val pushed = arrange.previewCells
                         val grouping = arrange.grouping
                         arrange.drop()
                         when {
@@ -576,7 +623,10 @@ internal fun HomeGrid(
                                     }
                                 }
                             drop != null && moved -> {
-                                if (!item.isFace) layout.set(item.key, drop)
+                                if (!item.isFace) {
+                                    for ((k, c) in pushed) if (k != item.key) layout.set(k, c)
+                                    layout.set(item.key, drop)
+                                }
                                 if (page != from || inFolder) onMove(item, page)
                             }
                         }
@@ -720,20 +770,31 @@ internal fun HomeGrid(
                                 val edges = if (item.resizable && item !is Shortcut) sg.edges(edgesAt(rect, selAt, grab, sideGrab)) else Edges(false, false, false, false)
                                 when {
                                     edges.any -> {
-                                        val others = placedOn(shown[selSide], sg).filter { it.first.key != item.key }.map { it.second }
-                                        trackUntilUp(down.id, shown[selSide]) { position ->
-                                            val resizingGrid = pageGrid(shown[selSide], base)
-                                            val minW = item.minSize.first.coerceAtMost(resizingGrid.cols)
-                                            val minH = item.minSize.second
-                                            val p = contentAt(shown[selSide], sg.local(position, selSide))
-                                            val x0 = if (edges.left) resizingGrid.colLine(p).coerceAtMost(cell.right - minW) else cell.x
-                                            val x1 = if (edges.right) resizingGrid.colLine(p).coerceAtLeast(cell.x + minW) else cell.right
-                                            val y0 = if (edges.top) resizingGrid.rowLine(p).coerceAtMost(cell.bottom - minH) else cell.y
-                                            val y1 = if (edges.bottom) resizingGrid.rowLine(p).coerceAtLeast(cell.y + minH) else cell.bottom
-                                            val next = Cell(x0, y0, x1 - x0, y1 - y0)
-                                            if (others.none { it.overlaps(next) }) layout.set(item.key, next)
+                                        val startCells = placedOn(shown[selSide], sg).associate { it.first.key to it.second }
+                                        var latestCells: Map<String, Cell>? = null
+                                        try {
+                                            trackUntilUp(down.id, shown[selSide]) { position ->
+                                                val resizingGrid = pageGrid(shown[selSide], base)
+                                                val minW = item.minSize.first.coerceAtMost(resizingGrid.cols)
+                                                val minH = item.minSize.second
+                                                val p = contentAt(shown[selSide], sg.local(position, selSide))
+                                                val x0 = if (edges.left) resizingGrid.colLine(p).coerceAtMost(cell.right - minW) else cell.x
+                                                val x1 = if (edges.right) resizingGrid.colLine(p).coerceAtLeast(cell.x + minW) else cell.right
+                                                val y0 = if (edges.top) resizingGrid.rowLine(p).coerceAtMost(cell.bottom - minH) else cell.y
+                                                val y1 = if (edges.bottom) resizingGrid.rowLine(p).coerceAtLeast(cell.y + minH) else cell.bottom
+                                                val next = Cell(x0, y0, x1 - x0, y1 - y0)
+                                                val pushed = pushDownCells(startCells, item.key, next, resizingGrid.cols, if (layout.scrolling) Int.MAX_VALUE else resizingGrid.rows)
+                                                if (pushed != null) {
+                                                    latestCells = pushed
+                                                    arrange.page = shown[selSide]
+                                                    arrange.previewCells = pushed
+                                                }
+                                            }
+                                            latestCells?.forEach { (k, c) -> layout.set(k, c) }
+                                            layout.save()
+                                        } finally {
+                                            arrange.previewCells = emptyMap()
                                         }
-                                        layout.save()
                                     }
                                     rect.has(selAt) -> moveDrag(down.id, start, item, cell, shown[selSide], sg.screen(onScreen(shown[selSide], rect), selSide))
                                     else -> {
@@ -946,15 +1007,34 @@ private fun TiledPage(
             }
         }
         if (carried != null) DropPreview(page, grid, arrange)
-        val placed = layout.placed(items, grid)
+        val preview = if (arrange.page == page && arrange.previewCells.isNotEmpty()) arrange.previewCells else null
+        val placed =
+            if (preview == null) {
+                layout.placed(items, grid)
+            } else {
+                val owner = layout.owner(items)?.key
+                items.mapNotNull { item ->
+                    if (item.key == owner) {
+                        item to Cell(0, 0, grid.cols, grid.rows)
+                    } else {
+                        (preview[item.key] ?: layout.cell(item.key))?.let { item to grid.fit(it, item) }
+                    }
+                }
+            }
         for ((item, cell) in placed) {
             if (item.key == carried) continue
             val rect = grid.rect(item, cell)
             androidx.compose.runtime.key(item.key) {
+                val target = IntOffset(rect.left, rect.top)
+                val animated by animateIntOffsetAsState(
+                    targetValue = target,
+                    animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                )
+                val offset = if (item.key == selected && arrange.holding) target else animated
                 render(
                     item,
                     Modifier
-                        .offset { IntOffset(rect.left, rect.top) }
+                        .offset { offset }
                         .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() }),
                     selected == item.key || arrange.swapWith == item.key,
                 )
