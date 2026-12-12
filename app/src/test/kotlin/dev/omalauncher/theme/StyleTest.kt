@@ -99,6 +99,16 @@ class StyleTest {
         assertEquals(1, kept.problems.size)
         assertTrue(kept.style[Style.APP_ANIMATION])
     }
+
+    @Test fun promptBarShowsUnlessHidden() {
+        assertTrue(Style()[Style.PROMPT_BAR])
+        val decoded = StyleFile.decode(mapOf("home.prompt-bar" to false))
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertFalse(decoded.style[Style.PROMPT_BAR])
+        val kept = StyleFile.decode(mapOf("home.prompt-bar" to "no"), decoded.style)
+        assertEquals(1, kept.problems.size)
+        assertFalse(kept.style[Style.PROMPT_BAR])
+    }
     @Test fun removedExecutionSettingsAreReported() {
         val decoded = StyleFile.decode(mapOf("terminal.built-in" to true, "keybar.gaps-out" to 6.0, "window.keyboard-button" to false))
         assertEquals(listOf("terminal.built-in", "keybar.gaps-out", "window.keyboard-button"), decoded.problems.map { it.substringBefore(':') })

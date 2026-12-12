@@ -240,12 +240,33 @@ private val TWO_PAGES_MIN_WIDTH = 320.dp
  * (the grid's own gap comes before).
  * Added up in whole pixels, each part rounded as [SideRail] lays it out, so the grid ends exactly where the strip starts.
  */
+internal fun sideRailWidthPx(
+    showPromptBar: Boolean,
+    showRecentApps: Boolean,
+    stripPx: Int,
+    barPx: Int,
+    gapPx: Int,
+    outerPx: Int,
+): Int =
+    when {
+        showPromptBar && showRecentApps -> stripPx + gapPx + barPx + outerPx
+        showPromptBar -> barPx + outerPx
+        showRecentApps -> stripPx + outerPx
+        else -> 0
+    }
+
 @Composable
 internal fun sideWidth(runtime: Runtime): Dp {
     val strip = stripRoom(runtime, vertical = true)
     return with(LocalDensity.current) {
-        val gap = HomeGap.roundToPx()
-        ((if (LauncherStyle.recentApps) strip.roundToPx() + gap else 0) + PromptBarHeight.roundToPx() + EdgeGap.roundToPx()).toDp()
+        sideRailWidthPx(
+            showPromptBar = LauncherStyle.promptBar,
+            showRecentApps = LauncherStyle.recentApps,
+            stripPx = strip.roundToPx(),
+            barPx = PromptBarHeight.roundToPx(),
+            gapPx = HomeGap.roundToPx(),
+            outerPx = EdgeGap.roundToPx(),
+        ).toDp()
     }
 }
 
@@ -268,9 +289,11 @@ internal fun SideRail(
     ) {
         // Outward from the grid, like portrait from the grid down: the strip, then the bar. Keys come out of the grid
         // to the first of them there is.
-        val alone = !(LauncherStyle.recentApps && recentApps(runtime, 1).isNotEmpty())
+        val showPrompt = LauncherStyle.promptBar
+        val showRecent = LauncherStyle.recentApps
+        val alone = !(showRecent && recentApps(runtime, 1).isNotEmpty())
         val strip = @Composable {
-            if (LauncherStyle.recentApps) {
+            if (showRecent) {
                 RecentStrip(
                     runtime,
                     if (alone) Modifier else Modifier.focusRequester(state.stripEntry).focusGroup(),
@@ -281,15 +304,15 @@ internal fun SideRail(
             }
         }
         if (side == HomeSide.Left) {
-            Spacer(Modifier.width(EdgeGap))
-            PromptRail(runtime, state, side, alone)
-            Spacer(Modifier.width(HomeGap))
+            if (showPrompt || showRecent) Spacer(Modifier.width(EdgeGap))
+            if (showPrompt) PromptRail(runtime, state, side, alone)
+            if (showPrompt && showRecent) Spacer(Modifier.width(HomeGap))
             strip()
         } else {
             strip()
-            Spacer(Modifier.width(HomeGap))
-            PromptRail(runtime, state, side, alone)
-            Spacer(Modifier.width(EdgeGap))
+            if (showPrompt && showRecent) Spacer(Modifier.width(HomeGap))
+            if (showPrompt) PromptRail(runtime, state, side, alone)
+            if (showPrompt || showRecent) Spacer(Modifier.width(EdgeGap))
         }
     }
 }

@@ -25,4 +25,19 @@ class ScrollingGridTest {
         assertEquals(20, landscape.rowLine(androidx.compose.ui.geometry.Offset(b.left.toFloat(), b.top.toFloat())))
         assertTrue(landscape.contentHeight > landscape.height)
     }
+
+    @Test fun homeBottomPadMatchesVisibleBottomBars() {
+        assertEquals(12, homeBottomPad(hasSide = true, barRoomPx = 150, stripPx = 140, gapPx = 15, outerPx = 12))
+        assertEquals(305, homeBottomPad(hasSide = false, barRoomPx = 150, stripPx = 140, gapPx = 15, outerPx = 12))
+        assertEquals(150, homeBottomPad(hasSide = false, barRoomPx = 150, stripPx = 0, gapPx = 15, outerPx = 12))
+        assertEquals(167, homeBottomPad(hasSide = false, barRoomPx = 0, stripPx = 140, gapPx = 15, outerPx = 12))
+        assertEquals(12, homeBottomPad(hasSide = false, barRoomPx = 0, stripPx = 0, gapPx = 15, outerPx = 12))
+    }
+
+    @Test fun sideRailWidthMatchesVisibleLandscapeBars() {
+        assertEquals(287, sideRailWidthPx(showPromptBar = true, showRecentApps = true, stripPx = 140, barPx = 120, gapPx = 15, outerPx = 12))
+        assertEquals(132, sideRailWidthPx(showPromptBar = true, showRecentApps = false, stripPx = 140, barPx = 120, gapPx = 15, outerPx = 12))
+        assertEquals(152, sideRailWidthPx(showPromptBar = false, showRecentApps = true, stripPx = 140, barPx = 120, gapPx = 15, outerPx = 12))
+        assertEquals(0, sideRailWidthPx(showPromptBar = false, showRecentApps = false, stripPx = 140, barPx = 120, gapPx = 15, outerPx = 12))
+    }
 }

@@ -14,7 +14,8 @@ extend downward, in portrait and landscape, while keeping left/right paging. New
 then extend the page. Faces keep their own full-screen layouts and scrolling.
 The two modes save their arrangements separately; this file edits the selected mode.
 Adding or removing a tile applies to both modes, with new tiles placed automatically in the other one.
-Scrolling a tile's own list takes priority over scrolling home. The bar still opens the drawer.
+Scrolling a tile's own list takes priority over scrolling home. The bar still opens the drawer
+(or swipe up from the recent apps strip if `home.prompt-bar` is hidden in Style).
 Home keeps each page's scroll position when you switch pages or return from an app;
 pressing Home again returns to the configured home page's top.
 

@@ -297,11 +297,13 @@ fun HomeScreen(
             .collect { input.keyboardLeaving = it }
     }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val side = homeSide()
+    val showPrompt = LauncherStyle.promptBar
+    val showRecent = LauncherStyle.recentApps
+    val side = homeSide()?.takeIf { showPrompt || showRecent }
     val focusManager = LocalFocusManager.current
     val turned = homeTurned() && !scrolling
     val sideRoom = sideWidth(runtime)
-    val barRoom = with(density) { state.barHeight.takeIf { it > 0 }?.toDp() ?: (PromptBarHeight + HomeGap + EdgeGap) }
+    val barRoom = if (showPrompt) with(density) { state.barHeight.takeIf { it > 0 }?.toDp() ?: (PromptBarHeight + HomeGap + EdgeGap) } else 0.dp
     Box(
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
@@ -347,7 +349,7 @@ fun HomeScreen(
                     left = bars.getLeft(density, direction) + if (side == HomeSide.Left) sideRoom.roundToPx() else 0,
                     top = bars.getTop(density),
                     right = bars.getRight(density, direction) + if (side == HomeSide.Right) sideRoom.roundToPx() else 0,
-                    bottom = bars.getBottom(density) + if (side != null) 0 else barRoom.roundToPx(),
+                    bottom = bars.getBottom(density),
                 )
             }
         LeftToRight {
@@ -413,7 +415,8 @@ fun HomeScreen(
                 } }
             },
             render = { item, placed, selected -> HomeTile(item, placed, selected, runtime, state, arrange, turned) },
-            room = if (LauncherStyle.recentApps && side == null) stripRoom(runtime, vertical = false) else 0.dp,
+            barRoom = if (side == null) barRoom else 0.dp,
+            room = if (showRecent && side == null) stripRoom(runtime, vertical = false) else 0.dp,
             turned = turned,
             side = side,
             per = per,

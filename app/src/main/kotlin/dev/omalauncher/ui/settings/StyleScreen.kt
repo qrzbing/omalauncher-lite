@@ -155,6 +155,7 @@ fun StyleScreen(
             Flag(R.string.style_home_apps, R.string.style_boxed, R.string.style_icon_only, style, Style.APP_TILES)
             Flag(R.string.style_recent_apps, R.string.style_shown, R.string.style_hidden, style, Style.RECENT_APPS)
             if (style.style[Style.RECENT_APPS]) BarFileOption(runtime, onEdit, STRIP_TEXTS)
+            Flag(R.string.style_prompt_bar, R.string.style_shown, R.string.style_hidden, style, Style.PROMPT_BAR)
             Flag(R.string.style_empty_page_left, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_LEFT)
             Flag(R.string.style_empty_page_right, R.string.style_shown, R.string.style_hidden, style, Style.EMPTY_PAGE_RIGHT)
             Flag(R.string.style_vertical_scroll, R.string.style_on, R.string.style_off, style, Style.VERTICAL_SCROLL)
@@ -446,7 +447,7 @@ private fun HomePreview(runtime: Runtime) {
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(32.dp).tile())
+        if (LauncherStyle.promptBar) Box(Modifier.fillMaxWidth().height(32.dp).tile())
     }
 }
 

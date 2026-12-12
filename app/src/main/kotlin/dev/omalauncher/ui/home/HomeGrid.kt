@@ -182,6 +182,21 @@ private fun WidgetLayout.placed(
     return items.mapNotNull { item -> if (item.key == owner) item to Cell(0, 0, g.cols, g.rows) else cell(item.key)?.let { item to g.fit(it, item) } }
 }
 
+internal fun homeBottomPad(
+    hasSide: Boolean,
+    barRoomPx: Int,
+    stripPx: Int,
+    gapPx: Int,
+    outerPx: Int,
+): Int =
+    when {
+        hasSide -> outerPx
+        barRoomPx > 0 && stripPx > 0 -> barRoomPx + stripPx + gapPx
+        barRoomPx > 0 -> barRoomPx
+        stripPx > 0 -> outerPx + stripPx + gapPx
+        else -> outerPx
+    }
+
 @Immutable
 internal data class GridPad(
     val left: Int,
@@ -280,6 +295,7 @@ internal fun HomeGrid(
     onReorder: (Shortcut, String?) -> Unit,
     onRenameFolder: (Folder, String) -> Unit,
     modifier: Modifier = Modifier,
+    barRoom: Dp = 0.dp,
     room: Dp = 0.dp,
     turned: Boolean = false,
     side: HomeSide? = null,
@@ -317,7 +333,15 @@ internal fun HomeGrid(
                 left = keepClear.left + if (side == HomeSide.Left) gap else outer,
                 top = keepClear.top + outer,
                 right = keepClear.right + if (side == HomeSide.Right) gap else outer,
-                bottom = keepClear.bottom + with(density) { room.roundToPx() } + if (side == null) gap else outer,
+                bottom =
+                    keepClear.bottom +
+                        homeBottomPad(
+                            hasSide = side != null,
+                            barRoomPx = with(density) { barRoom.roundToPx() },
+                            stripPx = with(density) { room.roundToPx() },
+                            gapPx = gap,
+                            outerPx = outer,
+                        ),
             )
         val height = constraints.maxHeight
         val width = constraints.maxWidth / per

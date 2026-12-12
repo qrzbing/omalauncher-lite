@@ -55,7 +55,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
@@ -141,7 +143,17 @@ private fun DesktopScreen(
 
     val panelShown by remember(state) { derivedStateOf { state.drawer.value > 0.01f } }
     val drawerOpen by remember(state) { derivedStateOf { state.drawer.value >= 1f } }
-    LaunchedEffect(panelShown) { if (!panelShown) state.query = "" }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(panelShown) {
+        if (!panelShown) {
+            state.query = ""
+            if (!LauncherStyle.promptBar) {
+                focusManager.clearFocus()
+                keyboard?.hide()
+            }
+        }
+    }
 
     fun launch(hit: AppHit) {
         if (!hit.opensAnimated) {
@@ -216,7 +228,7 @@ private fun DesktopScreen(
     val locked = runtime.input.locked
     val side = homeSide()
     if (side != null && !panelShown) {
-        if (!runtime.input.typing) {
+        if (!runtime.input.typing && (LauncherStyle.recentApps || LauncherStyle.promptBar)) {
             CompositionLocalProvider(LocalBackdrop provides backdrop) {
                 LeftToRight {
                     SideRail(runtime, state, handlers, side, Modifier.fillMaxSize().graphicsLayer { translationX = state.barShift() * size.width }.safePadding().lockedTaps(locked))
@@ -251,12 +263,14 @@ private fun DesktopScreen(
                 }
             }
             if (!runtime.input.typing || runtime.input.keyboardLeaving) {
+                val showPrompt = LauncherStyle.promptBar || panelShown
                 Column(Modifier.graphicsLayer { if (!panelShown) translationX = state.barShift() * size.width }) {
                     CompositionLocalProvider(LocalBackdrop provides backdrop) {
                         if (LauncherStyle.recentApps && !drawerOpen) {
                             RecentStrip(
                                 runtime,
                                 Modifier
+                                    .then(if (showPrompt) Modifier else Modifier.padding(bottom = EdgeGap))
                                     .leavesWith(state)
                                     .homeSwipe(runtime, state, enabled = !locked)
                                     .lockedTaps(locked)
@@ -265,7 +279,9 @@ private fun DesktopScreen(
                                 home = state.homeEntry,
                             )
                         }
-                        PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                        if (showPrompt) {
+                            PromptBar(runtime, state, modifier = Modifier.homeSwipe(runtime, state, enabled = !locked).lockedTaps(locked))
+                        }
                     }
                 }
             }
