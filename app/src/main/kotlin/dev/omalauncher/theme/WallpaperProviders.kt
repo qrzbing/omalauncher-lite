@@ -9,12 +9,18 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CancellationException
 import kotlin.math.max
 import kotlin.random.Random
 
@@ -172,11 +178,69 @@ internal object WallpaperProtobuf {
     }
 }
 
+internal class FetchControl {
+    private val cancelled = AtomicBoolean(false)
+    private val active = AtomicReference<HttpURLConnection?>(null)
+
+    val isCancelled: Boolean
+        get() = cancelled.get()
+
+    fun checkActive() {
+        if (cancelled.get()) throw CancellationException("Wallpaper fetch cancelled")
+    }
+
+    fun attach(conn: HttpURLConnection) {
+        active.set(conn)
+        if (cancelled.get()) {
+            active.compareAndSet(conn, null)
+            WallpaperIO.disconnectAsync(conn)
+            throw CancellationException("Wallpaper fetch cancelled")
+        }
+    }
+
+    fun detach(conn: HttpURLConnection) {
+        active.compareAndSet(conn, null)
+    }
+
+    fun cancel() {
+        cancelled.set(true)
+        active.getAndSet(null)?.let(WallpaperIO::disconnectAsync)
+    }
+}
+
 internal object WallpaperIO {
+    class HttpStatusException(
+        val code: Int,
+        val url: String,
+    ) : IOException("HTTP $code for $url")
+
     private const val USER_AGENT = "Omalauncher-Wallpaper/1.0"
     private const val MAX_IMAGE_BYTES = 40L * 1024L * 1024L
     private const val MIN_IMAGE_BYTES = 1024L
     private const val MAX_REDIRECTS = 5
+    internal const val MAX_CONNECT_TIMEOUT_MS = 3_500
+    internal const val MAX_HEADER_TIMEOUT_MS = 6_000
+
+    private val watchdog =
+        Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "wallpaper-http-timeout").apply { isDaemon = true }
+        }
+
+    private val disconnectPool =
+        Executors.newCachedThreadPool { r ->
+            Thread(r, "wallpaper-http-cancel").apply { isDaemon = true }
+        }
+
+    fun disconnectAsync(conn: HttpURLConnection) {
+        disconnectPool.execute {
+            try {
+                conn.disconnect()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun isTransportFailure(error: Throwable): Boolean = error is IOException && error !is HttpStatusException
 
     val CHROME_FILTERING_LABELS =
         listOf(
@@ -253,13 +317,30 @@ internal object WallpaperIO {
         data: ByteArray? = null,
         headers: Map<String, String> = emptyMap(),
         timeoutMs: Int = 20_000,
+        control: FetchControl = FetchControl(),
     ): ByteArray {
-        val conn = openWithRedirects(url, data, headers, timeoutMs)
+        control.checkActive()
+        val headerTimeoutMs = minOf(timeoutMs, MAX_HEADER_TIMEOUT_MS).coerceAtLeast(1_000)
+        val conn = openWithRedirects(url, data, headers, timeoutMs, headerTimeoutMs, control)
         try {
             val code = conn.responseCode
-            if (code !in 200..299) throw IOException("HTTP $code for $url")
-            return conn.inputStream.use { it.readBytes() }
+            if (code !in 200..299) throw HttpStatusException(code, url)
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            conn.inputStream.use { input ->
+                while (true) {
+                    control.checkActive()
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                }
+            }
+            return out.toByteArray()
+        } catch (e: IOException) {
+            if (control.isCancelled) throw CancellationException("Wallpaper fetch cancelled")
+            throw e
         } finally {
+            control.detach(conn)
             conn.disconnect()
         }
     }
@@ -269,7 +350,9 @@ internal object WallpaperIO {
         dest: File,
         timeoutMs: Int = 20_000,
         reuseExisting: Boolean = true,
+        control: FetchControl = FetchControl(),
     ): File {
+        control.checkActive()
         if (reuseExisting && isValidImageFile(dest)) {
             dest.setLastModified(System.currentTimeMillis())
             return dest
@@ -277,15 +360,17 @@ internal object WallpaperIO {
         dest.parentFile?.mkdirs()
         val tmp = File(dest.parentFile, ".${dest.name}.${UUID.randomUUID().toString().take(8)}.tmp")
         try {
-            val conn = openWithRedirects(url, null, emptyMap(), timeoutMs)
+            val headerTimeoutMs = minOf(timeoutMs, MAX_HEADER_TIMEOUT_MS).coerceAtLeast(1_000)
+            val conn = openWithRedirects(url, null, emptyMap(), timeoutMs, headerTimeoutMs, control)
             try {
                 val code = conn.responseCode
-                if (code !in 200..299) throw IOException("HTTP $code for $url")
+                if (code !in 200..299) throw HttpStatusException(code, url)
                 var total = 0L
                 val buf = ByteArray(16 * 1024)
                 conn.inputStream.use { input ->
                     tmp.outputStream().use { output ->
                         while (true) {
+                            control.checkActive()
                             val n = input.read(buf)
                             if (n < 0) break
                             total += n
@@ -294,7 +379,11 @@ internal object WallpaperIO {
                         }
                     }
                 }
+            } catch (e: IOException) {
+                if (control.isCancelled) throw CancellationException("Wallpaper fetch cancelled")
+                throw e
             } finally {
+                control.detach(conn)
                 conn.disconnect()
             }
             if (!isValidImageFile(tmp)) throw IOException("Downloaded file is not a valid image: $url")
@@ -314,27 +403,68 @@ internal object WallpaperIO {
         startUrl: String,
         data: ByteArray?,
         headers: Map<String, String>,
-        timeoutMs: Int,
+        readTimeoutMs: Int,
+        headerTimeoutMs: Int,
+        control: FetchControl,
     ): HttpURLConnection {
         var current = startUrl
         var method = if (data != null) "POST" else "GET"
         var body = data
+        val headerDeadline = System.currentTimeMillis() + headerTimeoutMs
         repeat(MAX_REDIRECTS + 1) { hop ->
-            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = timeoutMs
-                readTimeout = timeoutMs
-                requestMethod = method
-                setRequestProperty("User-Agent", USER_AGENT)
-                for ((k, v) in headers) setRequestProperty(k, v)
-                if (body != null) {
-                    doOutput = true
-                    outputStream.use { it.write(body) }
+            control.checkActive()
+            val remaining = (headerDeadline - System.currentTimeMillis()).toInt()
+            if (remaining <= 0) throw SocketTimeoutException("Connection timed out for $current")
+            val conn =
+                (URL(current).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = minOf(remaining, MAX_CONNECT_TIMEOUT_MS).coerceAtLeast(500)
+                    readTimeout = readTimeoutMs
+                    requestMethod = method
+                    setRequestProperty("User-Agent", USER_AGENT)
+                    for ((k, v) in headers) setRequestProperty(k, v)
+                    if (body != null) doOutput = true
                 }
-            }
-            val code = conn.responseCode
+            control.attach(conn)
+            val headerDone = AtomicBoolean(false)
+            val timedOut = AtomicBoolean(false)
+            val task =
+                watchdog.schedule(
+                    {
+                        if (headerDone.compareAndSet(false, true)) {
+                            timedOut.set(true)
+                            disconnectAsync(conn)
+                        }
+                    },
+                    remaining.toLong(),
+                    TimeUnit.MILLISECONDS,
+                )
+            val code =
+                try {
+                    if (body != null) {
+                        conn.outputStream.use { it.write(body) }
+                    }
+                    conn.responseCode.also {
+                        if (!headerDone.compareAndSet(false, true)) {
+                            throw SocketTimeoutException("Connection timed out for $current")
+                        }
+                    }
+                } catch (e: IOException) {
+                    headerDone.set(true)
+                    control.detach(conn)
+                    try {
+                        conn.disconnect()
+                    } catch (_: Exception) {
+                    }
+                    if (control.isCancelled) throw CancellationException("Wallpaper fetch cancelled")
+                    if (timedOut.get()) throw SocketTimeoutException("Connection timed out for $current")
+                    throw e
+                } finally {
+                    task.cancel(false)
+                }
             if (code in setOf(301, 302, 303, 307, 308)) {
                 val loc = conn.getHeaderField("Location")
+                control.detach(conn)
                 conn.disconnect()
                 if (loc.isNullOrBlank() || hop == MAX_REDIRECTS) throw IOException("Redirect failed ($code) for $current")
                 current = URL(URL(current), loc).toString()
@@ -476,8 +606,9 @@ internal class BingWallpaperProvider(
     fun fetch(
         history: Set<String>,
         random: Random = Random.Default,
+        control: FetchControl = FetchControl(),
     ): WallpaperFetchResult {
-        val catalog = loadCatalog()
+        val catalog = loadCatalog(control)
         val indices = catalog.indices.shuffled(random)
         val chosen =
             indices.firstOrNull { "bing:${catalog[it].id}" !in history }?.let { catalog[it] }
@@ -485,8 +616,9 @@ internal class BingWallpaperProvider(
         val dest = File(imagesDir, "${chosen.id}.jpg")
         var lastErr: Exception? = null
         for (url in listOf(chosen.url, chosen.fallbackUrl).filter { it.isNotBlank() }) {
+            control.checkActive()
             try {
-                val file = WallpaperIO.downloadImage(url, dest, timeoutMs)
+                val file = WallpaperIO.downloadImage(url, dest, timeoutMs, control = control)
                 return WallpaperFetchResult(
                     source = WallpaperConfig.SOURCE_BING,
                     itemKey = "bing:${chosen.id}",
@@ -494,8 +626,11 @@ internal class BingWallpaperProvider(
                     title = chosen.title,
                     attribution = chosen.attribution,
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 lastErr = e
+                if (WallpaperIO.isTransportFailure(e)) break
             }
         }
         throw IOException("Bing wallpaper download failed: ${lastErr?.message}", lastErr)
@@ -509,7 +644,7 @@ internal class BingWallpaperProvider(
         val attribution: String,
     )
 
-    private fun loadCatalog(): List<Item> {
+    private fun loadCatalog(control: FetchControl): List<Item> {
         val base = config.baseUrl.trimEnd('/')
         val sig = sha256Hex("$base|${config.markets.sorted().joinToString(",")}|${config.days}").take(12)
         val cacheName = "bing_$sig.json"
@@ -517,8 +652,15 @@ internal class BingWallpaperProvider(
 
         val dedup = LinkedHashMap<String, Item>()
         for (market in config.markets) {
-            runCatching { fetchMarket(base, market, config.days) }.getOrNull()?.forEach { item ->
-                dedup.putIfAbsent(item.id, item)
+            control.checkActive()
+            try {
+                fetchMarket(base, market, config.days, control).forEach { item ->
+                    dedup.putIfAbsent(item.id, item)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (WallpaperIO.isTransportFailure(e)) break
             }
         }
         if (dedup.isNotEmpty()) {
@@ -534,10 +676,11 @@ internal class BingWallpaperProvider(
         base: String,
         market: String,
         days: Int,
+        control: FetchControl,
     ): List<Item> {
         val n = days.coerceIn(1, 8)
         val mkt = URLEncoder.encode(market, "UTF-8")
-        val raw = WallpaperIO.httpFetch("$base/HPImageArchive.aspx?format=js&idx=0&n=$n&uhd=1&mkt=$mkt", timeoutMs = timeoutMs)
+        val raw = WallpaperIO.httpFetch("$base/HPImageArchive.aspx?format=js&idx=0&n=$n&uhd=1&mkt=$mkt", timeoutMs = timeoutMs, control = control)
         val arr = JSONObject(raw.toString(Charsets.UTF_8)).optJSONArray("images") ?: return emptyList()
         val out = ArrayList<Item>(arr.length())
         for (i in 0 until arr.length()) {
@@ -588,7 +731,7 @@ internal class ChromeNtpWallpaperProvider(
     private val imagesDir: File,
     private val timeoutMs: Int,
 ) {
-    fun listCollections(): List<WallpaperProtobuf.ChromeCollection> {
+    fun listCollections(control: FetchControl = FetchControl()): List<WallpaperProtobuf.ChromeCollection> {
         val base = config.baseUrl.trimEnd('/')
         val out = ByteArrayOutputStream()
         out.write(WallpaperProtobuf.encodeString(1, config.language))
@@ -601,6 +744,7 @@ internal class ChromeNtpWallpaperProvider(
                 data = out.toByteArray(),
                 headers = mapOf("Content-Type" to "application/x-protobuf"),
                 timeoutMs = timeoutMs,
+                control = control,
             )
         return WallpaperProtobuf.decodeCollections(raw)
     }
@@ -610,27 +754,47 @@ internal class ChromeNtpWallpaperProvider(
         height: Int,
         history: Set<String>,
         random: Random = Random.Default,
+        control: FetchControl = FetchControl(),
     ): WallpaperFetchResult {
-        val collections = resolveCollections()
-        val catalogs = loadCatalogs(collections)
-        val colIds = catalogs.keys.toList().shuffled(random)
-        var chosen: Item? = null
-        for (cid in colIds) {
-            val items = catalogs[cid].orEmpty().shuffled(random)
-            val pick = items.firstOrNull { "chrome:${it.assetId}" !in history }
+        val base = config.baseUrl.trimEnd('/')
+        val collections = resolveCollections(control).shuffled(random)
+        var fallbackCandidate: Item? = null
+        var lastErr: Exception? = null
+        // Load collections lazily so one unreachable host fails fast instead of timing out across every collection.
+        for (cid in collections) {
+            control.checkActive()
+            val items =
+                try {
+                    loadCollection(base, cid, control)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastErr = e
+                    if (WallpaperIO.isTransportFailure(e)) break
+                    continue
+                }
+            if (items.isEmpty()) continue
+            val shuffled = items.shuffled(random)
+            val pick = shuffled.firstOrNull { "chrome:${it.assetId}" !in history }
             if (pick != null) {
-                chosen = pick
-                break
+                return downloadItem(pick, width, height, control)
             }
+            if (fallbackCandidate == null) fallbackCandidate = shuffled.first()
         }
-        if (chosen == null) {
-            val fallbackList = catalogs[colIds.first()].orEmpty()
-            chosen = fallbackList[random.nextInt(fallbackList.size)]
-        }
+        val chosen = fallbackCandidate ?: throw IOException("Failed to fetch Chrome NTP collections", lastErr)
+        return downloadItem(chosen, width, height, control)
+    }
+
+    private fun downloadItem(
+        chosen: Item,
+        width: Int,
+        height: Int,
+        control: FetchControl,
+    ): WallpaperFetchResult {
         val dlUrl = WallpaperIO.addGoogleImageOptions(chosen.imageUrl, width, height)
         val filename =
             "${WallpaperIO.safeFilenamePart(chosen.collection)}_${WallpaperIO.safeFilenamePart(chosen.assetId)}_${width}x$height.jpg"
-        val file = WallpaperIO.downloadImage(dlUrl, File(imagesDir, filename), timeoutMs)
+        val file = WallpaperIO.downloadImage(dlUrl, File(imagesDir, filename), timeoutMs, control = control)
         return WallpaperFetchResult(
             source = WallpaperConfig.SOURCE_CHROME,
             itemKey = "chrome:${chosen.assetId}",
@@ -648,41 +812,41 @@ internal class ChromeNtpWallpaperProvider(
         val collection: String,
     )
 
-    private fun resolveCollections(): List<String> {
+    private fun resolveCollections(control: FetchControl): List<String> {
         val configured = config.collections
         if (configured.isNotEmpty() && "all" !in configured) return configured
-        val discovered = listCollections().map { it.id }
+        val discovered = listCollections(control).map { it.id }
         if (discovered.isEmpty()) throw IOException("No Chrome NTP collections available")
         return discovered
     }
 
-    private fun loadCatalogs(collections: List<String>): Map<String, List<Item>> {
-        val base = config.baseUrl.trimEnd('/')
-        val result = LinkedHashMap<String, List<Item>>()
-        for (cid in collections) {
-            val sig = sha256Hex("$base|${config.language}|$cid").take(12)
-            val cacheName = "chrome_${WallpaperIO.safeFilenamePart(cid)}_$sig.json"
-            val cached = catalogCache.readFresh(cacheName, config.catalogTtlHours)?.let { parseItems(it, cid) }
-            if (!cached.isNullOrEmpty()) {
-                result[cid] = cached
-                continue
-            }
-            val fetched = runCatching { fetchCollectionImages(base, cid) }.getOrNull()
-            if (!fetched.isNullOrEmpty()) {
+    private fun loadCollection(
+        base: String,
+        cid: String,
+        control: FetchControl,
+    ): List<Item> {
+        val sig = sha256Hex("$base|${config.language}|$cid").take(12)
+        val cacheName = "chrome_${WallpaperIO.safeFilenamePart(cid)}_$sig.json"
+        catalogCache.readFresh(cacheName, config.catalogTtlHours)?.let { return parseItems(it, cid) }
+        try {
+            val fetched = fetchCollectionImages(base, cid, control)
+            if (fetched.isNotEmpty()) {
                 catalogCache.write(cacheName, encodeItems(fetched))
-                result[cid] = fetched
-                continue
+                return fetched
             }
-            val stale = catalogCache.readStale(cacheName)?.let { parseItems(it, cid) }
-            if (!stale.isNullOrEmpty()) result[cid] = stale
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            catalogCache.readStale(cacheName)?.let { return parseItems(it, cid) }
+            throw e
         }
-        if (result.isEmpty()) throw IOException("Failed to fetch Chrome NTP collections")
-        return result
+        return catalogCache.readStale(cacheName)?.let { parseItems(it, cid) }.orEmpty()
     }
 
     private fun fetchCollectionImages(
         base: String,
         collectionId: String,
+        control: FetchControl,
     ): List<Item> {
         val out = ByteArrayOutputStream()
         out.write(WallpaperProtobuf.encodeString(1, collectionId))
@@ -693,6 +857,7 @@ internal class ChromeNtpWallpaperProvider(
                 data = out.toByteArray(),
                 headers = mapOf("Content-Type" to "application/x-protobuf"),
                 timeoutMs = timeoutMs,
+                control = control,
             )
         val items = ArrayList<Item>()
         for (f in WallpaperProtobuf.parse(raw)) {
@@ -741,25 +906,28 @@ internal class EarthViewWallpaperProvider(
     fun fetch(
         history: Set<String>,
         random: Random = Random.Default,
+        control: FetchControl = FetchControl(),
     ): WallpaperFetchResult {
         val base = config.baseUrl.trimEnd('/')
-        val slugs = loadSlugs(base)
-        val sample = slugs.shuffled(random).take(16)
-        val ordered = sample.filter { "earthview:$it" !in history } + sample.filter { "earthview:$it" in history }
+        val slugs = loadSlugs(base, control)
+        val fresh = slugs.filter { "earthview:$it" !in history }
+        val pool = if (fresh.isNotEmpty()) fresh else slugs
+        val ordered = pool.shuffled(random).take(MAX_ITEM_ATTEMPTS)
         var lastErr: Exception? = null
         for (slug in ordered) {
+            control.checkActive()
             try {
-                val raw = WallpaperIO.httpFetch("$base/_api/${URLEncoder.encode(slug, "UTF-8")}.json", timeoutMs = timeoutMs)
+                val raw = WallpaperIO.httpFetch("$base/_api/${URLEncoder.encode(slug, "UTF-8")}.json", timeoutMs = timeoutMs, control = control)
                 val detail = JSONObject(raw.toString(Charsets.UTF_8))
                 var photoUrl = detail.optString("photoUrl", "").trim()
-                if (photoUrl.isBlank()) throw IOException("Missing photoUrl for $slug")
+                if (photoUrl.isBlank()) throw IllegalStateException("Missing photoUrl for $slug")
                 if (photoUrl.startsWith("//")) {
                     photoUrl = "https:$photoUrl"
                 } else if (!photoUrl.startsWith("http://") && !photoUrl.startsWith("https://")) {
                     photoUrl = "https://$photoUrl"
                 }
                 val photoId = WallpaperIO.safeFilenamePart(detail.optString("id", "").ifBlank { slug })
-                val file = WallpaperIO.downloadImage(photoUrl, File(imagesDir, "$photoId.jpg"), timeoutMs)
+                val file = WallpaperIO.downloadImage(photoUrl, File(imagesDir, "$photoId.jpg"), timeoutMs, control = control)
                 val place = listOf(detail.optString("region", ""), detail.optString("country", "")).filter { it.isNotBlank() && it != "-" }.joinToString(", ")
                 val title = detail.optString("name", "").ifBlank { place.ifBlank { slug } }
                 return WallpaperFetchResult(
@@ -769,19 +937,25 @@ internal class EarthViewWallpaperProvider(
                     title = title,
                     attribution = detail.optString("attribution", ""),
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 lastErr = e
+                if (WallpaperIO.isTransportFailure(e)) break
             }
         }
         throw IOException("Earth View wallpaper download failed: ${lastErr?.message}", lastErr)
     }
 
-    private fun loadSlugs(base: String): List<String> {
+    private fun loadSlugs(
+        base: String,
+        control: FetchControl,
+    ): List<String> {
         val cacheName = "earthview_${sha256Hex(base).take(12)}.json"
         catalogCache.readFresh(cacheName, config.catalogTtlHours)?.let { return parseSlugs(it) }
         val fetched =
-            runCatching {
-                val raw = WallpaperIO.httpFetch("$base/_api/photos.json", timeoutMs = timeoutMs)
+            try {
+                val raw = WallpaperIO.httpFetch("$base/_api/photos.json", timeoutMs = timeoutMs, control = control)
                 val arr = JSONArray(raw.toString(Charsets.UTF_8))
                 val slugs = ArrayList<String>(arr.length())
                 for (i in 0 until arr.length()) {
@@ -789,7 +963,11 @@ internal class EarthViewWallpaperProvider(
                     if (slug.isNotBlank()) slugs += slug
                 }
                 slugs
-            }.getOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
         if (!fetched.isNullOrEmpty()) {
             val arr = JSONArray()
             for (s in fetched) arr.put(s)
@@ -802,6 +980,10 @@ internal class EarthViewWallpaperProvider(
 
     private fun parseSlugs(arr: JSONArray): List<String> =
         (0 until arr.length()).mapNotNull { i -> arr.optString(i, "").takeIf { it.isNotBlank() } }
+
+    private companion object {
+        const val MAX_ITEM_ATTEMPTS = 3
+    }
 }
 
 internal class CustomUrlWallpaperProvider(
@@ -809,17 +991,21 @@ internal class CustomUrlWallpaperProvider(
     private val imagesDir: File,
     private val timeoutMs: Int,
 ) {
-    fun fetch(random: Random = Random.Default): WallpaperFetchResult {
+    fun fetch(
+        random: Random = Random.Default,
+        control: FetchControl = FetchControl(),
+    ): WallpaperFetchResult {
         val urls = config.urls.filter { it.startsWith("http://") || it.startsWith("https://") }
         if (urls.isEmpty()) throw IOException("No custom wallpaper URLs configured")
         val shuffled = urls.shuffled(random)
         var lastErr: Exception? = null
         for (url in shuffled) {
+            control.checkActive()
             try {
                 // Random-redirect APIs return a fresh image from the same URL, so always fetch anew.
                 val token = UUID.randomUUID().toString().take(8)
                 val dest = File(imagesDir, "custom_${sha256Hex(url).take(8)}_$token.jpg")
-                val file = WallpaperIO.downloadImage(url, dest, timeoutMs, reuseExisting = false)
+                val file = WallpaperIO.downloadImage(url, dest, timeoutMs, reuseExisting = false, control = control)
                 val host = runCatching { URL(url).host }.getOrDefault(url)
                 return WallpaperFetchResult(
                     source = WallpaperConfig.SOURCE_CUSTOM,
@@ -828,6 +1014,8 @@ internal class CustomUrlWallpaperProvider(
                     title = host,
                     attribution = url,
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 lastErr = e
             }
@@ -850,14 +1038,16 @@ internal class LocalFolderWallpaperProvider(
     fun fetch(
         history: Set<String>,
         random: Random = Random.Default,
+        control: FetchControl = FetchControl(),
     ): WallpaperFetchResult {
         if (config.folders.isEmpty()) throw IOException("No local wallpaper folders configured")
         val entries = ArrayList<DocEntry>()
         for (folder in config.folders) {
+            control.checkActive()
             val treeUri = runCatching { Uri.parse(folder) }.getOrNull() ?: continue
             val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: continue
             val label = WallpaperIO.folderDisplayName(folder)
-            scanDirectory(treeUri, rootDocId, label, depth = 0, out = entries)
+            scanDirectory(treeUri, rootDocId, label, depth = 0, out = entries, control = control)
         }
         if (entries.isEmpty()) throw IOException("No images found in configured local folders")
         val shuffled = entries.shuffled(random)
@@ -869,7 +1059,17 @@ internal class LocalFolderWallpaperProvider(
             val tmp = File(dest.parentFile, ".${dest.name}.${UUID.randomUUID().toString().take(8)}.tmp")
             try {
                 val input = context.contentResolver.openInputStream(chosen.uri) ?: throw IOException("Cannot read ${chosen.name}")
-                input.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+                input.use { i ->
+                    tmp.outputStream().use { out ->
+                        val buf = ByteArray(16 * 1024)
+                        while (true) {
+                            control.checkActive()
+                            val n = i.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                        }
+                    }
+                }
                 if (!WallpaperIO.isValidImageFile(tmp)) throw IOException("Not a valid image: ${chosen.name}")
                 if (dest.exists()) dest.delete()
                 if (!tmp.renameTo(dest)) {
@@ -898,7 +1098,9 @@ internal class LocalFolderWallpaperProvider(
         folderLabel: String,
         depth: Int,
         out: MutableList<DocEntry>,
+        control: FetchControl,
     ) {
+        control.checkActive()
         if (depth > MAX_DEPTH || out.size >= MAX_FILES) return
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
         val projection =
@@ -913,19 +1115,20 @@ internal class LocalFolderWallpaperProvider(
                 val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
                 val mimeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
                 while (cursor.moveToNext() && out.size < MAX_FILES) {
+                    control.checkActive()
                     val childId = if (idIdx >= 0) cursor.getString(idIdx) else null
                     val name = if (nameIdx >= 0) cursor.getString(nameIdx) else null
                     val mime = if (mimeIdx >= 0) cursor.getString(mimeIdx) else null
                     if (childId.isNullOrBlank() || name.isNullOrBlank() || name.startsWith(".")) continue
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        scanDirectory(treeUri, childId, folderLabel, depth + 1, out)
+                        scanDirectory(treeUri, childId, folderLabel, depth + 1, out, control)
                     } else if (WallpaperIO.isImageMimeOrName(mime, name)) {
                         val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
                         out += DocEntry(docUri, name, folderLabel)
                     }
                 }
             }
-        }.getOrNull()
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     private companion object {

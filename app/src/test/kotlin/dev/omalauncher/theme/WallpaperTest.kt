@@ -1,19 +1,28 @@
 package dev.omalauncher.theme
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 class WallpaperTest {
@@ -304,6 +313,285 @@ class WallpaperTest {
             assertTrue(WallpaperIO.isValidImageFile(customRes.file))
         } finally {
             server.stop(0)
+        }
+    }
+
+    @Test fun cooldownPrioritizationAndForegroundTimerBackoff() {
+        val now = 1_000_000L
+        assertEquals(
+            listOf("bing", "chrome", "earthview"),
+            prioritizeReadySources(
+                ordered = listOf("chrome", "earthview", "bing"),
+                cooldownUntil = mapOf("chrome" to now + 60_000L, "earthview" to now + 60_000L),
+                nowMs = now,
+            ),
+        )
+        assertEquals(
+            listOf("chrome", "bing"),
+            prioritizeReadySources(
+                ordered = listOf("chrome", "bing"),
+                cooldownUntil = mapOf("chrome" to now - 1L),
+                nowMs = now,
+            ),
+        )
+        assertEquals(
+            listOf("chrome", "earthview"),
+            prioritizeReadySources(
+                ordered = listOf("chrome", "earthview"),
+                cooldownUntil = mapOf("chrome" to now + 60_000L, "earthview" to now + 60_000L),
+                nowMs = now,
+            ),
+        )
+
+        // When overdue and a previous auto attempt failed, respect retry backoff instead of spinning every 5s.
+        assertEquals(
+            300_000L,
+            nextForegroundWaitMs(
+                intervalMinutes = 30,
+                lastRotatedAt = 0L,
+                retryAfterMs = now + 300_000L,
+                nowMs = now,
+            ),
+        )
+        // When recently rotated, wait until the interval elapses.
+        assertEquals(
+            20 * 60_000L,
+            nextForegroundWaitMs(
+                intervalMinutes = 30,
+                lastRotatedAt = now - 10 * 60_000L,
+                retryAfterMs = 0L,
+                nowMs = now,
+            ),
+        )
+        // Overdue without backoff clamps to minWaitMs.
+        assertEquals(
+            5_000L,
+            nextForegroundWaitMs(
+                intervalMinutes = 30,
+                lastRotatedAt = now - 60 * 60_000L,
+                retryAfterMs = 0L,
+                nowMs = now,
+            ),
+        )
+    }
+
+    @Test fun providersFailFastOnTransportErrorsAndLoadChromeLazily() {
+        val jpeg = fakeJpeg(4096)
+        // Silent stalling socket counts exact connection attempts so we prove transport errors abort after 1 try.
+        val stallAttempts = AtomicInteger(0)
+        val stallSockets = ArrayList<java.net.Socket>()
+        val stallServer = ServerSocket(0, 8, InetAddress.getLoopbackAddress())
+        val stallAcceptor =
+            Thread {
+                while (!stallServer.isClosed) {
+                    try {
+                        val s = stallServer.accept()
+                        synchronized(stallSockets) { stallSockets += s }
+                        stallAttempts.incrementAndGet()
+                    } catch (_: IOException) {
+                        break
+                    }
+                }
+            }.apply {
+                isDaemon = true
+                start()
+            }
+        val stallBase = "http://127.0.0.1:${stallServer.localPort}"
+        val catalogs = WallpaperCatalogCache(tmp.newFolder("fast-fail-catalogs"))
+        val images = tmp.newFolder("fast-fail-images")
+
+        try {
+            // Pre-seed EarthView catalog with 20 slugs; transport timeout must abort on the 1st slug, not loop 16 times.
+            val slugArr = JSONArray().apply { repeat(20) { i -> put("slug-$i") } }
+            catalogs.write("earthview_${sha256Hex(stallBase).take(12)}.json", slugArr)
+            try {
+                EarthViewWallpaperProvider(
+                    EarthViewSourceConfig(baseUrl = stallBase),
+                    catalogs,
+                    File(images, "earthview"),
+                    1_000,
+                ).fetch(emptySet(), Random(1))
+                fail("Expected EarthView transport failure")
+            } catch (_: IOException) {
+                // Expected.
+            }
+            assertEquals(1, stallAttempts.get())
+
+            // Chrome with 4 collections must abort after 1 transport timeout, not 4.
+            stallAttempts.set(0)
+            try {
+                ChromeNtpWallpaperProvider(
+                    ChromeSourceConfig(collections = listOf("c1", "c2", "c3", "c4"), baseUrl = stallBase),
+                    catalogs,
+                    File(images, "chrome-fail"),
+                    1_000,
+                ).fetch(1440, 2560, emptySet(), Random(1))
+                fail("Expected Chrome transport failure")
+            } catch (_: IOException) {
+                // Expected.
+            }
+            assertEquals(1, stallAttempts.get())
+
+            // Bing with 5 markets must abort after 1 transport timeout, not 5.
+            stallAttempts.set(0)
+            try {
+                BingWallpaperProvider(
+                    BingSourceConfig(markets = listOf("zh-CN", "en-US", "ja-JP", "de-DE", "en-GB"), baseUrl = stallBase),
+                    catalogs,
+                    File(images, "bing-fail"),
+                    1_000,
+                ).fetch(emptySet(), Random(1))
+                fail("Expected Bing transport failure")
+            } catch (_: IOException) {
+                // Expected.
+            }
+            assertEquals(1, stallAttempts.get())
+        } finally {
+            try {
+                stallServer.close()
+            } catch (_: IOException) {
+            }
+            synchronized(stallSockets) {
+                stallSockets.forEach {
+                    try {
+                        it.close()
+                    } catch (_: IOException) {
+                    }
+                }
+            }
+            stallAcceptor.join(1_000)
+        }
+
+        // Verify Chrome loads only 1 collection lazily instead of fetching all 4 upfront,
+        // and EarthView still retries HTTP 404 before succeeding on the next slug.
+        val chromeCalls = AtomicInteger(0)
+        val evCalls = AtomicInteger(0)
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+        val base = "http://127.0.0.1:${server.address.port}"
+        try {
+            server.createContext("/cast/chromecast/home/wallpaper/collection-images") { ex ->
+                chromeCalls.incrementAndGet()
+                val img =
+                    ByteArrayOutputStream().apply {
+                        write(pbFieldFixed64(1, 777L))
+                        write(WallpaperProtobuf.encodeString(2, "$base/photo.jpg"))
+                    }.toByteArray()
+                val body = pbFieldBytes(1, img)
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/_api/photos.json") { ex ->
+                val body = """[{"slug":"missing"},{"slug":"good"}]""".toByteArray()
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/_api/missing.json") { ex ->
+                evCalls.incrementAndGet()
+                ex.sendResponseHeaders(404, -1)
+                ex.close()
+            }
+            server.createContext("/_api/good.json") { ex ->
+                evCalls.incrementAndGet()
+                val body = """{"id":"2","name":"Good","photoUrl":"$base/photo.jpg"}""".toByteArray()
+                ex.sendResponseHeaders(200, body.size.toLong())
+                ex.responseBody.use { it.write(body) }
+            }
+            server.createContext("/photo.jpg") { ex ->
+                ex.sendResponseHeaders(200, jpeg.size.toLong())
+                ex.responseBody.use { it.write(jpeg) }
+            }
+            server.start()
+
+            ChromeNtpWallpaperProvider(
+                ChromeSourceConfig(collections = listOf("c1", "c2", "c3", "c4"), baseUrl = base),
+                catalogs,
+                File(images, "chrome"),
+                5_000,
+            ).fetch(1440, 2560, emptySet(), Random(1))
+            assertEquals(1, chromeCalls.get())
+
+            val ev =
+                EarthViewWallpaperProvider(
+                    EarthViewSourceConfig(baseUrl = base),
+                    catalogs,
+                    File(images, "earthview-ok"),
+                    5_000,
+                ).fetch(emptySet(), Random(2))
+            assertEquals("Good", ev.title)
+            assertTrue(evCalls.get() in 1..2)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test fun httpFetchRespectsHeaderTimeoutAndCancellation() {
+        val secondAccepted = CountDownLatch(2)
+        val server = ServerSocket(0, 4, InetAddress.getLoopbackAddress())
+        val sockets = ArrayList<java.net.Socket>()
+        val acceptor =
+            Thread {
+                while (!server.isClosed) {
+                    try {
+                        val s = server.accept()
+                        synchronized(sockets) { sockets += s }
+                        secondAccepted.countDown()
+                    } catch (_: IOException) {
+                        break
+                    }
+                }
+            }.apply {
+                isDaemon = true
+                start()
+            }
+        try {
+            val url = "http://127.0.0.1:${server.localPort}/hang"
+
+            // 1. Stalled response must time out promptly via the header deadline.
+            val t0 = System.nanoTime()
+            try {
+                WallpaperIO.httpFetch(url, timeoutMs = 1_000)
+                fail("Expected SocketTimeoutException")
+            } catch (_: SocketTimeoutException) {
+                // Expected.
+            }
+            val elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0)
+            assertTrue("Expected fast timeout, took ${elapsedMs}ms", elapsedMs < 4_000L)
+
+            // 2. Cancelling FetchControl aborts an in-flight stalled request immediately.
+            val control = FetchControl()
+            val cancelThread =
+                Thread {
+                    secondAccepted.await(2, TimeUnit.SECONDS)
+                    Thread.sleep(150)
+                    control.cancel()
+                }.apply {
+                    isDaemon = true
+                    start()
+                }
+            val c0 = System.nanoTime()
+            try {
+                WallpaperIO.httpFetch(url, timeoutMs = 10_000, control = control)
+                fail("Expected CancellationException")
+            } catch (_: CancellationException) {
+                // Expected.
+            }
+            cancelThread.join(2_000)
+            val cancelMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - c0)
+            assertTrue("Expected prompt cancel, took ${cancelMs}ms", cancelMs < 3_000L)
+        } finally {
+            try {
+                server.close()
+            } catch (_: IOException) {
+            }
+            synchronized(sockets) {
+                sockets.forEach {
+                    try {
+                        it.close()
+                    } catch (_: IOException) {
+                    }
+                }
+            }
+            acceptor.join(1_000)
         }
     }
 }

@@ -426,7 +426,7 @@ private fun BackgroundSection(
             BracketAction(
                 label = stringResource(if (wallpapers.rotating) R.string.wallpaper_changing else R.string.wallpaper_next_short),
                 color = if (wallpapers.rotating) Palette.muted else Palette.accent,
-            ) { if (!wallpapers.rotating) scope.launch { wallpapers.rotateNow(manual = true) } }
+            ) { if (!wallpapers.rotating) wallpapers.rotateNext() }
         }
     }
     removing?.let { file ->

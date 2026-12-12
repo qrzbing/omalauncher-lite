@@ -131,7 +131,7 @@ fun HomeMenu(
         if (runtime.wallpapers.config.enabled && runtime.wallpapers.config.sources.isNotEmpty()) {
             MenuItem(stringResource(R.string.home_next_wallpaper)) {
                 state.homeMenuOpen = false
-                scope.launch { runtime.wallpapers.rotateNow(manual = true) }
+                runtime.wallpapers.rotateNext()
             }
         }
         Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {

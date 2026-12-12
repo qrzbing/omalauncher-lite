@@ -89,7 +89,7 @@ fun WallpaperScreen(
                 rotating = rotator.rotating,
                 error = rotator.lastError,
                 canRotate = cfg.sources.isNotEmpty(),
-                onRotate = { scope.launch { rotator.rotateNow(manual = true) } },
+                onRotate = { rotator.rotateNext() },
             )
 
             SectionHeading(R.string.wallpaper_section_schedule)

@@ -109,6 +109,7 @@ class ThemeStore(
     val picked get() = style.style[Style.THEME] ?: DEFAULT_THEME
 
     fun pick(theme: BundledTheme) {
+        onManualBackground()
         Palette.apply(theme.colors)
         style.update { it.with(Style.THEME, theme.name).with(Style.BACKGROUND, null) }
     }

@@ -22,20 +22,31 @@ import androidx.core.graphics.createBitmap
 import dev.omalauncher.storage.LauncherData
 import dev.omalauncher.ui.wallpaperCrop
 import dev.omalauncher.upgrade.SyncedFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.SocketTimeoutException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -156,6 +167,29 @@ internal fun appendWallpaperHistory(
     return (history.filter { it != key } + key).takeLast(maxSize)
 }
 
+internal fun prioritizeReadySources(
+    ordered: List<String>,
+    cooldownUntil: Map<String, Long>,
+    nowMs: Long,
+): List<String> {
+    if (ordered.size <= 1 || cooldownUntil.isEmpty()) return ordered
+    val (ready, cooled) = ordered.partition { (cooldownUntil[it] ?: 0L) <= nowMs }
+    return ready + cooled
+}
+
+internal fun nextForegroundWaitMs(
+    intervalMinutes: Int,
+    lastRotatedAt: Long,
+    retryAfterMs: Long,
+    nowMs: Long,
+    minWaitMs: Long = 5_000L,
+): Long {
+    val intervalMs = intervalMinutes.coerceAtLeast(5) * 60_000L
+    val dueAt = if (lastRotatedAt <= 0L) nowMs else lastRotatedAt + intervalMs
+    val targetAt = maxOf(dueAt, retryAfterMs)
+    return (targetAt - nowMs).coerceAtLeast(minWaitMs)
+}
+
 class WallpaperRotator(
     private val context: Context,
     private val themes: ThemeStore,
@@ -173,7 +207,15 @@ class WallpaperRotator(
         }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val mutex = Mutex()
+    private val ioExecutor =
+        Executors.newCachedThreadPool { r ->
+            Thread(r, "wallpaper-io").apply { isDaemon = true }
+        }
+    private val sourceCooldownUntil = ConcurrentHashMap<String, Long>()
+    private var activeJob: Deferred<Boolean>? = null
+    private var activeManual = false
+    private var activeGeneration = 0L
+    private var retryAfterMs = 0L
     private var timerJob: Job? = null
     private var homeVisible = false
 
@@ -223,6 +265,9 @@ class WallpaperRotator(
             readConfig(text)
             if (text.isEmpty() && !synced.exists) synced.save()
             if (config != old) {
+                sourceCooldownUntil.clear()
+                retryAfterMs = 0L
+                if (old.enabled && !config.enabled && !activeManual) cancelRotation()
                 rescheduleJob()
                 restartForegroundTimer()
             }
@@ -238,6 +283,9 @@ class WallpaperRotator(
         val next = change(prev)
         if (next == prev) return
         config = next
+        sourceCooldownUntil.clear()
+        retryAfterMs = 0L
+        if (prev.enabled && !next.enabled && !activeManual) cancelRotation()
         table = WallpaperFile.encode(table, next)
         synced.save()
         rescheduleJob()
@@ -280,18 +328,29 @@ class WallpaperRotator(
         update { cfg -> cfg.copy(custom = cfg.custom.copy(urls = cfg.custom.urls.filter { it != url })) }
     }
 
+    fun rotateNext() {
+        scope.launch { rotateNow(manual = true) }
+    }
+
     fun clearActiveOverride() {
-        if (active == null && persisted.active == null) return
+        cancelRotation()
+        val now = System.currentTimeMillis()
+        // Defer the next scheduled rotation so switching theme or background isn't immediately overwritten on home resume.
+        val deferNext = config.enabled
+        val nextLastRotated = if (deferNext) maxOf(persisted.lastRotatedAt, now) else persisted.lastRotatedAt
+        if (active == null && persisted.active == null && nextLastRotated == persisted.lastRotatedAt) return
         active = null
-        persisted = persisted.copy(active = null)
+        lastRotatedAt = nextLastRotated
+        retryAfterMs = 0L
+        persisted = persisted.copy(active = null, lastRotatedAt = nextLastRotated)
         writeState(stateFile, persisted)
+        if (deferNext) restartForegroundTimer()
     }
 
     fun onHomeStarted() {
         homeVisible = true
         rescheduleJob()
-        restartForegroundTimer()
-        scope.launch { checkDue() }
+        restartForegroundTimer(checkImmediately = true)
     }
 
     fun onHomeStopped() {
@@ -302,8 +361,14 @@ class WallpaperRotator(
 
     suspend fun checkDue(): Boolean {
         val cfg = config
-        if (!isWallpaperDue(cfg.enabled, cfg.intervalMinutes, persisted.lastRotatedAt, System.currentTimeMillis())) return false
-        return rotateNow(manual = false)
+        val now = System.currentTimeMillis()
+        if (activeJob?.isActive == true || now < retryAfterMs) return false
+        if (!isWallpaperDue(cfg.enabled, cfg.intervalMinutes, persisted.lastRotatedAt, now)) return false
+        val ok = rotateNow(manual = false)
+        if (!ok && activeJob == null) {
+            retryAfterMs = System.currentTimeMillis() + minOf(AUTO_RETRY_BACKOFF_MS, cfg.intervalMinutes.coerceAtLeast(5) * 60_000L)
+        }
+        return ok
     }
 
     suspend fun rotateFromJob(): Boolean {
@@ -325,7 +390,13 @@ class WallpaperRotator(
                     File(imagesDir, WallpaperConfig.SOURCE_CHROME),
                     cfg.timeoutSeconds * 1000,
                 )
-            val cols = withContext(Dispatchers.IO) { runCatching { provider.listCollections() }.getOrDefault(emptyList()) }
+            val control = FetchControl()
+            val timeoutMs = minOf(cfg.timeoutSeconds * 1000L, WallpaperIO.MAX_HEADER_TIMEOUT_MS + 2_000L)
+            val cols =
+                runCatching {
+                    runBlockingCancellable(control, timeoutMs) { provider.listCollections(control) }
+                }.onFailure { if (it is CancellationException && it !is TimeoutCancellationException) throw it }
+                    .getOrDefault(emptyList())
             if (cols.isNotEmpty()) chromeCollections = cols
         } finally {
             loadingCollections = false
@@ -333,101 +404,191 @@ class WallpaperRotator(
     }
 
     suspend fun rotateNow(manual: Boolean = true): Boolean =
-        mutex.withLock {
+        withContext(Dispatchers.Main.immediate) {
+            val existing = activeJob
+            if (existing != null && existing.isActive) {
+                if (!manual || activeManual) {
+                    return@withContext runCatching { existing.await() }.getOrDefault(false)
+                }
+                // Let a manual tap supersede an in-flight background/scheduled rotation.
+                cancelRotation()
+            }
             val cfg = config
             if (cfg.sources.isEmpty()) {
                 lastError = "No wallpaper sources enabled"
-                return@withLock false
+                return@withContext false
             }
+            if (manual) retryAfterMs = 0L
+            val generation = ++activeGeneration
+            val job =
+                scope.async(start = CoroutineStart.LAZY) {
+                    runRotation(cfg, manual, generation)
+                }
+            activeJob = job
+            activeManual = manual
             rotating = true
             lastError = null
+            job.start()
             try {
-                val now = System.currentTimeMillis()
-                val onWifi = isOnWifi()
-                val eligible =
-                    cfg.sources.filter { src ->
-                        manual || !cfg.wifiOnly || !cfg.isNetworkSource(src) || onWifi
-                    }
-                val (ordered, nextRr) =
-                    orderWallpaperSources(
-                        sources = eligible,
-                        strategy = cfg.strategy,
-                        weights = cfg::weightOf,
-                        roundRobinIndex = persisted.roundRobinIndex,
-                    )
-                val historySet = persisted.history.toSet()
-                val screen = context.resources.displayMetrics
-                val (targetW, targetH) = WallpaperIO.targetDimensions(screen.widthPixels, screen.heightPixels)
+                job.await()
+            } catch (e: CancellationException) {
+                if (!manual && activeJob === job) cancelRotation()
+                throw e
+            }
+        }
 
-                var result: WallpaperFetchResult? = null
-                var failure: Exception? = null
-                withContext(Dispatchers.IO) {
-                    for (src in ordered) {
-                        try {
-                            result = fetchFromSource(src, cfg, historySet, targetW, targetH)
-                            break
-                        } catch (e: Exception) {
-                            Log.w(TAG, "source $src failed: ${e.message}")
-                            failure = e
+    private fun cancelRotation() {
+        activeGeneration++
+        val job = activeJob
+        activeJob = null
+        activeManual = false
+        rotating = false
+        job?.cancel()
+    }
+
+    private suspend fun runRotation(
+        cfg: WallpaperConfig,
+        manual: Boolean,
+        generation: Long,
+    ): Boolean {
+        var succeeded = false
+        try {
+            val now = System.currentTimeMillis()
+            val onWifi = isOnWifi()
+            val eligible =
+                cfg.sources.filter { src ->
+                    manual || !cfg.wifiOnly || !cfg.isNetworkSource(src) || onWifi
+                }
+            val (ordered, nextRr) =
+                orderWallpaperSources(
+                    sources = eligible,
+                    strategy = cfg.strategy,
+                    weights = cfg::weightOf,
+                    roundRobinIndex = persisted.roundRobinIndex,
+                )
+            val attemptOrder = prioritizeReadySources(ordered, sourceCooldownUntil, now)
+            val historySet = persisted.history.toSet()
+            val screen = context.resources.displayMetrics
+            val (targetW, targetH) = WallpaperIO.targetDimensions(screen.widthPixels, screen.heightPixels)
+
+            var result: WallpaperFetchResult? = null
+            var failure: Exception? = null
+            val sourceBudgetMs = maxOf(cfg.timeoutSeconds * 1000L, 6_000L)
+            for (src in attemptOrder) {
+                if (generation != activeGeneration) return false
+                val sourceControl = FetchControl()
+                try {
+                    result =
+                        runBlockingCancellable(sourceControl, sourceBudgetMs) {
+                            fetchFromSource(src, cfg, historySet, targetW, targetH, sourceControl)
                         }
+                    sourceCooldownUntil.remove(src)
+                    break
+                } catch (e: TimeoutCancellationException) {
+                    if (!currentCoroutineContext().isActive || generation != activeGeneration) throw e
+                    Log.w(TAG, "source $src timed out")
+                    if (cfg.isNetworkSource(src)) {
+                        sourceCooldownUntil[src] = System.currentTimeMillis() + SOURCE_COOLDOWN_MS
                     }
-                    if (result == null) {
-                        val avoid = setOfNotNull(persisted.active?.path)
-                        val cached = WallpaperIO.pickCachedFallback(imagesDir, avoid)
-                        if (cached != null) {
-                            result =
-                                WallpaperFetchResult(
-                                    source = cached.parentFile?.name ?: "cache",
-                                    itemKey = "cache:${cached.name}",
-                                    file = cached,
-                                    title = cached.nameWithoutExtension,
-                                )
-                        }
+                    failure = SocketTimeoutException("Timed out fetching from $src")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "source $src failed: ${e.message}")
+                    if (cfg.isNetworkSource(src)) {
+                        sourceCooldownUntil[src] = System.currentTimeMillis() + SOURCE_COOLDOWN_MS
                     }
+                    failure = e
                 }
-
-                val picked = result
-                if (picked == null) {
-                    lastError = failure?.message ?: "Could not fetch a wallpaper"
-                    return@withLock false
+            }
+            if (result == null && generation == activeGeneration) {
+                val avoid = setOfNotNull(persisted.active?.path)
+                val cached = withContext(Dispatchers.IO) { WallpaperIO.pickCachedFallback(imagesDir, avoid) }
+                if (cached != null) {
+                    result =
+                        WallpaperFetchResult(
+                            source = cached.parentFile?.name ?: "cache",
+                            itemKey = "cache:${cached.name}",
+                            file = cached,
+                            title = cached.nameWithoutExtension,
+                        )
                 }
+            }
 
-                val meta =
-                    WallpaperMeta(
-                        path = picked.file.absolutePath,
-                        source = picked.source,
-                        itemKey = picked.itemKey,
-                        title = picked.title,
-                        attribution = picked.attribution,
-                        collection = picked.collection,
-                        updatedAt = now,
-                    )
-                val nextHistory = appendWallpaperHistory(persisted.history, picked.itemKey, cfg.historySize)
-                persisted =
-                    WallpaperState(
-                        active = meta,
-                        lastRotatedAt = now,
-                        history = nextHistory,
-                        roundRobinIndex = nextRr,
-                    )
-                active = meta
-                lastRotatedAt = now
+            if (generation != activeGeneration) return false
+            val picked = result
+            if (picked == null) {
+                lastError = failure?.message ?: "Could not fetch a wallpaper"
+                return false
+            }
+
+            withContext(Dispatchers.IO) {
+                val keep = setOf(picked.file.absolutePath, runCatching { picked.file.canonicalPath }.getOrDefault(picked.file.absolutePath))
+                WallpaperIO.pruneImageCache(imagesDir, cfg.cacheMaxImages, keep)
+            }
+            if (generation != activeGeneration) return false
+
+            val appliedAt = System.currentTimeMillis()
+            val meta =
+                WallpaperMeta(
+                    path = picked.file.absolutePath,
+                    source = picked.source,
+                    itemKey = picked.itemKey,
+                    title = picked.title,
+                    attribution = picked.attribution,
+                    collection = picked.collection,
+                    updatedAt = appliedAt,
+                )
+            val nextHistory = appendWallpaperHistory(persisted.history, picked.itemKey, cfg.historySize)
+            persisted =
+                WallpaperState(
+                    active = meta,
+                    lastRotatedAt = appliedAt,
+                    history = nextHistory,
+                    roundRobinIndex = nextRr,
+                )
+            active = meta
+            lastRotatedAt = appliedAt
+            retryAfterMs = 0L
+            writeState(stateFile, persisted)
+            themes.applyRotatedBackground(picked.file)
+            if (cfg.systemSync != SystemWallpaperSync.Off && generation == activeGeneration) {
                 withContext(Dispatchers.IO) {
-                    writeState(stateFile, persisted)
-                    val keep = setOf(picked.file.absolutePath, runCatching { picked.file.canonicalPath }.getOrDefault(picked.file.absolutePath))
-                    WallpaperIO.pruneImageCache(imagesDir, cfg.cacheMaxImages, keep)
+                    syncSystemWallpaper(picked.file, cfg.systemSync)
                 }
-
-                themes.applyRotatedBackground(picked.file)
-                if (cfg.systemSync != SystemWallpaperSync.Off) {
-                    withContext(Dispatchers.IO) {
-                        syncSystemWallpaper(picked.file, cfg.systemSync)
-                    }
-                }
-                restartForegroundTimer()
-                true
-            } finally {
+            }
+            succeeded = true
+            return true
+        } finally {
+            if (generation == activeGeneration) {
+                activeJob = null
+                activeManual = false
                 rotating = false
+                if (succeeded) restartForegroundTimer()
+            }
+        }
+    }
+
+    private suspend fun <T> runBlockingCancellable(
+        control: FetchControl,
+        timeoutMs: Long,
+        block: () -> T,
+    ): T =
+        withTimeout(timeoutMs) {
+            suspendCancellableCoroutine { cont ->
+                val future =
+                    ioExecutor.submit {
+                        try {
+                            val value = block()
+                            if (cont.isActive) cont.resume(value)
+                        } catch (t: Throwable) {
+                            if (cont.isActive) cont.resumeWithException(t)
+                        }
+                    }
+                cont.invokeOnCancellation {
+                    control.cancel()
+                    future.cancel(true)
+                }
             }
         }
 
@@ -437,20 +598,21 @@ class WallpaperRotator(
         history: Set<String>,
         targetW: Int,
         targetH: Int,
+        control: FetchControl,
     ): WallpaperFetchResult {
         val catalogCache = WallpaperCatalogCache(catalogsDir)
         val timeoutMs = cfg.timeoutSeconds * 1000
         return when (source) {
             WallpaperConfig.SOURCE_BING ->
-                BingWallpaperProvider(cfg.bing, catalogCache, File(imagesDir, source), timeoutMs).fetch(history)
+                BingWallpaperProvider(cfg.bing, catalogCache, File(imagesDir, source), timeoutMs).fetch(history, control = control)
             WallpaperConfig.SOURCE_CHROME ->
-                ChromeNtpWallpaperProvider(cfg.chrome, catalogCache, File(imagesDir, source), timeoutMs).fetch(targetW, targetH, history)
+                ChromeNtpWallpaperProvider(cfg.chrome, catalogCache, File(imagesDir, source), timeoutMs).fetch(targetW, targetH, history, control = control)
             WallpaperConfig.SOURCE_EARTHVIEW ->
-                EarthViewWallpaperProvider(cfg.earthview, catalogCache, File(imagesDir, source), timeoutMs).fetch(history)
+                EarthViewWallpaperProvider(cfg.earthview, catalogCache, File(imagesDir, source), timeoutMs).fetch(history, control = control)
             WallpaperConfig.SOURCE_LOCAL ->
-                LocalFolderWallpaperProvider(context, cfg.local, File(imagesDir, source)).fetch(history)
+                LocalFolderWallpaperProvider(context, cfg.local, File(imagesDir, source)).fetch(history, control = control)
             WallpaperConfig.SOURCE_CUSTOM ->
-                CustomUrlWallpaperProvider(cfg.custom, File(imagesDir, source), timeoutMs).fetch()
+                CustomUrlWallpaperProvider(cfg.custom, File(imagesDir, source), timeoutMs).fetch(control = control)
             WallpaperConfig.SOURCE_THEME ->
                 ThemeWallpaperProvider { themes.current }.fetch(history)
             else -> throw IllegalArgumentException("Unknown wallpaper source: $source")
@@ -517,17 +679,22 @@ class WallpaperRotator(
                 caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
         }.getOrDefault(false)
 
-    private fun restartForegroundTimer() {
+    private fun restartForegroundTimer(checkImmediately: Boolean = false) {
         timerJob?.cancel()
         timerJob = null
         val cfg = config
         if (!homeVisible || !cfg.enabled) return
-        val intervalMs = cfg.intervalMinutes.coerceAtLeast(5) * 60_000L
         timerJob =
             scope.launch {
+                if (checkImmediately) checkDue()
                 while (isActive && homeVisible && config.enabled) {
-                    val elapsed = System.currentTimeMillis() - persisted.lastRotatedAt
-                    val waitMs = (intervalMs - elapsed).coerceAtLeast(5_000L)
+                    val waitMs =
+                        nextForegroundWaitMs(
+                            intervalMinutes = config.intervalMinutes,
+                            lastRotatedAt = persisted.lastRotatedAt,
+                            retryAfterMs = retryAfterMs,
+                            nowMs = System.currentTimeMillis(),
+                        )
                     delay(waitMs)
                     checkDue()
                 }
@@ -585,6 +752,8 @@ class WallpaperRotator(
     companion object {
         private const val STATE_FILE = "state.json"
         private const val JOB_ID = 0x57414C4C
+        private const val SOURCE_COOLDOWN_MS = 10 * 60_000L
+        private const val AUTO_RETRY_BACKOFF_MS = 5 * 60_000L
 
         internal fun readState(file: File): WallpaperState =
             runCatching {
@@ -600,10 +769,12 @@ class WallpaperRotator(
                 val tmp = File(file.parentFile, ".${file.name}.${UUID.randomUUID().toString().take(8)}.tmp")
                 try {
                     tmp.writeText(state.toJson().toString(2))
-                    if (file.exists()) file.delete()
                     if (!tmp.renameTo(file)) {
-                        tmp.copyTo(file, overwrite = true)
-                        tmp.delete()
+                        if (file.exists()) file.delete()
+                        if (!tmp.renameTo(file)) {
+                            tmp.copyTo(file, overwrite = true)
+                            tmp.delete()
+                        }
                     }
                 } finally {
                     tmp.delete()
