@@ -146,6 +146,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        runtime.androidApps.attachHost(this)
         runtime.widgets.homeStarted()
         BrowserPages.started(true)
     }
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         away = true
+        runtime.androidApps.detachHost(this)
         state.closeNow()
         runtime.usage.settle()
         runtime.widgets.homeStopped()

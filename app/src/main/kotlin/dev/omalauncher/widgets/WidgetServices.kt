@@ -779,7 +779,13 @@ class WidgetServices(
             apps.open(app)
             return
         }
-        context.packageManager.getLaunchIntentForPackage(arg)?.let { context.startActivity(it.addFlags(launchFlags(LauncherStyle.appAnimation)), apps.openAnimation.options(LauncherStyle.appAnimation)) }
+        context.packageManager.getLaunchIntentForPackage(arg)?.let {
+            it.component?.let { component ->
+                apps.open(component, null)
+                return
+            }
+            apps.launchContext().startActivity(it.addFlags(launchFlags(LauncherStyle.appAnimation)), apps.openAnimation.options(LauncherStyle.appAnimation))
+        }
     }
 
     private fun openApp(key: String) {

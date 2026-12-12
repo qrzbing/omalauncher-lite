@@ -20,6 +20,23 @@ internal fun tapStillFresh(
     now: Long,
 ) = tappedAt != 0L && now - tappedAt in 0..AppOpenAnimation.TAP_FRESH_MS
 
+/** Tracks the foreground Activity so launches carry its HOME sourceRecord rather than falling back to ApplicationContext. */
+internal class LaunchHost<T : Any>(
+    private val alive: (T) -> Boolean,
+) {
+    private var current = WeakReference<T>(null)
+
+    fun attach(host: T) {
+        current = WeakReference(host)
+    }
+
+    fun detach(host: T) {
+        if (current.get() === host) current.clear()
+    }
+
+    fun active(): T? = current.get()?.takeIf(alive)
+}
+
 class AppOpenAnimation {
     private var view = WeakReference<View>(null)
     private var x = 0f

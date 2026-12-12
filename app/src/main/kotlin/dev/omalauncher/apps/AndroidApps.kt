@@ -1,5 +1,6 @@
 package dev.omalauncher.apps
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -170,6 +171,14 @@ class AndroidAppCatalog(
 
     val openAnimation = AppOpenAnimation()
 
+    private val host = LaunchHost<Activity> { !it.isFinishing && !it.isDestroyed }
+
+    fun attachHost(activity: Activity) = host.attach(activity)
+
+    fun detachHost(activity: Activity) = host.detach(activity)
+
+    internal fun launchContext(): Context = host.active() ?: context
+
     val labels by derivedStateOf { apps.associate { it.key to it.label } + shortcuts.associate { it.key to it.label } }
 
     internal val byKey by derivedStateOf { apps.associateBy { it.key } }
@@ -303,8 +312,8 @@ class AndroidAppCatalog(
         val options = openAnimation.options(LauncherStyle.appAnimation)
         runCatching {
             if (user == Process.myUserHandle()) {
-                // As Launcher3 does for its own profile; only an intent can ask for no open-an-app animation.
-                context.startActivity(
+                // As Launcher3 does for its own profile; starting from the foreground HOME Activity gives the system a HOME sourceRecord.
+                launchContext().startActivity(
                     Intent(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_LAUNCHER)
                         .setComponent(component)

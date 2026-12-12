@@ -3,6 +3,8 @@ package dev.omalauncher.apps
 import android.content.Intent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,5 +24,33 @@ class LaunchFlagsTest {
         assertTrue(tapStillFresh(tappedAt = 5_000, now = 5_200))
         assertFalse(tapStillFresh(tappedAt = 5_000, now = 5_000 + AppOpenAnimation.TAP_FRESH_MS + 1))
         assertFalse(tapStillFresh(tappedAt = 0, now = 200))
+    }
+
+    @Test fun launchHostReturnsLiveActivityUntilDetachedOrDead() {
+        var alive = true
+        val host = LaunchHost<String> { alive }
+        val activity = "main"
+
+        assertNull(host.active())
+        host.attach(activity)
+        assertSame(activity, host.active())
+
+        alive = false
+        assertNull(host.active())
+
+        alive = true
+        host.detach(activity)
+        assertNull(host.active())
+    }
+
+    @Test fun staleDetachDoesNotDropReplacementHost() {
+        val host = LaunchHost<String> { true }
+        val first = String(charArrayOf('a'))
+        val second = String(charArrayOf('a'))
+
+        host.attach(first)
+        host.attach(second)
+        host.detach(first)
+        assertSame(second, host.active())
     }
 }
