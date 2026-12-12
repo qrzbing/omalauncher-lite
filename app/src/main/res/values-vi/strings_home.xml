@@ -43,4 +43,7 @@
     <string name="home_import_link">nhập liên kết tiện ích</string>
     <string name="home_import">nhập</string>
     <string name="home_clear_text">xóa</string>
+    <string name="home_app_size">kích thước</string>
+    <string name="home_app_size_choice">%1$d×%2$d</string>
+    <string name="home_app_size_no_room">không đủ chỗ; hãy di chuyển biểu tượng hoặc tiện ích để tạo chỗ trống</string>
 </resources>

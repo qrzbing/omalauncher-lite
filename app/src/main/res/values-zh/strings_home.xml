@@ -43,4 +43,7 @@
     <string name="home_import_link">导入组件链接</string>
     <string name="home_import">导入</string>
     <string name="home_clear_text">清除</string>
+    <string name="home_app_size">尺寸</string>
+    <string name="home_app_size_choice">%1$d×%2$d</string>
+    <string name="home_app_size_no_room">空间不足，请先移动图标或组件腾出位置</string>
 </resources>

@@ -45,4 +45,7 @@
     <string name="home_import_link">import widget link</string>
     <string name="home_import">import</string>
     <string name="home_clear_text">clear</string>
+    <string name="home_app_size">size</string>
+    <string name="home_app_size_choice">%1$d×%2$d</string>
+    <string name="home_app_size_no_room">not enough room; move icons or widgets to make space</string>
 </resources>

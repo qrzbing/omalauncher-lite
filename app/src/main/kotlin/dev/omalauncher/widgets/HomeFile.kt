@@ -137,8 +137,8 @@ object HomeFile {
         tile.cell?.let { c ->
             out["x"] = c.x.toDouble()
             out["y"] = c.y.toDouble()
-            // Apps and folders are always one cell.
-            if (tile is WidgetTile) {
+            // Folders are always one cell; apps and widgets keep their chosen size.
+            if (tile !is FolderTile) {
                 out["w"] = c.w.toDouble()
                 out["h"] = c.h.toDouble()
             }
@@ -230,7 +230,11 @@ object HomeFile {
             problems += "$where: $kind takes a name in quotes"
             return null
         }
-        val cell = cell(t, kind == "widget", where, problems)
+        var cell = cell(t, kind != "folder", where, problems)
+        if (kind == "app" && cell != null && cell.w > 0 && (cell.w to cell.h) !in Shortcut.SIZES) {
+            problems += "$where: an app takes 1x1, 2x2 or 4x2; it kept its own size"
+            cell = cell.copy(w = 0, h = 0)
+        }
         return when (kind) {
             "widget" -> WidgetTile(name, cell)
             "app" -> AppTile(name, cell)

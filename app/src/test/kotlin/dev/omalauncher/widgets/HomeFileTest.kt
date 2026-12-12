@@ -33,13 +33,28 @@ class HomeFileTest {
     private fun unsized(t: Tile) =
         when (t) {
             is WidgetTile -> t
-            is AppTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
+            is AppTile -> t
             is FolderTile -> t.copy(cell = t.cell?.copy(w = 0, h = 0))
         }
 
     @Test fun keepsKeysItDoesntKnow() {
         val table = Toml.parse("version = 1\nfuture = \"x\"\n[[page]]\nface = \"a.owl\"\n")
         assertEquals("x", HomeFile.encode(table, layout)["future"])
+    }
+
+    @Test fun appSizesRoundTripAndOldUnsizedAppsStillRead() {
+        val apps = HomeLayout(6, listOf(TilePage(listOf(
+            AppTile("square", Cell(0, 0, 2, 2)), AppTile("wide", Cell(2, 0, 4, 2)),
+        ))))
+        val read = HomeFile.decode(Toml.parse(Toml.write(HomeFile.encode(emptyMap(), apps))), 6)
+        assertEquals(emptyList<String>(), read.problems)
+        assertEquals(apps, read.layout)
+        val old = HomeFile.decode(Toml.parse("[[page]]\ntiles = [{ app = \"old\", x = 0, y = 0 }]"), 6)
+        assertTrue(old.problems.isEmpty())
+        assertEquals(AppTile("old", Cell(0, 0, 0, 0)), (old.layout.pages.single() as TilePage).tiles.single())
+        val invalid = HomeFile.decode(Toml.parse("[[page]]\ntiles = [{ app = \"bad\", x = 0, y = 0, w = 3, h = 2 }]"), 6)
+        assertTrue(invalid.problems.single().contains("1x1, 2x2 or 4x2"))
+        assertEquals(AppTile("bad", Cell(0, 0, 0, 0)), (invalid.layout.pages.single() as TilePage).tiles.single())
     }
 
     @Test fun writesAndReadsACoverSection() {

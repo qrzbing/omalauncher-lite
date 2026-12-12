@@ -45,4 +45,7 @@
     <string name="home_import_link">widget-link importieren</string>
     <string name="home_import">importieren</string>
     <string name="home_clear_text">leeren</string>
+    <string name="home_app_size">Größe</string>
+    <string name="home_app_size_choice">%1$d×%2$d</string>
+    <string name="home_app_size_no_room">Nicht genug Platz; verschiebe Symbole oder Widgets, um Platz zu schaffen</string>
 </resources>

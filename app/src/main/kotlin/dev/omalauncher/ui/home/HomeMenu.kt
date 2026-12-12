@@ -1,6 +1,7 @@
 package dev.omalauncher.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -17,7 +19,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.omalauncher.R
@@ -49,6 +57,33 @@ internal fun EditAction(
 ) {
     Box(Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp)) {
         BasicText(label, style = Mono.copy(color = color, fontSize = TextSize.Body))
+    }
+}
+
+/** The selected app's corner button, independent of its launch and drag targets. */
+@Composable
+internal fun AppSizeButton(
+    size: Pair<Int, Int>,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(R.string.home_app_size)
+    val state = stringResource(R.string.home_app_size_choice, size.first, size.second)
+    Box(
+        modifier
+            .semantics { contentDescription = label; stateDescription = state }
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.padding(2.dp).size(26.dp)) {
+            drawCircle(Palette.foreground)
+            val start = Offset(this.size.width * 0.3f, this.size.height * 0.3f)
+            val end = Offset(this.size.width * 0.7f, this.size.height * 0.7f)
+            val width = 2.dp.toPx()
+            drawLine(Palette.background, start, end, width, StrokeCap.Round)
+            drawLine(Palette.background, Offset(end.x, start.y), end, width, StrokeCap.Round)
+            drawLine(Palette.background, Offset(start.x, end.y), end, width, StrokeCap.Round)
+        }
     }
 }
 

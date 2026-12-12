@@ -138,6 +138,139 @@ class ScrollingLayoutTest {
         assertEquals(Cell(3, 15, 1, 1), layout.cell("b"))
     }
 
+    @Test fun appPresetsPersistWithoutChangingOtherCells() {
+        val prefs = Prefs()
+        val layout = WidgetLayout(prefs)
+        val shortcuts = Shortcuts(prefs, layout)
+        shortcuts.replace(listOf(item("a"), item("b")), emptyList())
+        layout.set("a", Cell(0, 0, 1, 1))
+        layout.set("b", Cell(4, 0, 1, 1))
+        layout.place(shortcuts.onGrid(), 6, 4)
+        for (size in listOf(2 to 2, 4 to 2, 1 to 1)) {
+            assertTrue(layout.resizeApp(shortcuts.onGrid().filterIsInstance<Shortcut>().first(), size, shortcuts.onGrid()))
+            val restored = WidgetLayout(prefs)
+            assertEquals(Cell(0, 0, size.first, size.second), restored.cell("a"))
+            assertEquals(Cell(4, 0, 1, 1), restored.cell("b"))
+            assertEquals(size, Shortcuts(prefs, restored).onGrid().first().size)
+        }
+    }
+
+    @Test fun appResizeRejectsOccupiedSpaceEdgesAndUnknownSizes() {
+        val layout = WidgetLayout(Prefs())
+        val a = item("a")
+        val b = item("b")
+        val original = Cell(0, 0, 1, 1)
+        layout.set("a", original)
+        layout.set("b", Cell(1, 1, 1, 1))
+        layout.place(listOf(a, b), 6, 4)
+        assertFalse(layout.resizeApp(a, 2 to 2, listOf(a, b)))
+        assertFalse(layout.resizeApp(a, 3 to 2, listOf(a)))
+        assertEquals(original, layout.cell("a"))
+        layout.set("a", Cell(5, 0, 1, 1))
+        assertFalse(layout.resizeApp(a, 2 to 2, listOf(a)))
+        layout.set("a", Cell(0, 3, 1, 1))
+        assertFalse(layout.resizeApp(a, 2 to 2, listOf(a)))
+        assertEquals(Cell(0, 3, 1, 1), layout.cell("a"))
+    }
+
+    @Test fun cornerButtonCyclesThroughAllThreeSizesAndPersistsEachStep() {
+        val prefs = Prefs()
+        val layout = WidgetLayout(prefs)
+        val a = item("a")
+        layout.place(listOf(a), 6, 4)
+        for ((w, h) in listOf(2 to 2, 4 to 2, 1 to 1)) {
+            assertTrue(layout.cycleAppSize(a, listOf(a)))
+            assertEquals(Cell(0, 0, w, h), layout.cell("a"))
+            assertEquals(layout.cell("a"), WidgetLayout(prefs).cell("a"))
+        }
+    }
+
+    @Test fun aBlockedWideSizeDoesNotPreventCyclingBackToSmall() {
+        val layout = WidgetLayout(Prefs())
+        val a = item("a")
+        val b = item("b")
+        layout.set("a", Cell(0, 0, 2, 2))
+        val blocker = Cell(3, 0, 1, 1)
+        layout.set("b", blocker)
+        layout.place(listOf(a, b), 6, 4)
+        assertTrue(layout.cycleAppSize(a, listOf(a, b)))
+        assertEquals(Cell(0, 0, 1, 1), layout.cell("a"))
+        assertEquals(blocker, layout.cell("b"))
+        layout.set("a", Cell(4, 0, 2, 2))
+        assertTrue(layout.cycleAppSize(a, listOf(a, b)))
+        assertEquals(Cell(4, 0, 1, 1), layout.cell("a"))
+    }
+
+    @Test fun noOtherSizeFitsLeavesTheLayoutUntouched() {
+        val layout = WidgetLayout(Prefs())
+        val a = item("a")
+        val b = item("b")
+        layout.set("a", Cell(0, 0, 1, 1))
+        layout.set("b", Cell(1, 1, 1, 1))
+        layout.place(listOf(a, b), 6, 4)
+        var saves = 0
+        layout.onSave = { saves++ }
+        assertFalse(layout.cycleAppSize(a, listOf(a, b)))
+        assertEquals(Cell(0, 0, 1, 1), layout.cell("a"))
+        assertEquals(Cell(1, 1, 1, 1), layout.cell("b"))
+        assertEquals(0, saves)
+    }
+
+    @Test fun appResizeExtendsScrollingPagesAndKeepsModeSizesSeparate() {
+        val prefs = Prefs()
+        val layout = WidgetLayout(prefs)
+        val a = item("a")
+        layout.set("a", Cell(0, 3, 1, 1))
+        layout.scroll(true, mapOf(Screen.MAIN to listOf(a)))
+        layout.place(listOf(a), 6, 4)
+        assertTrue(layout.resizeApp(a, 4 to 2, listOf(a)))
+        val restored = WidgetLayout(prefs)
+        assertEquals(Cell(0, 3, 1, 1), restored.cell("a"))
+        restored.scroll(true, emptyMap())
+        assertEquals(Cell(0, 3, 4, 2), restored.cell("a"))
+        assertFalse(restored.resizeApp(a.copy(folder = "folder:x"), 2 to 2, listOf(a)))
+    }
+
+    @Test fun appCellsReserveTheirFullSizeAndKeepPresetsWhenColumnsChange() {
+        val layout = WidgetLayout(Prefs())
+        val shortcuts = Shortcuts(Prefs(), layout)
+        shortcuts.replace(listOf(item("a"), item("b")), emptyList())
+        layout.set("a", Cell(0, 0, 4, 2))
+        layout.place(shortcuts.onGrid(), 6, 4)
+        assertEquals(Cell(4, 0, 1, 1), layout.cell("b"))
+        layout.regrid(4, listOf(shortcuts.onGrid()))
+        layout.place(shortcuts.onGrid(), 4, 4)
+        assertEquals(Cell(0, 0, 4, 2), layout.cell("a"))
+        assertEquals(Cell(0, 2, 1, 1), layout.cell("b"))
+    }
+
+    @Test fun groupingLargeAppsKeepsTheFolderSmallAndTheirChosenSizes() {
+        val prefs = Prefs()
+        val layout = WidgetLayout(prefs)
+        val shortcuts = Shortcuts(prefs, layout)
+        shortcuts.replace(listOf(item("a"), item("b")), emptyList())
+        layout.set("a", Cell(0, 0, 2, 2))
+        layout.set("b", Cell(2, 0, 4, 2))
+        val apps = shortcuts.onGrid().filterIsInstance<Shortcut>()
+        val key = shortcuts.group(apps[0], apps[1])!!
+        assertEquals(Cell(2, 0, 1, 1), layout.cell(key))
+        assertEquals(mapOf("a" to (2 to 2), "b" to (4 to 2)), (shortcuts.onGrid().single() as Folder).apps.associate { it.key to it.size })
+        assertEquals(Cell(0, 0, 2, 2), WidgetLayout(prefs).cell("a"))
+    }
+
+    @Test fun upgradingKeepsOldAppsVisuallyOneCellInEveryModeAndScreen() {
+        for (version in listOf(1, 2)) {
+            val prefs = Prefs()
+            val data = JSONObject("""{"cells":{"app:a":{"x":2,"y":3,"w":4,"h":3},"clock.owl":{"x":0,"y":0,"w":2,"h":2}},"cells_cover_scroll":{"shortcut:b":{"x":0,"y":8,"w":3,"h":2}},"scrollSeeded":true}""")
+            prefs.values["widget_grid"] = hashMapOf("layout" to Versioned.write(version, data))
+            val layout = WidgetLayout(prefs)
+            assertEquals(Cell(2, 3, 1, 1), layout.cell("app:a"))
+            assertEquals(Cell(0, 0, 2, 2), layout.cell("clock.owl"))
+            layout.scroll(true, emptyMap())
+            assertEquals(Cell(0, 8, 1, 1), layout.cell("shortcut:b", Screen.COVER))
+        }
+    }
+
     /** Android's interfaces backed by memory, so these exercise persistence without an emulator. */
     private class Prefs : ContextWrapper(null) {
         val values = HashMap<String, HashMap<String, Any>>()

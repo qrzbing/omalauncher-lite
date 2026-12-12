@@ -113,6 +113,10 @@ class Runtime(private val context: Context) {
         return shortcut.owl?.let { file -> widgets.specs.app(file)?.let { owlIcon(it, mono) } }
     }
 
+    fun enlargeShortcutIcon(shortcut: Shortcut) {
+        androidKeyOf(shortcut)?.let(androidApps::enlargeIcon)
+    }
+
     private val owlIcons = mutableStateMapOf<Pair<String, Int>, Pair<ImageBitmap, ImageBitmap>>()
 
     private val owlIconsAsked = ConcurrentHashMap.newKeySet<Pair<String, Int>>()
@@ -150,7 +154,7 @@ class Runtime(private val context: Context) {
         program: Program,
         accent: Int,
     ): Pair<ImageBitmap, ImageBitmap>? {
-        val size = (52 * context.resources.displayMetrics.density).toInt()
+        val size = (156 * context.resources.displayMetrics.density).toInt()
         val image = program.iconImage
         val bmp = if (image != null) decodeImageIcon(image, size) else decodeSvgIcon(program.icon!!, size, accent)
         return bmp?.let { it.asImageBitmap() to bitmapMask(it).asImageBitmap() }

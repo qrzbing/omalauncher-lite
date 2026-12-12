@@ -53,4 +53,7 @@
     <string name="home_import_link">استيراد رابط أداة</string>
     <string name="home_import">استيراد</string>
     <string name="home_clear_text">مسح</string>
+    <string name="home_app_size">الحجم</string>
+    <string name="home_app_size_choice">%1$d×%2$d</string>
+    <string name="home_app_size_no_room">لا توجد مساحة كافية؛ حرّك الأيقونات أو الأدوات لتوفير مساحة</string>
 </resources>

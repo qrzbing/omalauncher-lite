@@ -19,6 +19,12 @@ Scrolling a tile's own list takes priority over scrolling home. The bar still op
 Home keeps each page's scroll position when you switch pages or return from an app;
 pressing Home again returns to the configured home page's top.
 
+Long-press a pinned app and tap its bottom-right arrow to cycle through 1×1, 2×2 and 4×2 cells (width × height).
+Larger icons stay centered and follow the existing icon pack and theme. A resize needs free cells
+beside the app; the button skips sizes that cannot fit. If no other size fits, the layout stays unchanged
+and a message asks you to make room. Widgets keep their free resize handles.
+Moving an app keeps its chosen size. Each screen and scrolling mode saves its own arrangement and sizes.
+
 ```toml
 version = 1
 columns = 6   # the grid the cells are on; home.columns in ../style/style.toml sets the grid
@@ -40,8 +46,9 @@ tiles = [
   Home opens on page 1 and returns to it when Home is pressed with nothing
   open; `home.home-page` in ../style/style.toml picks another (0 is the face
   left of page 1).
-- `x` and `y` count cells from the top left; `w` and `h` are a widget's size.
-  Apps and folders are one cell. A tile off the grid or on top of one before it
+- `x` and `y` count cells from the top left; `w` and `h` are a widget or app's size.
+  Apps accept 1×1, 2×2 and 4×2, keeping their current size when omitted (1×1 for new apps).
+  Folders are one cell. A tile off the grid or on top of one before it
   takes the first free spot instead.
 - `app` is an Android package (`"org.mozilla.firefox"`), an activity with its
   profile when there's more than one (`"com.android.chrome/.Main@10"`),

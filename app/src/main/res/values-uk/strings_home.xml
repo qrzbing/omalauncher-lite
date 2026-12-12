@@ -49,4 +49,7 @@
     <string name="home_import_link">імпортувати посилання на віджет</string>
     <string name="home_import">імпортувати</string>
     <string name="home_clear_text">очистити</string>
+    <string name="home_app_size">розмір</string>
+    <string name="home_app_size_choice">%1$d×%2$d</string>
+    <string name="home_app_size_no_room">недостатньо місця; перемісти значки або віджети, щоб звільнити місце</string>
 </resources>

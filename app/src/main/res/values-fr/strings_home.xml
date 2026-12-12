@@ -47,4 +47,7 @@
     <string name="home_import_link">importer un lien de widget</string>
     <string name="home_import">importer</string>
     <string name="home_clear_text">effacer</string>
+    <string name="home_app_size">taille</string>
+    <string name="home_app_size_choice">%1$d×%2$d</string>
+    <string name="home_app_size_no_room">pas assez de place ; déplace des icônes ou des widgets pour libérer de la place</string>
 </resources>

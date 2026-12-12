@@ -229,6 +229,13 @@ class AndroidAppCatalog(
     private val drawnWith = HashMap<String, String?>()
 
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
+    private val largeIcons = HashSet<String>()
+    private val redrawIcons = HashMap<String, () -> Unit>()
+
+    /** Larger home tiles upgrade only their own cached bitmap, keeping the drawer's cache small. */
+    fun enlargeIcon(key: String) {
+        if (largeIcons.add(key)) redrawIcons[key]?.invoke()
+    }
 
     fun start() {
         started = true
@@ -529,6 +536,8 @@ class AndroidAppCatalog(
                 icons.keys.retainAll(present)
                 masks.keys.retainAll(present)
                 drawnWith.keys.retainAll(present)
+                largeIcons.retainAll(present)
+                redrawIcons.keys.retainAll(present)
                 val first = iconsFirst()
                 for ((info, app) in infos.sortedBy { it.second.key !in first }) {
                     if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
@@ -586,12 +595,17 @@ class AndroidAppCatalog(
         clone: Boolean,
         drawn: () -> Unit = {},
         drawable: () -> Drawable?,
-    ) = launch {
-        val rendered = withContext(iconDispatcher) { runCatching { drawable()?.let { render(it, profile, clone) } }.getOrNull() }
-        if (rendered != null) {
-            icons[key] = rendered.first
-            masks[key] = rendered.second
-            drawn()
+    ): Job {
+        redrawIcons[key] = { scope.loadIcon(key, profile, clone, drawn, drawable) }
+        val size = if (key in largeIcons) iconPx * 3 else iconPx
+        return launch {
+            val rendered = withContext(iconDispatcher) { runCatching { drawable()?.let { render(it, profile, clone, size) } }.getOrNull() }
+            // A small render already in flight must not replace an upgraded bitmap.
+            if (rendered != null && (size > iconPx || key !in largeIcons)) {
+                icons[key] = rendered.first
+                masks[key] = rendered.second
+                drawn()
+            }
         }
     }
 
@@ -599,11 +613,12 @@ class AndroidAppCatalog(
         d: Drawable,
         profile: Long?,
         clone: Boolean,
+        size: Int = iconPx,
     ): Pair<ImageBitmap, ImageBitmap> {
-        val bmp = createBitmap(iconPx, iconPx)
-        d.setBounds(0, 0, iconPx, iconPx)
+        val bmp = createBitmap(size, size)
+        d.setBounds(0, 0, size, size)
         d.draw(Canvas(bmp))
-        var mask = iconMask(d, iconPx)
+        var mask = iconMask(d, size)
         if (profile != null) mask = addBadge(bmp, mask, if (clone) cloneMark else briefcase)
         return bmp.asImageBitmap() to mask.asImageBitmap()
     }
@@ -620,9 +635,10 @@ class AndroidAppCatalog(
         mark: Path,
     ): Bitmap {
         val mask = if (silhouette.isMutable) silhouette else silhouette.copy(Bitmap.Config.ALPHA_8, true)
-        val r = iconPx * 0.2f
-        val cx = iconPx - r
-        val cy = iconPx - r
+        val edge = icon.width
+        val r = edge * 0.2f
+        val cx = edge - r
+        val cy = edge - r
         val glyph = Path(mark)
         val scale = r * 1.2f / 24f
         glyph.transform(Matrix().apply { setScale(scale, scale); postTranslate(cx - 12 * scale, cy - 12 * scale) })

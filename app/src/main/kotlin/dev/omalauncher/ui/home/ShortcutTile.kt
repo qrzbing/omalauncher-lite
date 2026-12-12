@@ -66,6 +66,7 @@ fun ShortcutTile(
             .padding(4.dp),
     ) {
         val showLabel = showsLabel()
+        val large = shortcut.size != (1 to 1)
         val iconSize = tileIconSize(showLabel)
         Column(
             Modifier.fillMaxSize(),
@@ -91,8 +92,9 @@ fun ShortcutTile(
                         }
                 }
             }
-            if (showLabel) TileLabel(label)
+            if (showLabel && !large) TileLabel(label)
         }
+        if (showLabel && large) Box(Modifier.align(Alignment.BottomCenter)) { TileLabel(label) }
     }
 }
 

@@ -43,10 +43,14 @@ data class Shortcut(
     val androidShortcut: ShortcutRef? = null,
     val owl: String? = null,
     val folder: String? = null,
+    /** The active layout's size, filled by [Shortcuts.onGrid]; persisted in the cell. */
+    override val size: Pair<Int, Int> = 1 to 1,
 ) : HomeItem {
-    override val size get() = 1 to 1
     override val minSize get() = 1 to 1
-    override val resizable get() = false
+
+    companion object {
+        val SIZES = listOf(1 to 1, 2 to 2, 4 to 2)
+    }
 }
 
 data class Folder(
@@ -85,10 +89,11 @@ class Shortcuts(
     }
 
     fun onGrid(screen: Screen = layout.screen): List<HomeItem> {
-        if (screen == Screen.MAIN && !layout.scrolling) return items.filter { it.folder == null } + folderEntries.map { f -> Folder(f.key, f.page, items.filter { it.folder == f.key }, f.name) }
         layout.pageStamp
-        return items.filter { it.folder == null }.map { it.copy(page = layout.page(it.key, screen) ?: screen.fromMain(it.page)) } +
-            folderEntries.map { f -> Folder(f.key, layout.page(f.key, screen) ?: screen.fromMain(f.page), items.filter { it.folder == f.key }, f.name) }
+        fun page(key: String, original: Int) = if (screen == Screen.MAIN && !layout.scrolling) original else layout.page(key, screen) ?: screen.fromMain(original)
+        fun app(a: Shortcut) = a.copy(size = layout.cell(a.key, screen)?.let { it.w to it.h } ?: (1 to 1))
+        return items.filter { it.folder == null }.map { app(it).copy(page = page(it.key, it.page)) } +
+            folderEntries.map { f -> Folder(f.key, page(f.key, f.page), items.filter { it.folder == f.key }.map(::app), f.name) }
     }
 
     fun group(
@@ -103,9 +108,8 @@ class Shortcuts(
                     val key = "folder:" + System.currentTimeMillis().toString(36)
                     val saved = items.first { it.key == target.key }
                     folderEntries += FolderEntry(key, saved.page)
-                    layout.inherit(target.key, key)
+                    layout.inherit(target.key, key, 1 to 1)
                     if (layout.screen != Screen.MAIN || layout.scrolling) layout.setPage(key, target.page)
-                    layout.remove(target.key)
                     setFolder(target.key, key, saved.page)
                     key
                 }
@@ -113,9 +117,9 @@ class Shortcuts(
             }
         if (folder == app.folder) return folder
         val page = folderEntries.first { it.key == folder }.page
-        layout.remove(app.key)
         setFolder(app.key, folder, page)
         tidy()
+        layout.save()
         save()
         return folder
     }

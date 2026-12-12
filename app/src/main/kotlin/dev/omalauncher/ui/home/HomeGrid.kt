@@ -8,6 +8,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.foundation.pager.PagerState
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
@@ -64,8 +65,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -207,6 +208,12 @@ internal data class GridPad(
 
 internal fun IntRect.has(p: Offset) = p.x >= left && p.x < right && p.y >= top && p.y < bottom
 
+/** Keep a draggable area even in a one-cell tile, and keep the button out of neighboring tiles. */
+internal fun appSizeButtonRect(tile: IntRect, maxEdge: Int): IntRect {
+    val edge = minOf(maxEdge, (tile.width - 1) / 2, (tile.height - 1) / 2).coerceAtLeast(1)
+    return IntRect(tile.right - edge, tile.bottom - edge, tile.right, tile.bottom)
+}
+
 internal data class Edges(
     val left: Boolean,
     val top: Boolean,
@@ -241,6 +248,22 @@ internal class Carry(
     val cell: Cell,
     val grab: Offset,
 )
+
+/** An app keeps its size when trading places; both destinations must have room. */
+internal fun swapAppCells(
+    from: Cell,
+    to: Cell,
+    cols: Int,
+    rows: Int,
+    fromOthers: List<Cell>,
+    toOthers: List<Cell>,
+    samePage: Boolean,
+): Pair<Cell, Cell>? {
+    val moved = from.copy(x = to.x, y = to.y)
+    val other = to.copy(x = from.x, y = from.y)
+    if (!moved.fits(cols, rows, toOthers) || !other.fits(cols, rows, fromOthers) || (samePage && moved.overlaps(other))) return null
+    return moved to other
+}
 
 @Stable
 internal class Arrange {
@@ -367,6 +390,7 @@ internal fun HomeGrid(
         }
         val grab = with(density) { 20.dp.roundToPx() }
         val sideGrab = with(density) { 36.dp.roundToPx() }
+        val sizeButtonEdge by rememberUpdatedState(with(density) { 44.dp.roundToPx() })
         val edge = with(density) { 28.dp.roundToPx() }
         val currentEdge by rememberUpdatedState(edge)
         val current by rememberUpdatedState(Triple(slots, grid to wide, selected))
@@ -439,6 +463,12 @@ internal fun HomeGrid(
                         var aim = -1
                         var aimSince = 0L
                         var outSince = 0L
+                        fun swap(target: Pair<HomeItem, Cell>, page: Int, g: Grid): Pair<Cell, Cell>? {
+                            if (item !is Shortcut && target.first !is Shortcut) return target.second to cell
+                            fun occupied(on: Int) = placedOn(on, pageGrid(on, g))
+                                .filter { it.first.key != item.key && it.first.key != target.first.key }.map { it.second }
+                            return swapAppCells(cell, target.second, g.cols, if (layout.scrolling) Int.MAX_VALUE else g.rows, occupied(from), occupied(page), page == from)
+                        }
                         while (true) {
                             val waiting = atEdgeSince > 0 || aimSince > 0 || outSince > 0 || (layout.scrolling && moved)
                             val event = withTimeoutOrNull(if (waiting) 32L else Long.MAX_VALUE) { awaitPointerEvent(PointerEventPass.Initial) }
@@ -512,14 +542,15 @@ internal fun HomeGrid(
                             val under = others.lastOrNull { (o, r) -> g.rect(o, r).has(at) }
                             val groups = item is Shortcut && (under?.first is Shortcut || under?.first is Folder)
                             val target = under?.takeIf { groups || (!inFolder && !item.isFace && !it.first.isFace) }
+                            val swapped = target?.takeUnless { groups }?.let { swap(it, page, g) }
                             val onlyFaces = isFacePage(page) && !item.isFace
                             arrange.grouping = groups
-                            arrange.swapWith = target?.first?.key
+                            arrange.swapWith = target?.takeIf { groups || swapped != null }?.first?.key
                             arrange.preview =
                                 if (onlyFaces) {
                                     null
                                 } else if (under != null) {
-                                    target?.second
+                                    if (groups) target?.second else swapped?.first
                                 } else {
                                     val x = g.colLine(at - hold).coerceIn(0, (g.cols - cell.w).coerceAtLeast(0))
                                     val y = g.rowLine(at - hold).coerceIn(0, (g.rows - cell.h).coerceAtLeast(0))
@@ -533,13 +564,15 @@ internal fun HomeGrid(
                         arrange.drop()
                         when {
                             target != null && grouping && moved -> onGroup(item as Shortcut, target)
-                            target != null ->
+                            target != null && moved ->
                                 layout.cell(target.key)?.let { other ->
-                                    layout.set(target.key, cell)
-                                    layout.set(item.key, other)
-                                    if (page != from) {
-                                        onMove(target, from)
-                                        onMove(item, page)
+                                    swap(target to other, page, pageGrid(page, current.second.first))?.let { (movedCell, targetCell) ->
+                                        layout.set(target.key, targetCell)
+                                        layout.set(item.key, movedCell)
+                                        if (page != from) {
+                                            onMove(target, from)
+                                            onMove(item, page)
+                                        }
                                     }
                                 }
                             drop != null && moved -> {
@@ -636,7 +669,8 @@ internal fun HomeGrid(
                                     arrange.holding = true
                                     val moved =
                                         try {
-                                            moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), fg)
+                                            val app = open.apps[hit]
+                                            moveDrag(down.id, start, app, Cell(0, 0, app.size.first, app.size.second), folderPage, fg.app(hit), fg)
                                         } finally {
                                             arrange.holding = false
                                         }
@@ -658,7 +692,8 @@ internal fun HomeGrid(
                             arrange.holding = true
                             val moved =
                                 try {
-                                    moveDrag(down.id, start, open.apps[hit], Cell(0, 0, 1, 1), folderPage, fg.app(hit), fg)
+                                    val app = open.apps[hit]
+                                    moveDrag(down.id, start, app, Cell(0, 0, app.size.first, app.size.second), folderPage, fg.app(hit), fg)
                                 } finally {
                                     arrange.holding = false
                                 }
@@ -672,6 +707,9 @@ internal fun HomeGrid(
                         val selectedItem = selPage?.let { p -> placedOn(p, sg).firstOrNull { it.first.key == sel } }
                         val selAt = selPage?.let { contentAt(it, sg.local(start, selSide)) } ?: at
                         if (selectedItem != null && arrange.bar?.has(selAt) == true) return@awaitEachGesture
+                        if (selectedItem?.first is Shortcut && !arrange.holding &&
+                            appSizeButtonRect(sg.rect(selectedItem.first, selectedItem.second), sizeButtonEdge).has(selAt)
+                        ) return@awaitEachGesture
                         if (selectedItem != null) {
                             doubleTaps.reset()
                             down.consume()
@@ -679,7 +717,7 @@ internal fun HomeGrid(
                             arrange.holding = true
                             try {
                                 val rect = sg.rect(item, cell)
-                                val edges = if (item.resizable) sg.edges(edgesAt(rect, selAt, grab, sideGrab)) else Edges(false, false, false, false)
+                                val edges = if (item.resizable && item !is Shortcut) sg.edges(edgesAt(rect, selAt, grab, sideGrab)) else Edges(false, false, false, false)
                                 when {
                                     edges.any -> {
                                         val others = placedOn(shown[selSide], sg).filter { it.first.key != item.key }.map { it.second }
@@ -864,6 +902,7 @@ private fun TiledPage(
     scroll: ScrollState?,
 ) {
     val density = LocalDensity.current
+    val context = LocalContext.current
     val carried = arrange.carry?.item?.key
     val unplaced = items.filter { layout.cell(it.key) == null }.map { it.key }
     LaunchedEffect(items.map { it.key }, unplaced, grid.cols, grid.rows, grid.scrolling) {
@@ -925,7 +964,21 @@ private fun TiledPage(
         if (sel != null && selCell != null && carried == null) {
             val r = grid.rect(sel, selCell)
             val handle = with(density) { 14.dp.roundToPx() }
-            if (sel.resizable) {
+            if (sel is Shortcut && sel.folder == null && !arrange.holding) {
+                val button = appSizeButtonRect(r, with(density) { 44.dp.roundToPx() })
+                AppSizeButton(
+                    selCell.w to selCell.h,
+                    Modifier
+                        .offset { IntOffset(button.left, button.top) }
+                        .size(with(density) { button.width.toDp() }, with(density) { button.height.toDp() })
+                        .zIndex(4f),
+                ) {
+                    if (!layout.cycleAppSize(sel, items)) {
+                        Toast.makeText(context, R.string.home_app_size_no_room, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            if (sel.resizable && sel !is Shortcut) {
                 Canvas(Modifier.fillMaxSize().zIndex(2f)) {
                     drawRect(
                         Palette.accent,
@@ -975,9 +1028,12 @@ private fun TiledPage(
                         .zIndex(3f)
                         .layout { measurable, constraints ->
                             val bar = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                            layout(bar.width, bar.height) { bar.place(at(IntSize(bar.width, bar.height))) }
-                        }
-                        .onSizeChanged { arrange.bar = IntRect(at(it), it) },
+                            val size = IntSize(bar.width, bar.height)
+                            val position = at(size)
+                            // Cycling changes the bar's position even when its measured size stays the same.
+                            arrange.bar = IntRect(position, size)
+                            layout(bar.width, bar.height) { bar.place(position) }
+                        },
                 ) { actions(sel) }
             }
         }

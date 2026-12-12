@@ -582,7 +582,8 @@ private fun HomeTile(
                 onTap = open,
             )
         }
-        is Shortcut ->
+        is Shortcut -> {
+            if (item.size != (1 to 1)) SideEffect { runtime.enlargeShortcutIcon(item) }
             ShortcutTile(
                 shortcut = item,
                 label = runtime.shortcutLabel(item),
@@ -594,6 +595,7 @@ private fun HomeTile(
                 clone = runtime.androidApps.cloned(item.profile),
                 dot = runtime.hasDot(item),
             )
+        }
         is Folder ->
             FolderTile(
                 folder = item,

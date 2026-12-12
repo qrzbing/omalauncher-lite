@@ -22,15 +22,19 @@ data class Cell(
 
     fun overlaps(o: Cell) = x < o.right && o.x < right && y < o.bottom && o.y < bottom
 
+    fun fits(cols: Int, rows: Int, others: List<Cell>) =
+        x >= 0 && y >= 0 && w > 0 && h > 0 && right <= cols && bottom <= rows && others.none { it.overlaps(this) }
+
     fun rescaled(
         from: Int,
         to: Int,
         minWidth: Int = 1,
+        resize: Boolean = true,
     ): Cell {
         if (from == to) return this
         val x = x * to / from
         // A tile in layout.toml can start past its own columns, so x can be at or past the new edge.
-        val w = maxOf((w * to / from).coerceIn(1, (to - x).coerceAtLeast(1)), minWidth.coerceAtMost(to))
+        val w = if (resize) maxOf((w * to / from).coerceIn(1, (to - x).coerceAtLeast(1)), minWidth.coerceAtMost(to)) else w.coerceIn(1, to)
         return copy(x = x.coerceAtMost(to - w), w = w)
     }
 }
@@ -59,6 +63,7 @@ fun seedUnfolded(
     main: List<Triple<String, Int, Cell?>>,
     mainColumns: Int,
     columns: Int,
+    fixedSize: (String) -> Boolean = { false },
     minWidth: (String) -> Int,
 ): Map<String, Pair<Int, Cell?>> {
     val kept = HashMap<Int, MutableList<Cell>>()
@@ -68,7 +73,7 @@ fun seedUnfolded(
             cell
                 ?.takeIf { page >= 1 }
                 ?.let { if (page % 2 == 0) it.copy(x = it.x + mainColumns) else it }
-                ?.rescaled(2 * mainColumns, columns, minWidth(key))
+                ?.rescaled(2 * mainColumns, columns, minWidth(key), resize = !fixedSize(key))
                 ?.takeIf { c -> kept[to].orEmpty().none { it.overlaps(c) } }
                 ?.also { kept.getOrPut(to) { ArrayList() } += it }
         key to (to to placed)
@@ -139,7 +144,18 @@ class WidgetLayout(
     val columns get() = columnsOf(screen)
 
     init {
-        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) { _, data -> data } as? JSONObject)?.let { data ->
+        (Versioned.read(prefs.getString(LAYOUT, null), VERSION) { from, data ->
+            if (from < 3 && data is JSONObject) {
+                // Older launchers displayed every app as 1x1, even after trading cells with a widget.
+                for (section in data.keys().asSequence().filter { it.startsWith("cells") }) {
+                    val cells = data.optJSONObject(section) ?: continue
+                    for (key in cells.keys()) if (listOf("app:", "shortcut:", "owl:", "folder:").any(key::startsWith)) {
+                        cells.optJSONObject(key)?.put("w", 1)?.put("h", 1)
+                    }
+                }
+            }
+            data
+        } as? JSONObject)?.let { data ->
             mainColumns = savedColumns(data, Screen.MAIN)
             for ((screen, c) in columnsBy) c.intValue = savedColumns(data, screen)
             load(data)
@@ -189,10 +205,14 @@ class WidgetLayout(
         val from = columnsOf(screen)
         if (to == from) return
         val minWidth = tiles.flatten().associate { it.key to it.minSize.first }
+        val fixed = tiles.flatten().filter { it is Shortcut || it is Folder }.mapTo(HashSet()) { it.key }
         val on = Screen.entries.filter { if (screen.ownColumns) it == screen else !it.ownColumns }
         for (mode in listOf(false, true)) for (s in on) {
             val screenCells = cellLayouts.getValue(mode).getValue(s)
-            for ((key, c) in screenCells.toMap()) screenCells[key] = c.rescaled(from, to, minWidth[key] ?: 1)
+            for ((key, c) in screenCells.toMap()) {
+                val app = listOf("app:", "shortcut:", "owl:").any(key::startsWith)
+                screenCells[key] = c.rescaled(from, to, minWidth[key] ?: 1, resize = key !in fixed && !app)
+            }
         }
         columnsBy[screen]?.let { it.intValue = to } ?: run { mainColumns = to }
         val cells = cellsOf.getValue(screen)
@@ -200,7 +220,8 @@ class WidgetLayout(
             val kept = ArrayList<Cell>()
             for (item in items) {
                 val c = cells[item.key]?.let { if (item.resizable) it else it.copy(w = 1, h = 1) } ?: continue
-                if (kept.any { it.overlaps(c) }) cells.remove(item.key) else kept += c
+                // Apps retain their requested size until place() can find them another spot.
+                if (kept.any { it.overlaps(c) } && item !is Shortcut) cells.remove(item.key) else kept += c
             }
         }
         save()
@@ -314,13 +335,38 @@ class WidgetLayout(
         return true
     }
 
+    /** Changes only this app, anchored at its top-left cell; a failed resize leaves the layout untouched. */
+    fun resizeApp(item: Shortcut, size: Pair<Int, Int>, others: List<HomeItem>): Boolean {
+        if (size !in Shortcut.SIZES || item.folder != null) return false
+        val (cols, rows) = grid ?: return false
+        val current = cells[item.key] ?: return false
+        val next = current.copy(w = size.first, h = size.second)
+        val occupied = others.filter { it.key != item.key }.mapNotNull { cells[it.key] }
+        if (others.any { it.isFace } || !next.fits(cols, if (scrolling) Int.MAX_VALUE else rows, occupied)) return false
+        set(item.key, next)
+        save()
+        return true
+    }
+
+    /** Tries the other presets in order, so a blocked enlargement never prevents shrinking. */
+    fun cycleAppSize(item: Shortcut, others: List<HomeItem>): Boolean {
+        val current = cells[item.key]?.let { it.w to it.h } ?: return false
+        val sizes = Shortcut.SIZES
+        val start = sizes.indexOf(current)
+        for (step in 1..sizes.size) {
+            val next = sizes[(start + step) % sizes.size]
+            if (next != current && resizeApp(item, next, others)) return true
+        }
+        return false
+    }
+
     private fun freeSpot(
         item: HomeItem,
         items: List<HomeItem>,
         cols: Int,
         rows: Int,
     ): Cell? {
-        // Shortcuts always show as 1x1, whatever an old saved cell says.
+        // Folders stay one cell; app and widget cells reserve their full size.
         val others = items.mapNotNull { other -> if (other.key == item.key) null else cells[other.key]?.let { if (other.resizable) it else it.copy(w = 1, h = 1) } }
         val (pw, ph) = item.size ?: (cols / 2 to 3)
         val w = pw.coerceIn(1, cols)
@@ -350,11 +396,11 @@ class WidgetLayout(
     }
 
     /** A folder replaces its first app, or its last remaining app replaces it, in both layouts. */
-    fun inherit(from: String, to: String) {
+    fun inherit(from: String, to: String, size: Pair<Int, Int>? = null) {
         for (mode in listOf(false, true)) for (s in Screen.entries) {
             val cells = cellLayouts.getValue(mode).getValue(s)
             val pages = pageLayouts.getValue(mode).getValue(s)
-            cells[from]?.let { cells.putIfAbsent(to, it) }
+            cells[from]?.let { cells.putIfAbsent(to, if (size == null) it else it.copy(w = size.first, h = size.second)) }
             pages[from]?.let { pages.putIfAbsent(to, it) }
         }
         pageStamp++
@@ -399,7 +445,7 @@ class WidgetLayout(
 
     private companion object {
         const val LAYOUT = "layout"
-        const val VERSION = 2
+        const val VERSION = 3
         const val PORTRAIT_ROWS = "portrait_rows_"
     }
 }

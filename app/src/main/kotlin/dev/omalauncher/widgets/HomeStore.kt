@@ -169,7 +169,8 @@ class HomeStore(
                             return@forEachIndexed
                         }
                         moves += item to page
-                        cells[item.key] = cell(tile.cell, sizeOf(item.key, screen, specs, cols), section.columns, cols, item.resizable, taken, at, problems)
+                        val size = if (item is Shortcut) layout.cell(item.key, screen)?.let { it.w to it.h } ?: (1 to 1) else sizeOf(item.key, screen, specs, cols)
+                        cells[item.key] = cell(tile.cell, size, section.columns, cols, item.resizable, taken, at, problems, fixedSize = item is Shortcut)
                     }
                 }
             }
@@ -256,7 +257,7 @@ class HomeStore(
                             }
                             is AppTile -> {
                                 key = app(tile.app, page, null, at)?.key ?: return@forEachIndexed
-                                size = 1 to 1
+                                size = layout.cell(key, Screen.MAIN)?.let { it.w to it.h } ?: (1 to 1)
                             }
                             is FolderTile -> {
                                 val first = tile.apps.firstNotNullOfOrNull(::shortcutKey)
@@ -269,7 +270,7 @@ class HomeStore(
                             }
                         }
                         if (key in cells) return@forEachIndexed
-                        cells[key] = cell(tile.cell, size, file.columns, cols, tile is WidgetTile, taken, at, problems)
+                        cells[key] = cell(tile.cell, size, file.columns, cols, tile !is FolderTile, taken, at, problems, fixedSize = tile is AppTile)
                     }
                 }
             }
@@ -303,8 +304,9 @@ class HomeStore(
         taken: MutableList<Cell>,
         at: String,
         problems: MutableList<String>,
+        fixedSize: Boolean = false,
     ): Cell? {
-        val c = cell?.let { rescaled(it, size, from, to, resizable) }
+        val c = cell?.let { rescaled(it, size, from, to, resizable, fixedSize) }
         return when {
             c == null -> null
             c.x + c.w > to -> null.also { problems += "$at: off the grid's $to columns; it took the first free spot" }
@@ -319,9 +321,10 @@ class HomeStore(
         from: Int,
         to: Int,
         resizable: Boolean,
+        fixedSize: Boolean,
     ): Cell {
         val sized = if (!resizable) c.copy(w = 1, h = 1) else if (c.w <= 0 || c.h <= 0) c.copy(w = size.first, h = size.second) else c
-        return sized.rescaled(from, to)
+        return sized.rescaled(from, to, resize = !fixedSize)
     }
 
     private fun fileKey(key: String): String {

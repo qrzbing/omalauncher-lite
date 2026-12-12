@@ -260,6 +260,7 @@ class WidgetEngine(
                 main.map { Triple(it.key, it.page, layout.cell(it.key, Screen.MAIN)) },
                 layout.columnsOf(Screen.MAIN),
                 layout.columnsOf(Screen.UNFOLDED),
+                fixedSize = { key -> main.any { it.key == key && (it is Shortcut || it is Folder) } },
             ) { minWidth[it] ?: 1 }
         layout.seed(Screen.UNFOLDED, seed)
     }
