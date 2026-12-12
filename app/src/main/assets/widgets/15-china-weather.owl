@@ -1,0 +1,626 @@
+widget "china weather" {
+  page: 2
+  order: 2
+  size: 3x3
+  minSize: 2x2
+  meta { description: "Chinese weather from Xiaomi / CMA with GB AQI, alerts, 2-hour minutely rain and 7-day forecast; tap to open your weather app (Breezy Weather by default) and tap the gear for city, location, app settings and full details"; version: "1.0"; license: "MIT"; category: "world"; owl: 27 }
+
+  asset gear = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTkuMTQsMTIuOTRjMC4wNCwtMC4zIDAuMDYsLTAuNjEgMC4wNiwtMC45NGMwLC0wLjMyIC0wLjAyLC0wLjY0IC0wLjA3LC0wLjk0bDIuMDMsLTEuNThjMC4xOCwtMC4xNCAwLjIzLC0wLjQxIDAuMTIsLTAuNjFsLTEuOTIsLTMuMzJjLTAuMTIsLTAuMjIgLTAuMzcsLTAuMjkgLTAuNTksLTAuMjJsLTIuMzksMC45NmMtMC41LC0wLjM4IC0xLjAzLC0wLjcgLTEuNjIsLTAuOTRMMTQuNCwyLjgxYy0wLjA0LC0wLjI0IC0wLjI0LC0wLjQxIC0wLjQ4LC0wLjQxaC0zLjg0Yy0wLjI0LDAgLTAuNDMsMC4xNyAtMC40NywwLjQxTDkuMjUsNS4zNUM4LjY2LDUuNTkgOC4xMiw1LjkyIDcuNjMsNi4yOUw1LjI0LDUuMzNjLTAuMjIsLTAuMDggLTAuNDcsMCAtMC41OSwwLjIyTDIuNzQsOC44N0MyLjYyLDkuMDggMi42Niw5LjM0IDIuODYsOS40OGwyLjAzLDEuNThDNC44NCwxMS4zNiA0LjgsMTEuNjkgNC44LDEyczAuMDIsMC42NCAwLjA3LDAuOTRsLTIuMDMsMS41OGMtMC4xOCwwLjE0IC0wLjIzLDAuNDEgLTAuMTIsMC42MWwxLjkyLDMuMzJjMC4xMiwwLjIyIDAuMzcsMC4yOSAwLjU5LDAuMjJsMi4zOSwtMC45NmMwLjUsMC4zOCAxLjAzLDAuNyAxLjYyLDAuOTRsMC4zNiwyLjU0YzAuMDUsMC4yNCAwLjI0LDAuNDEgMC40OCwwLjQxaDMuODRjMC4yNCwwIDAuNDQsLTAuMTcgMC40NywtMC40MWwwLjM2LC0yLjU0YzAuNTksLTAuMjQgMS4xMywtMC41NiAxLjYyLC0wLjk0bDIuMzksMC45NmMwLjIyLDAuMDggMC40NywwIDAuNTksLTAuMjJsMS45MiwtMy4zMmMwLjEyLC0wLjIyIDAuMDcsLTAuNDcgLTAuMTIsLTAuNjFMMTkuMTQsMTIuOTR6TTEyLDE1LjZjLTEuOTgsMCAtMy42LC0xLjYyIC0zLjYsLTMuNnMxLjYyLC0zLjYgMy42LC0zLjZzMy42LDEuNjIgMy42LDMuNlMxMy45OCwxNS42IDEyLDE1LjZ6Ii8+PC9zdmc+"
+
+  strings {
+    en {
+      title: "china weather"; loading: "weather…"; offline: "weather offline"; notFound: "city not found"
+      city: "city or weathercn:101190101 · empty = auto"; here: "use my location"; details: "details"
+      tapApp: "tap tile opens"; appInput: "package name · empty = open details"; change: "change"; done: "done"; detailsOnly: "details view"
+      openApp: name => "open ${name} ↗"
+      notInstalled: pkg => "${pkg} (not installed)"
+      feels: "feels"; humidity: "humidity"; rainToday: "rain chance"; uv: "uv index"; pressure: "pressure"; visibility: "visibility"
+      aqi: "GB AQI"; alerts: "alerts"; minutely: "next 2 hours"; peak: v => "peak ${v} mm/h"
+      now: "now"; plus1h: "+1h"; plus2h: "+2h"; hourly: "next 24 hours"; days7: "7 days"; today: "today"
+      sunrise: "sunrise"; sunset: "sunset"; updated: "updated"; sourceNote: "Xiaomi Weather · CMA / Caiyun · CNEMC"
+      kmh: "km/h"
+      sky: code => get({
+        "0": "clear", "1": "cloudy", "2": "overcast", "3": "shower", "4": "thunderstorm", "5": "thunderstorm & hail",
+        "6": "sleet", "7": "light rain", "8": "moderate rain", "9": "heavy rain", "10": "rainstorm", "11": "heavy rainstorm",
+        "12": "severe rainstorm", "13": "snow shower", "14": "light snow", "15": "moderate snow", "16": "heavy snow",
+        "17": "blizzard", "18": "fog", "19": "freezing rain", "20": "sandstorm", "21": "light-mod rain", "22": "mod-heavy rain",
+        "23": "heavy-storm rain", "24": "severe storm", "25": "extreme storm", "26": "light-mod snow", "27": "mod-heavy snow",
+        "28": "heavy snowstorm", "29": "dust", "30": "sand", "31": "heavy sandstorm", "32": "dense fog",
+        "49": "heavy fog", "53": "haze", "54": "moderate haze", "55": "heavy haze", "56": "severe haze", "57": "dense fog",
+        "301": "rain", "302": "snow"
+      }, code, "unknown")
+      wind: deg => "wind " + get(["N", "NE", "E", "SE", "S", "SW", "W", "NW"], int((deg + 22.5) / 45) % 8, "N")
+      uvLevel: uv => uv >= 8 ? "very high" : uv >= 6 ? "high" : uv >= 3 ? "moderate" : "low"
+      aqiLevel: v => v <= 50 ? "good" : v <= 100 ? "moderate" : v <= 150 ? "light" : v <= 200 ? "medium" : v <= 300 ? "heavy" : "severe"
+    }
+    zh {
+      title: "中国天气"; loading: "天气加载中…"; offline: "获取不到天气"; notFound: "未找到该城市"
+      city: "城市名或 weathercn:101190101 · 留空 = 自动"; here: "使用我的位置"; details: "详情与设置"
+      tapApp: "点击小组件打开"; appInput: "应用包名 · 留空 = 打开详情页"; change: "更换"; done: "完成"; detailsOnly: "内置详情页"
+      openApp: name => "打开 ${name} ↗"
+      notInstalled: pkg => "${pkg}（未安装）"
+      feels: "体感"; humidity: "湿度"; rainToday: "降水概率"; uv: "紫外线"; pressure: "气压"; visibility: "能见度"
+      aqi: "国标 AQI"; alerts: "气象预警"; minutely: "未来两小时降水"; peak: v => "峰值 ${v} mm/h"
+      now: "现在"; plus1h: "+1 小时"; plus2h: "+2 小时"; hourly: "逐小时气温"; days7: "未来 7 天"; today: "今天"
+      sunrise: "日出"; sunset: "日落"; updated: "更新于"; sourceNote: "小米聚合 · 北京气象 / 彩云 · 中国环境监测总站"
+      kmh: "km/h"
+      sky: code => get({
+        "0": "晴", "1": "多云", "2": "阴", "3": "阵雨", "4": "雷阵雨", "5": "雷阵雨伴冰雹",
+        "6": "雨夹雪", "7": "小雨", "8": "中雨", "9": "大雨", "10": "暴雨", "11": "大暴雨",
+        "12": "特大暴雨", "13": "阵雪", "14": "小雪", "15": "中雪", "16": "大雪",
+        "17": "暴雪", "18": "雾", "19": "冻雨", "20": "沙尘暴", "21": "小到中雨", "22": "中到大雨",
+        "23": "大到暴雨", "24": "暴雨到大暴雨", "25": "大暴雨到特大暴雨", "26": "小到中雪", "27": "中到大雪",
+        "28": "大到暴雪", "29": "浮尘", "30": "扬沙", "31": "强沙尘暴", "32": "浓雾",
+        "49": "强浓雾", "53": "霾", "54": "中度霾", "55": "重度霾", "56": "严重霾", "57": "大雾",
+        "301": "雨", "302": "雪"
+      }, code, "未知天气")
+      wind: deg => get(["北风", "东北风", "东风", "东南风", "南风", "西南风", "西风", "西北风"], int((deg + 22.5) / 45) % 8, "风")
+      uvLevel: uv => uv >= 8 ? "很强" : uv >= 6 ? "强" : uv >= 3 ? "中等" : "弱"
+      aqiLevel: v => v <= 50 ? "优" : v <= 100 ? "良" : v <= 150 ? "轻度污染" : v <= 200 ? "中度污染" : v <= 300 ? "重度污染" : "严重污染"
+    }
+  }
+
+  source now = clock every 1m
+  source here = android.location
+  source apps = android.apps
+
+  let short = tileHeight != null && tileHeight < 200
+  let low = tileHeight != null && tileHeight < 150
+  let narrow = tileWidth != null && tileWidth < 170
+
+  // Empty city follows phone location (or IP coordinates when location isn't granted).
+  // Accepts either a city name ("南京", "Beijing") or a Xiaomi key ("weathercn:101190101").
+  state city = "" persist
+  // Package to launch when tapping the tile; defaults to Breezy Weather. Empty opens the detail screen.
+  state appPkg = "org.breezyweather" persist
+  state editApp = false
+
+  let targetPkg = trim(appPkg)
+  let targetApp = targetPkg == "" ? null : (apps ?? []).filter(a => a.package == targetPkg && a.profile == null)[0] ?? (apps ?? []).filter(a => a.package == targetPkg)[0]
+  let weatherApps = (apps ?? []).filter(a => a.profile == null && (contains(lower(a.package), "weather") || contains(lower(a.name), "weather") || contains(a.name, "天气") || contains(lower(a.package), "breezy") || contains(lower(a.package), "meteo"))).take(6)
+
+  let cityQuery = trim(city)
+  let isKey = startsWith(cityQuery, "weathercn:") || startsWith(cityQuery, "accu:")
+  let byIp = cityQuery == "" && here != null && !here.available
+  let locParam = lang() == "zh" ? "zh_cn" : "en_us"
+
+  // IP fallback only when no city is typed and phone location isn't available.
+  source ipGeo = http(byIp ? "https://wttr.in/?format=j1" : null) every 24h timeout 10s json
+  let ipArea = byIp ? ipGeo.nearest_area[0] : null
+  let coords = cityQuery != "" ? null
+    : here == null ? null
+    : here.available ? {lat: here.lat, lon: here.lon}
+    : ipArea == null ? null
+    : {lat: num(ipArea.latitude), lon: num(ipArea.longitude)}
+
+  // Resolve city name, locationKey, or coordinates to Xiaomi's locationKey + lat/lon.
+  source place = http(
+    isKey ? "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/info?locationKey=${enc(cityQuery)}&locale=${enc(locParam)}"
+    : cityQuery != "" ? "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/search?name=${enc(cityQuery)}&locale=${enc(locParam)}"
+    : coords != null ? "https://weatherapi.market.xiaomi.com/wtr-v3/location/city/geo?latitude=${fixed(coords.lat, 3)}&longitude=${fixed(coords.lon, 3)}&locale=${enc(locParam)}"
+    : null
+  ) every 24h timeout 10s json
+
+  let candidates = place ?? []
+  let spot = candidates[0]
+  let spotKey = spot.locationKey ?? spot.key
+  let spotLat = num(spot.latitude, 0)
+  let spotLon = num(spot.longitude, 0)
+  let globalFlag = spotKey != null && !startsWith(spotKey, "weathercn:") ? "true" : "false"
+
+  source wx = http(
+    spotKey == null ? null
+    : "https://weatherapi.market.xiaomi.com/wtr-v3/weather/all?latitude=${fixed(spotLat, 3)}&longitude=${fixed(spotLon, 3)}&locationKey=${enc(spotKey)}&isLocated=false&isGlobal=${enc(globalFlag)}&days=7&locale=${enc(locParam)}&appKey=weather20151024&sign=zUFJoAR2ZVrDy1vF3D07"
+  ) every 15m timeout 10s json
+
+  let cur = spotKey == null ? null : wx.current
+  let ready = cur != null && cur.temperature.value != null && cur.temperature.value != ""
+  let cityMissing = cityQuery != "" && place != null && len(candidates) == 0
+  let waiting = !cityMissing && (spotKey == null || wx == null)
+
+  // Map Xiaomi / CMA weather codes to wttr codes for weatherIcon().
+  let cmaToWttr = {
+    "0": "113", "1": "116", "2": "122", "3": "353", "4": "386", "5": "389", "6": "317",
+    "7": "296", "8": "302", "9": "308", "10": "359", "11": "359", "12": "359", "13": "368",
+    "14": "326", "15": "332", "16": "338", "17": "230", "18": "248", "19": "311", "20": "143",
+    "21": "296", "22": "302", "23": "308", "24": "359", "25": "359", "26": "326", "27": "332",
+    "28": "338", "29": "143", "30": "143", "31": "143", "32": "248", "49": "248",
+    "53": "143", "54": "143", "55": "143", "56": "143", "57": "248", "301": "302", "302": "332"
+  }
+
+  let rawCode = str(int(num(cur.weather, 2)))
+  let iconCode = get(cmaToWttr, rawCode, "122")
+  let desc = str.sky(rawCode)
+  let tempNow = round(num(cur.temperature.value, 0))
+  let hasFeels = cur.feelsLike.value != null && cur.feelsLike.value != ""
+  let feels = hasFeels ? round(num(cur.feelsLike.value, tempNow)) : null
+  let humidity = cur.humidity.value
+  let uv = round(num(cur.uvIndex, 0))
+  let pressure = cur.pressure.value
+  let visibility = cur.visibility.value != null && cur.visibility.value != "" ? cur.visibility.value : null
+  let windDeg = num(cur.wind.direction.value, 0)
+  let windSpeed = round(num(cur.wind.speed.value, 0))
+  let pubTime = cur.pubTime != null ? sub(cur.pubTime, 5, 16) : null
+
+  // Sun times & day/night check from today's sunRiseSet.
+  let dailySun = wx.forecastDaily.sunRiseSet.value ?? []
+  let sun0 = dailySun[0]
+  let sun = [sun0.from != null ? sub(sun0.from, 11, 16) : "", sun0.to != null ? sub(sun0.to, 11, 16) : ""]
+  let srMin = sun[0] != "" ? num(sub(sun[0], 0, 2), 6) * 60 + num(sub(sun[0], 3, 5), 0) : 360
+  let ssMin = sun[1] != "" ? num(sub(sun[1], 0, 2), 18) * 60 + num(sub(sun[1], 3, 5), 0) : 1080
+  let nowHm = cur.pubTime != null ? sub(cur.pubTime, 11, 16) : fmtTime(now, "HH:mm")
+  let nowMin = num(sub(nowHm, 0, 2), 12) * 60 + num(sub(nowHm, 3, 5), 0)
+  let night = nowMin < srMin || nowMin >= ssMin
+  let sky = contains(["0", "1"], rawCode) ? (night ? blue : yellow) : foreground
+
+  // GB AQI.
+  let aqiData = wx.aqi
+  let hasAqi = aqiData.aqi != null && aqiData.aqi != ""
+  let aqiVal = hasAqi ? round(num(aqiData.aqi, 0)) : null
+  let aqiColor = aqiVal == null ? muted : aqiVal <= 50 ? green : aqiVal <= 100 ? yellow : aqiVal <= 150 ? orange : red
+
+  // Alerts & minutely precipitation.
+  let alerts = (wx.alerts ?? []).filter(a => a.title != null && a.title != "")
+  let rainDesc = wx.minutely.precipitation.description != null && wx.minutely.precipitation.description != "" ? wx.minutely.precipitation.description : null
+  let rainRaw = wx.minutely.precipitation.value ?? []
+  let rainPeak = len(rainRaw) > 0 ? max(rainRaw.map(v => num(v, 0))) : 0
+  let rainSoon = rainPeak > 0
+
+  // 7-day forecast.
+  let dailyTemps = (wx.forecastDaily.temperature.value ?? []).take(7)
+  let dailyWx = wx.forecastDaily.weather.value ?? []
+  let dailyProb = wx.forecastDaily.precipitationProbability.value ?? []
+  let days = range(len(dailyTemps)).map(i => ({
+    i: i,
+    date: dailySun[i].from != null ? sub(dailySun[i].from, 0, 10) : "",
+    hi: round(num(dailyTemps[i].from, 0)),
+    lo: round(num(dailyTemps[i].to, 0)),
+    raw: str(int(num(dailyWx[i].from, 2))),
+    code: get(cmaToWttr, str(int(num(dailyWx[i].from, 2))), "122"),
+    rain: round(num(dailyProb[i], 0))
+  }))
+  let lowest = len(days) > 0 ? min(days.map(d => d.lo)) : 0
+  let highest = len(days) > 0 ? max(days.map(d => d.hi)) : 1
+
+  // Next 24h in 3-hour steps (up to 8 points).
+  let hourlyTemps = wx.forecastHourly.temperature.value ?? []
+  let hourlyWx = wx.forecastHourly.weather.value ?? []
+  let hourlyWind = wx.forecastHourly.wind.value ?? []
+  let steps = range(0, len(hourlyTemps), 3).take(8).map(i => ({
+    i: i,
+    hr: hourlyWind[i].datetime != null ? sub(hourlyWind[i].datetime, 11, 13) : pad(i, 2, "0"),
+    hNum: hourlyWind[i].datetime != null ? num(sub(hourlyWind[i].datetime, 11, 13), 12) : 12,
+    t: round(num(hourlyTemps[i], 0)),
+    code: get(cmaToWttr, str(int(num(hourlyWx[i], 2))), "122")
+  }))
+
+  let placeName = spot.name ?? cityQuery
+  let placeAff = spot.affiliation != null && spot.affiliation != "" ? spot.affiliation : null
+
+  onTap: {
+    if targetApp != null { androidApp(targetApp.key) }
+    else { screen() }
+  }
+
+  component Rule() {
+    Spacer { height: 1; fill: width; background: alpha(muted, 0.25) }
+  }
+
+  component Stat(glyph, label, value, tint = foreground) {
+    Row {
+      gap: 10
+      align: center
+      padding: [10, 8]
+      border: 1
+      borderColor: alpha(muted, 0.3)
+      Text { text: glyph; font: icon; fontSize: 22; color: tint; width: 28; align: center }
+      Column {
+        gap: 0
+        weight: 1
+        Text { text: label; style: label; color: muted; maxLines: 1 }
+        Text { text: value; style: body; maxLines: 1 }
+      }
+    }
+  }
+
+  // Home tile.
+  Column {
+    gap: 0
+    Row {
+      gap: 6
+      align: center
+      Text { text: placeName != "" ? placeName : str.title; style: label; color: accent; weight: 1; maxLines: 1 }
+      if ready && hasAqi && !narrow {
+        Text {
+          text: "AQI ${aqiVal}"
+          style: small
+          color: aqiColor
+          padding: [5, 1]
+          border: 1
+          borderColor: alpha(aqiColor, 0.45)
+          radius: 4
+          maxLines: 1
+        }
+      }
+      if ready && len(alerts) > 0 {
+        Text { text: "!"; style: small; color: orange; padding: [4, 1]; border: 1; borderColor: alpha(orange, 0.5); radius: 4; maxLines: 1 }
+      }
+      Image { src: gear; size: 16; tint: muted; padding: [4, 2]; label: str.details; onTap: screen() }
+    }
+    Spacer { height: 6 }
+    Spacer { height: 1; fill: width; background: alpha(muted, 0.25) }
+    Spacer { height: 8 }
+    if ready {
+      Row {
+        gap: 6
+        align: bottom
+        Text { text: weatherIcon(iconCode, night); font: icon; fontSize: 32; color: sky; width: 26; padding: [0, 0, 0, 3] }
+        Text { text: "${tempNow}°"; fontSize: 28; color: cyan; width: 64; maxLines: 1 }
+        if !narrow {
+          Column {
+            gap: 0
+            weight: 1
+            Text { text: desc; style: small; align: end; maxLines: 1 }
+            if len(days) > 0 {
+              Text { text: "↑${days[0].hi}° ↓${days[0].lo}°"; style: small; color: muted; align: end; maxLines: 1; padding: [0, 0, 0, 5] }
+            }
+          }
+        }
+      }
+      Text {
+        text: rainSoon && rainDesc != null ? rainDesc
+          : hasFeels ? "${str.feels} ${feels}° · ${str.humidity} ${humidity}%"
+          : "${str.humidity} ${humidity}%"
+        style: small
+        color: rainSoon ? cyan : muted
+        maxLines: 1
+      }
+      if !low && len(days) > 1 {
+        Spacer { weight: 1 }
+        Spacer { height: 1; fill: width; background: alpha(muted, 0.25) }
+        Spacer { height: 8 }
+        Row {
+          gap: 4
+          align: center
+          for d in drop(days, 1).take(narrow ? 2 : 3) key d.i {
+            Column {
+              gap: 0
+              weight: 1
+              align: center
+              Text { text: d.date != "" ? lower(fmtTime(parseTime(d.date), "EEE")) : ""; style: label; color: muted; align: center; maxLines: 1 }
+              Text { text: weatherIcon(d.code, false); font: icon; fontSize: 18; align: center }
+              Text { text: "${d.hi}° ${d.lo}°"; style: small; align: center; maxLines: 1 }
+            }
+          }
+          if !narrow && !short && sun[0] != "" {
+            Column {
+              gap: 4
+              weight: 1.1
+              Row {
+                gap: 4
+                align: center
+                Text { text: ""; font: icon; fontSize: 14; color: yellow; width: 18 }
+                Text { text: sun[0]; style: small; maxLines: 1; weight: 1 }
+              }
+              Row {
+                gap: 4
+                align: center
+                Text { text: ""; font: icon; fontSize: 14; color: orange; width: 18 }
+                Text { text: sun[1]; style: small; maxLines: 1; weight: 1 }
+              }
+            }
+          }
+        }
+      }
+    } else {
+      Text { text: cityMissing ? str.notFound : waiting ? str.loading : str.offline; style: small; color: muted }
+    }
+  }
+
+  // Full-screen details and configuration.
+  screen {
+    title: placeName != "" ? placeName : str.title
+    Input {
+      text: city
+      placeholder: str.city
+      onSubmit: { city = trim(value); refresh() }
+    }
+    if cityQuery != "" && !isKey && len(candidates) > 1 {
+      Flow {
+        gap: 6
+        for c in candidates.take(4) key c.locationKey {
+          Text {
+            text: c.affiliation != null && c.affiliation != "" ? "${c.name} · ${c.affiliation}" : c.name
+            style: small
+            color: c.locationKey == spotKey ? accent : muted
+            padding: [8, 4]
+            border: 1
+            borderColor: c.locationKey == spotKey ? accent : alpha(muted, 0.3)
+            maxLines: 1
+            onTap: { city = c.locationKey; refresh() }
+          }
+        }
+      }
+    }
+    if here != null && !here.granted {
+      Text { text: str.here; style: body; color: accent; maxLines: 1; padding: [0, 4]; onTap: location("request") }
+    }
+    // Target app row.
+    Row {
+      gap: 8
+      align: center
+      padding: [0, 2]
+      Text { text: str.tapApp; style: label; color: muted; maxLines: 1 }
+      Text {
+        text: targetApp != null ? targetApp.name : targetPkg == "" ? str.detailsOnly : str.notInstalled(targetPkg)
+        style: small
+        color: targetApp != null ? foreground : muted
+        weight: 1
+        maxLines: 1
+      }
+      if targetApp != null {
+        Text {
+          text: str.openApp(targetApp.name)
+          style: small
+          color: accent
+          padding: [8, 4]
+          border: 1
+          borderColor: accent
+          maxLines: 1
+          onTap: androidApp(targetApp.key)
+        }
+      }
+      Text {
+        text: editApp ? str.done : str.change
+        style: small
+        color: muted
+        padding: [8, 4]
+        border: 1
+        borderColor: alpha(muted, 0.3)
+        maxLines: 1
+        onTap: editApp = !editApp
+      }
+    }
+    if editApp {
+      Column {
+        gap: 8
+        Input {
+          text: appPkg
+          placeholder: str.appInput
+          onSubmit: { appPkg = trim(value); editApp = false }
+        }
+        Flow {
+          gap: 6
+          Text {
+            text: str.detailsOnly
+            style: small
+            color: targetPkg == "" ? accent : muted
+            padding: [8, 4]
+            border: 1
+            borderColor: targetPkg == "" ? accent : alpha(muted, 0.3)
+            onTap: { appPkg = ""; editApp = false }
+          }
+          for a in weatherApps key a.key {
+            Text {
+              text: a.name
+              style: small
+              color: targetPkg == a.package ? accent : muted
+              padding: [8, 4]
+              border: 1
+              borderColor: targetPkg == a.package ? accent : alpha(muted, 0.3)
+              onTap: { appPkg = a.package; editApp = false }
+            }
+          }
+        }
+      }
+    }
+
+    if !ready {
+      Text { text: cityMissing ? str.notFound : waiting ? str.loading : str.offline; style: body; color: muted }
+    } else {
+      Column {
+        scroll: true
+        onPull: refresh()
+        gap: 14
+        // Current conditions hero.
+        Row {
+          gap: 16
+          align: center
+          Text { text: weatherIcon(iconCode, night); font: icon; fontSize: 64; color: sky; width: 80; align: center }
+          Column {
+            gap: 0
+            weight: 1
+            Text { text: "${tempNow}°C"; fontSize: 44; color: cyan; maxLines: 1 }
+            Text { text: desc; style: body; maxLines: 2 }
+          }
+        }
+        Text {
+          text: "${hasFeels ? "${str.feels} ${feels}° · " : ""}${len(days) > 0 ? "↑${days[0].hi}° ↓${days[0].lo}°" : ""}${placeAff != null ? " · ${placeName}, ${placeAff}" : " · ${placeName}"}"
+          style: small
+          color: muted
+        }
+        // Alerts.
+        if len(alerts) > 0 {
+          Column {
+            gap: 8
+            Text { text: str.alerts; style: label; color: orange }
+            for a, i in alerts key i {
+              Column {
+                gap: 4
+                padding: [10, 8]
+                border: 1
+                borderColor: alpha(orange, 0.5)
+                Text { text: a.title; style: body; color: orange }
+                if a.detail != null && a.detail != "" {
+                  Text { text: a.detail; style: small; color: foreground }
+                }
+                if a.pubTime != null && a.pubTime != "" {
+                  Text { text: sub(a.pubTime, 5, 16); style: small; color: muted }
+                }
+              }
+            }
+          }
+        }
+        // Air quality.
+        if hasAqi {
+          Rule { }
+          Column {
+            gap: 8
+            Row {
+              gap: 8
+              align: center
+              Text { text: str.aqi; style: label; color: accent }
+              Text { text: "${aqiVal} · ${str.aqiLevel(aqiVal)}"; style: body; color: aqiColor; weight: 1 }
+            }
+            Flow {
+              gap: 10
+              if aqiData.pm25 != null && aqiData.pm25 != "" { Text { text: "PM2.5 ${aqiData.pm25} μg/m³"; style: small; color: muted } }
+              if aqiData.pm10 != null && aqiData.pm10 != "" { Text { text: "PM10 ${aqiData.pm10} μg/m³"; style: small; color: muted } }
+              if aqiData.o3 != null && aqiData.o3 != "" { Text { text: "O₃ ${aqiData.o3}"; style: small; color: muted } }
+              if aqiData.no2 != null && aqiData.no2 != "" { Text { text: "NO₂ ${aqiData.no2}"; style: small; color: muted } }
+              if aqiData.so2 != null && aqiData.so2 != "" { Text { text: "SO₂ ${aqiData.so2}"; style: small; color: muted } }
+              if aqiData.co != null && aqiData.co != "" { Text { text: "CO ${aqiData.co}"; style: small; color: muted } }
+            }
+          }
+        }
+        // Minutely rain chart.
+        if len(rainRaw) > 0 {
+          Rule { }
+          Column {
+            gap: 6
+            Row {
+              gap: 8
+              align: center
+              Text { text: str.minutely; style: label; color: accent; weight: 1 }
+              Text { text: str.peak(fixed(rainPeak * 60, 2)); style: small; color: rainSoon ? cyan : muted }
+            }
+            if rainDesc != null {
+              Text { text: rainDesc; style: small; color: foreground }
+            }
+            Canvas {
+              height: 52
+              fill: width
+              let n = max(len(rainRaw), 1)
+              let scale = max(rainPeak, 0.01)
+              let step = width / n
+              rect(0, height - 1, width, 1, fill: alpha(muted, 0.3))
+              for v, i in rainRaw {
+                let h = num(v, 0) / scale * (height - 6)
+                if h > 0.5 {
+                  rect(i * step, height - 1 - h, max(step - 0.5, 1), h, fill: blue)
+                }
+              }
+            }
+            Row {
+              Text { text: str.now; style: small; color: muted; weight: 1 }
+              Text { text: str.plus1h; style: small; color: muted; align: center; weight: 1 }
+              Text { text: str.plus2h; style: small; color: muted; align: end; weight: 1 }
+            }
+          }
+        }
+        Rule { }
+        // Core metrics.
+        Grid {
+          columns: 2
+          gap: 8
+          Stat { glyph: ""; label: str.wind(windDeg); value: "${windSpeed} ${str.kmh}"; tint: cyan }
+          Stat { glyph: ""; label: str.humidity; value: "${humidity}%"; tint: blue }
+          if len(days) > 0 {
+            Stat { glyph: ""; label: str.rainToday; value: "${days[0].rain}%"; tint: blue }
+          }
+          Stat { glyph: ""; label: str.uv; value: "${uv} ${str.uvLevel(uv)}"; tint: uv >= 6 ? red : uv >= 3 ? yellow : green }
+          if pressure != null && pressure != "" {
+            Stat { glyph: ""; label: str.pressure; value: "${pressure} hPa" }
+          }
+          if visibility != null {
+            Stat { glyph: ""; label: str.visibility; value: "${visibility} km" }
+          }
+        }
+        // Hourly temperature curve.
+        if len(steps) > 0 {
+          Rule { }
+          Text { text: str.hourly; style: label; color: accent }
+          Column {
+            gap: 4
+            Row {
+              gap: 0
+              for s in steps key s.i {
+                Column {
+                  gap: 2
+                  weight: 1
+                  align: center
+                  Text { text: s.i == 0 ? str.now : s.hr; style: label; color: muted; align: center }
+                  Text { text: weatherIcon(s.code, s.hNum * 60 < srMin || s.hNum * 60 >= ssMin); font: icon; fontSize: 20; align: center }
+                }
+              }
+            }
+            Canvas {
+              height: 64
+              fill: width
+              let n = max(len(steps), 1)
+              let temps = steps.map(s => s.t)
+              let lo = min(temps)
+              let hi = max(temps)
+              let ys = temps.map(t => 22 + (hi - t) / max(hi - lo, 1) * 30)
+              let xs = range(n).map(i => (i + 0.5) * width / n)
+              path(range(n).map(i => [xs[i], ys[i]]), stroke: accent, width: 2)
+              for s, i in steps {
+                circle(xs[i], ys[i], 3, fill: accent)
+                text("${s.t}°", xs[i], ys[i] - 12, size: 12, align: center, color: foreground)
+              }
+            }
+          }
+        }
+        // 7-day forecast.
+        if len(days) > 0 {
+          Rule { }
+          Text { text: str.days7; style: label; color: accent }
+          for d in days key d.i {
+            let lo = d.lo
+            let hi = d.hi
+            Row {
+              gap: 8
+              align: center
+              Text {
+                text: d.i == 0 ? str.today : d.date != "" ? "${lower(fmtTime(parseTime(d.date), "EEE"))} ${sub(d.date, 5, 10)}" : ""
+                style: small
+                width: 78
+                maxLines: 1
+              }
+              Text { text: weatherIcon(d.code, false); font: icon; fontSize: 20; width: 24; align: center }
+              Text { text: "${d.rain}%"; style: small; color: d.rain >= 30 ? blue : muted; width: 34; align: end; maxLines: 1 }
+              Text { text: "${lo}°"; style: small; color: muted; width: 34; align: end; maxLines: 1 }
+              Canvas {
+                height: 6
+                weight: 1
+                let span = max(highest - lowest, 1)
+                let x0 = (lo - lowest) / span * width
+                let x1 = (hi - lowest) / span * width
+                rect(0, 0, width, height, radius: 3, fill: alpha(muted, 0.2))
+                rect(x0, 0, max(x1 - x0, 6), height, radius: 3, fill: linear(0, 0, width, 0, [cyan, orange]))
+              }
+              Text { text: "${hi}°"; style: small; width: 34; maxLines: 1 }
+            }
+          }
+        }
+        // Sunrise & sunset.
+        if sun[0] != "" || sun[1] != "" {
+          Rule { }
+          Row {
+            gap: 8
+            Stat { glyph: ""; label: str.sunrise; value: sun[0]; tint: yellow; weight: 1 }
+            Stat { glyph: ""; label: str.sunset; value: sun[1]; tint: orange; weight: 1 }
+          }
+        }
+        // Footer attribution.
+        Column {
+          gap: 2
+          if pubTime != null {
+            Text { text: "${str.updated} ${pubTime}"; style: small; color: muted }
+          }
+          Text { text: str.sourceNote; style: small; color: muted }
+        }
+      }
+    }
+  }
+}
