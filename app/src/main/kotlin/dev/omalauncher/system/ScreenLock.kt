@@ -46,6 +46,12 @@ class ScreenLock : AccessibilityService() {
         @MainThread
         fun lock(): Boolean = connected?.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) == true
 
+        @MainThread
+        fun openNotifications(): Boolean = connected?.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS) == true
+
+        @MainThread
+        fun openQuickSettings(): Boolean = connected?.performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS) == true
+
         fun settings(): Intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

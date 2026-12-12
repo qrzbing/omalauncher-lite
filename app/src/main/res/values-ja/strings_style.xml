@@ -179,4 +179,10 @@
     <string name="wallpaper_next_now">次の壁紙</string>
     <string name="wallpaper_next_short">次へ</string>
     <string name="wallpaper_changing">切替中…</string>
+    <string name="gestures_notifications">通知</string>
+    <string name="gestures_quick_settings">クイック設定</string>
+    <string name="gestures_notifications_split">左: 通知 / 右: クイック設定</string>
+    <string name="gestures_accessibility_on">ユーザー補助サービスはオンです</string>
+    <string name="gestures_accessibility_off">ユーザー補助サービスはオフです</string>
+    <string name="gestures_shade_why">androidではランチャーから通知やクイック設定を開くにはユーザー補助サービスが必要です。omalauncherのサービスはイベントを受け取らず画面内容も読み取りません。開いた一覧からオンにしてください</string>
 </resources>

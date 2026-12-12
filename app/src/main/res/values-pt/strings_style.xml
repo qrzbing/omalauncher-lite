@@ -181,4 +181,10 @@
     <string name="wallpaper_next_now">próximo papel de parede</string>
     <string name="wallpaper_next_short">próximo</string>
     <string name="wallpaper_changing">trocando…</string>
+    <string name="gestures_notifications">notificações</string>
+    <string name="gestures_quick_settings">configurações rápidas</string>
+    <string name="gestures_notifications_split">esq. notificações / dir. config. rápidas</string>
+    <string name="gestures_accessibility_on">serviço de acessibilidade ligado</string>
+    <string name="gestures_accessibility_off">serviço de acessibilidade desligado</string>
+    <string name="gestures_shade_why">o android só permite que um launcher abra notificações e configurações rápidas via serviço de acessibilidade. o do omalauncher não vê eventos nem lê nada na tela. ative-o na lista que abrir</string>
 </resources>

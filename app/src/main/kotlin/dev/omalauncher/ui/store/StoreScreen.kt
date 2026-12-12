@@ -263,6 +263,9 @@ private fun gestureChoiceLabel(
 ) = when {
     choice == Gestures.NONE -> stringResource(R.string.gestures_nothing)
     choice == Gestures.LOCK && gestures.canLock -> stringResource(R.string.gestures_lock)
+    choice == Gestures.NOTIFICATIONS && gestures.canLock -> stringResource(R.string.gestures_notifications)
+    choice == Gestures.QUICK_SETTINGS && gestures.canLock -> stringResource(R.string.gestures_quick_settings)
+    choice == Gestures.NOTIFICATIONS_SPLIT && gestures.canLock -> stringResource(R.string.gestures_notifications_split)
     else -> engine.panels().firstOrNull { it.file.name == choice }?.name ?: choice.removeSuffix(".owl")
 }
 

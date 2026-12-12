@@ -181,4 +181,10 @@
     <string name="wallpaper_next_now">fond d\'écran suivant</string>
     <string name="wallpaper_next_short">suivant</string>
     <string name="wallpaper_changing">changement…</string>
+    <string name="gestures_notifications">notifications</string>
+    <string name="gestures_quick_settings">paramètres rapides</string>
+    <string name="gestures_notifications_split">gauche notifications / droite paramètres rapides</string>
+    <string name="gestures_accessibility_on">le service d\'accessibilité est activé</string>
+    <string name="gestures_accessibility_off">le service d\'accessibilité est désactivé</string>
+    <string name="gestures_shade_why">android n\'autorise un lanceur à ouvrir les notifications et paramètres rapides que via un service d\'accessibilité. celui d\'omalauncher ne reçoit aucun événement et ne lit rien à l\'écran. activez-le dans la liste qui s\'ouvre</string>
 </resources>

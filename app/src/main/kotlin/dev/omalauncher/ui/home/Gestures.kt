@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.content.Context
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import android.os.Build
@@ -18,10 +20,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -34,6 +41,7 @@ import dev.omalauncher.R
 import dev.omalauncher.Runtime
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
+import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
 import androidx.compose.ui.geometry.Offset
@@ -88,19 +96,101 @@ class Gestures(
     companion object {
         const val NONE = "none"
         const val LOCK = "lock"
+        const val NOTIFICATIONS = "notifications"
+        const val QUICK_SETTINGS = "quick_settings"
+        const val NOTIFICATIONS_SPLIT = "notifications_split"
         private const val OLD_SWIPE_UP = "gesture_swipe_up"
         private const val MOVED = "gestures_in_style"
+
+        fun isShade(choice: String): Boolean = choice == NOTIFICATIONS || choice == QUICK_SETTINGS || choice == NOTIFICATIONS_SPLIT
     }
 }
 
-internal fun Runtime.panelOf(choice: String) = choice.takeIf { it != Gestures.NONE }?.takeIf { widgets.panelInstance(it) != null }
+internal enum class ShadeTarget { Notifications, QuickSettings }
+
+internal enum class OverscrollStep { Ignore, Consume, Trigger }
+
+internal fun resolveShadeTarget(
+    choice: String,
+    startX: Float,
+    widthPx: Float,
+): ShadeTarget? =
+    when (choice) {
+        Gestures.NOTIFICATIONS -> ShadeTarget.Notifications
+        Gestures.QUICK_SETTINGS -> ShadeTarget.QuickSettings
+        Gestures.NOTIFICATIONS_SPLIT ->
+            if (widthPx <= 0f || startX < widthPx / 2f) ShadeTarget.Notifications else ShadeTarget.QuickSettings
+        else -> null
+    }
+
+internal class TopOverscrollTracker(
+    private val thresholdPx: Float,
+) {
+    var startX: Float = 0f
+        private set
+    private var movedScroll = false
+    private var pulledDown = 0f
+    private var fired = false
+
+    fun onDown(x: Float) {
+        startX = x
+        movedScroll = false
+        pulledDown = 0f
+        fired = false
+    }
+
+    fun step(
+        consumedX: Float,
+        consumedY: Float,
+        availableX: Float,
+        availableY: Float,
+        userInput: Boolean,
+    ): OverscrollStep {
+        if (!userInput) return OverscrollStep.Ignore
+        if (consumedX != 0f || consumedY != 0f) {
+            movedScroll = true
+            return OverscrollStep.Ignore
+        }
+        if (movedScroll) return OverscrollStep.Ignore
+        if (availableY <= 0f || availableY < kotlin.math.abs(availableX)) return OverscrollStep.Ignore
+        if (fired) return OverscrollStep.Consume
+        pulledDown += availableY
+        if (pulledDown >= thresholdPx) {
+            fired = true
+            return OverscrollStep.Trigger
+        }
+        return OverscrollStep.Consume
+    }
+}
+
+internal fun Runtime.panelOf(choice: String) =
+    choice.takeIf { it != Gestures.NONE && !Gestures.isShade(it) }?.takeIf { widgets.panelInstance(it) != null }
 
 internal fun Runtime.gestureLabel(choice: String) =
     when {
         choice == Gestures.NONE -> gestures.context.getString(R.string.gestures_nothing)
         choice == Gestures.LOCK && gestures.canLock -> gestures.context.getString(R.string.gestures_lock)
+        choice == Gestures.NOTIFICATIONS && gestures.canLock -> gestures.context.getString(R.string.gestures_notifications)
+        choice == Gestures.QUICK_SETTINGS && gestures.canLock -> gestures.context.getString(R.string.gestures_quick_settings)
+        choice == Gestures.NOTIFICATIONS_SPLIT && gestures.canLock -> gestures.context.getString(R.string.gestures_notifications_split)
         else -> widgets.panels().firstOrNull { it.file.name == choice }?.name ?: choice.removeSuffix(".owl")
     }
+
+internal fun triggerShadeGesture(
+    choice: String,
+    startX: Float,
+    widthPx: Float,
+    onAccessibilityOff: () -> Unit,
+): Boolean {
+    val target = resolveShadeTarget(choice, startX, widthPx) ?: return false
+    val ok =
+        when (target) {
+            ShadeTarget.Notifications -> ScreenLock.openNotifications()
+            ShadeTarget.QuickSettings -> ScreenLock.openQuickSettings()
+        }
+    if (!ok) onAccessibilityOff()
+    return true
+}
 
 internal fun Runtime.doubleTapAction(
     state: LauncherState,
@@ -149,11 +239,16 @@ internal fun Modifier.drawerSwipe(
     )
 }
 
-private enum class HomeDrag { Undecided, Drawer, Pull, Ignored }
+private enum class HomeDrag { Undecided, Drawer, Pull, Shade, Ignored }
 
 private class DragTrack {
     var kind = HomeDrag.Undecided
+    var startX = 0f
+    var shadePulled = 0f
+    var shadeFired = false
 }
+
+private val SHADE_PULL_THRESHOLD = 56.dp
 
 @Composable
 internal fun Modifier.homeSwipe(
@@ -164,9 +259,13 @@ internal fun Modifier.homeSwipe(
     val gestures = runtime.gestures
     val drawerShown by remember(state) { derivedStateOf { state.drawer.value > 0f } }
     val drags = gestures.swipeUp != Gestures.NONE || gestures.swipeDown != Gestures.NONE || drawerShown
-    val screenHeight = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val density = LocalDensity.current
+    val screenHeight = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val screenWidth = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val shadeThreshold = with(density) { SHADE_PULL_THRESHOLD.toPx() }
+    var widthPx by remember { mutableFloatStateOf(0f) }
     val drag = remember { DragTrack() }
-    return draggable(
+    return onSizeChanged { widthPx = it.width.toFloat() }.draggable(
         orientation = Orientation.Vertical,
         enabled = enabled && drags,
         state =
@@ -176,6 +275,7 @@ internal fun Modifier.homeSwipe(
                         when {
                             state.drawer.value > 0f -> HomeDrag.Drawer
                             dy < 0f && gestures.swipeUp != Gestures.NONE -> HomeDrag.Drawer
+                            dy > 0f && gestures.canLock && Gestures.isShade(gestures.swipeDown) -> HomeDrag.Shade
                             dy > 0f -> runtime.panelOf(gestures.swipeDown)?.let { name -> state.pulled = name; HomeDrag.Pull } ?: HomeDrag.Ignored
                             else -> HomeDrag.Ignored
                         }
@@ -183,11 +283,28 @@ internal fun Modifier.homeSwipe(
                 when (drag.kind) {
                     HomeDrag.Drawer -> state.dragBy(-dy / screenHeight)
                     HomeDrag.Pull -> state.pullBy(dy / screenHeight)
+                    HomeDrag.Shade -> {
+                        if (dy > 0f && !drag.shadeFired) {
+                            drag.shadePulled += dy
+                            if (drag.shadePulled >= shadeThreshold) {
+                                drag.shadeFired = true
+                                triggerShadeGesture(
+                                    choice = gestures.swipeDown,
+                                    startX = drag.startX,
+                                    widthPx = widthPx.takeIf { it > 0f } ?: screenWidth,
+                                    onAccessibilityOff = { state.show(SettingsPage.Gestures) },
+                                )
+                            }
+                        }
+                    }
                     else -> {}
                 }
             },
-        onDragStarted = {
+        onDragStarted = { start ->
             drag.kind = HomeDrag.Undecided
+            drag.startX = start.x
+            drag.shadePulled = 0f
+            drag.shadeFired = false
             state.startPull()
         },
         onDragStopped = { velocity ->
@@ -199,6 +316,65 @@ internal fun Modifier.homeSwipe(
             drag.kind = HomeDrag.Undecided
         },
     )
+}
+
+/** Pulls down notifications / quick settings when dragging downward from the very top of a scrollable home page or face. */
+@Composable
+internal fun Modifier.homeTopShadeSwipe(
+    runtime: Runtime,
+    state: LauncherState,
+    enabled: Boolean = true,
+): Modifier {
+    val gestures = runtime.gestures
+    val active = enabled && gestures.canLock && Gestures.isShade(gestures.swipeDown)
+    val density = LocalDensity.current
+    val screenWidth = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val threshold = with(density) { SHADE_PULL_THRESHOLD.toPx() }
+    var widthPx by remember { mutableFloatStateOf(0f) }
+    val tracker = remember(threshold) { TopOverscrollTracker(threshold) }
+    val activeNow = rememberUpdatedState(active)
+    val choiceNow = rememberUpdatedState(gestures.swipeDown)
+    val connection =
+        remember(tracker, state, screenWidth) {
+            object : NestedScrollConnection {
+                override fun onPostScroll(
+                    consumed: Offset,
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    if (!activeNow.value) return Offset.Zero
+                    return when (
+                        tracker.step(
+                            consumedX = consumed.x,
+                            consumedY = consumed.y,
+                            availableX = available.x,
+                            availableY = available.y,
+                            userInput = source == NestedScrollSource.UserInput,
+                        )
+                    ) {
+                        OverscrollStep.Ignore -> Offset.Zero
+                        OverscrollStep.Consume -> Offset(0f, available.y)
+                        OverscrollStep.Trigger -> {
+                            triggerShadeGesture(
+                                choice = choiceNow.value,
+                                startX = tracker.startX,
+                                widthPx = widthPx.takeIf { it > 0f } ?: screenWidth,
+                                onAccessibilityOff = { state.show(SettingsPage.Gestures) },
+                            )
+                            Offset(0f, available.y)
+                        }
+                    }
+                }
+            }
+        }
+    return onSizeChanged { widthPx = it.width.toFloat() }
+        .pointerInput(tracker) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                tracker.onDown(down.position.x)
+            }
+        }
+        .nestedScroll(connection)
 }
 
 @Composable
@@ -257,7 +433,25 @@ fun GesturesScreen(
         GestureRow(stringResource(R.string.gestures_swipe_up), panels + listOf(nothing), gestures.swipeUp) { gestures.swipeUp = it }
         EditPanel(runtime, gestures.swipeUp, onEdit, onShare)
         Spacer(Modifier.height(8.dp))
-        GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + panels, gestures.swipeDown) { gestures.swipeDown = it }
+        val shadeChoices =
+            if (gestures.canLock) {
+                listOf(
+                    Gestures.NOTIFICATIONS_SPLIT to stringResource(R.string.gestures_notifications_split),
+                    Gestures.NOTIFICATIONS to stringResource(R.string.gestures_notifications),
+                    Gestures.QUICK_SETTINGS to stringResource(R.string.gestures_quick_settings),
+                )
+            } else {
+                emptyList()
+            }
+        GestureRow(stringResource(R.string.gestures_swipe_down), listOf(nothing) + shadeChoices + panels, gestures.swipeDown) { gestures.swipeDown = it }
+        if (Gestures.isShade(gestures.swipeDown) && gestures.canLock) {
+            ScreenLockRow(
+                gestures.context,
+                onRes = R.string.gestures_accessibility_on,
+                offRes = R.string.gestures_accessibility_off,
+                whyRes = R.string.gestures_shade_why,
+            )
+        }
         EditPanel(runtime, gestures.swipeDown, onEdit, onShare)
         Spacer(Modifier.height(8.dp))
         val lock = if (gestures.canLock) listOf(Gestures.LOCK to stringResource(R.string.gestures_lock)) else emptyList()
@@ -275,7 +469,12 @@ fun GesturesScreen(
 }
 
 @Composable
-private fun ScreenLockRow(context: Context) {
+private fun ScreenLockRow(
+    context: Context,
+    @androidx.annotation.StringRes onRes: Int = R.string.gestures_lock_on,
+    @androidx.annotation.StringRes offRes: Int = R.string.gestures_lock_off,
+    @androidx.annotation.StringRes whyRes: Int = R.string.gestures_lock_why,
+) {
     val on = ScreenLock.on
     val restricted = !on && RestrictedSettings.blocksAccessibility(Build.VERSION.SDK_INT, RestrictedSettings.source(context))
     Column(Modifier.padding(start = 6.dp, top = 2.dp).fillMaxWidth()) {
@@ -292,12 +491,12 @@ private fun ScreenLockRow(context: Context) {
                 style = Mono.copy(color = if (on) Palette.muted else Palette.accent),
             )
             BasicText(
-                stringResource(if (on) R.string.gestures_lock_on else R.string.gestures_lock_off),
+                stringResource(if (on) onRes else offRes),
                 style = Mono.copy(color = if (on) Palette.green else Palette.muted, fontSize = TextSize.Small),
             )
         }
         if (!on) {
-            val notes = listOf(R.string.gestures_lock_why) + if (restricted) listOf(R.string.gestures_lock_restricted) else emptyList()
+            val notes = listOf(whyRes) + if (restricted) listOf(R.string.gestures_lock_restricted) else emptyList()
             for (note in notes) {
                 BasicText(
                     stringResource(note),

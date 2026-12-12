@@ -208,7 +208,7 @@ class Style(
             Setting.Text(
                 "gestures.swipe-down",
                 "none",
-                "What swiping down on home opens: \"none\" nothing, or a panel's file name in the launcher's widgets directory (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
+                "What swiping down on home opens: \"none\" nothing, \"notifications\" the notification shade, \"quick_settings\" quick settings, \"notifications_split\" notifications on the left half and quick settings on the right (the accessibility service must be on in settings › gestures), or a panel's file name in the launcher's widgets directory (\"my-panel.owl\"); one that's gone or doesn't compile opens nothing.",
             )
         val DOUBLE_TAP =
             Setting.Text(

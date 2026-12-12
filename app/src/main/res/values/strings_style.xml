@@ -180,4 +180,10 @@
     <string name="wallpaper_next_now">next wallpaper</string>
     <string name="wallpaper_next_short">next</string>
     <string name="wallpaper_changing">changing…</string>
+    <string name="gestures_notifications">notifications</string>
+    <string name="gestures_quick_settings">quick settings</string>
+    <string name="gestures_notifications_split">left notifications / right quick settings</string>
+    <string name="gestures_accessibility_on">accessibility service is on</string>
+    <string name="gestures_accessibility_off">accessibility service is off</string>
+    <string name="gestures_shade_why">android lets a launcher open notifications and quick settings only through an accessibility service. omalauncher\'s sees no events and reads nothing on screen. turn it on in the list that opens</string>
 </resources>

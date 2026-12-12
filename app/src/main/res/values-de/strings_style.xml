@@ -180,4 +180,10 @@
     <string name="wallpaper_next_now">nächster hintergrund</string>
     <string name="wallpaper_next_short">weiter</string>
     <string name="wallpaper_changing">wechselt…</string>
+    <string name="gestures_notifications">benachrichtigungen</string>
+    <string name="gestures_quick_settings">schnelleinstellungen</string>
+    <string name="gestures_notifications_split">links benachrichtigungen / rechts schnelleinstellungen</string>
+    <string name="gestures_accessibility_on">bedienungshilfe ist an</string>
+    <string name="gestures_accessibility_off">bedienungshilfe ist aus</string>
+    <string name="gestures_shade_why">android lässt einen launcher benachrichtigungen und schnelleinstellungen nur über eine bedienungshilfe öffnen. die von omalauncher bekommt keine ereignisse und liest nichts auf dem bildschirm. schalte sie in der liste ein, die sich öffnet</string>
 </resources>

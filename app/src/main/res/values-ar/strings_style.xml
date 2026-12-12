@@ -184,4 +184,10 @@
     <string name="wallpaper_next_now">الخلفية التالية</string>
     <string name="wallpaper_next_short">التالي</string>
     <string name="wallpaper_changing">جارٍ التغيير…</string>
+    <string name="gestures_notifications">الإشعارات</string>
+    <string name="gestures_quick_settings">الإعدادات السريعة</string>
+    <string name="gestures_notifications_split">يسار للإشعارات / يمين للإعدادات السريعة</string>
+    <string name="gestures_accessibility_on">خدمة إمكانية الوصول مفعلة</string>
+    <string name="gestures_accessibility_off">خدمة إمكانية الوصول متوقفة</string>
+    <string name="gestures_shade_why">يسمح android للمشغل بفتح الإشعارات والإعدادات السريعة فقط عبر خدمة إمكانية الوصول. خدمة omalauncher لا تتلقى أحداثا ولا تقرأ شيئا من الشاشة. فعلها في القائمة التي تفتح</string>
 </resources>

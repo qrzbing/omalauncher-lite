@@ -179,4 +179,10 @@
     <string name="wallpaper_next_now">立即换一张</string>
     <string name="wallpaper_next_short">换一张</string>
     <string name="wallpaper_changing">切换中…</string>
+    <string name="gestures_notifications">通知栏</string>
+    <string name="gestures_quick_settings">控制中心</string>
+    <string name="gestures_notifications_split">左通知 / 右控制中心</string>
+    <string name="gestures_accessibility_on">无障碍服务已开启</string>
+    <string name="gestures_accessibility_off">无障碍服务未开启</string>
+    <string name="gestures_shade_why">android 仅允许桌面通过无障碍服务展开通知栏和控制中心。omalauncher 的服务不监听事件也不读取屏幕内容，请在打开的列表中开启</string>
 </resources>

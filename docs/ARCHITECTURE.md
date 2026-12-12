@@ -63,8 +63,10 @@ pauses while home is backgrounded or the device sleeps.
 `PhoneCalls` and `PhoneSms` provide OWL call and message data after permission
 requests from a touch. Enabling kept calls also records call notifications
 through `VoipCalls`; disabling it deletes that recorded history. The FOSS
-`ScreenLock` accessibility service implements double-tap and OWL screen locking.
-It requests no events or window content.
+`ScreenLock` accessibility service implements double-tap and OWL screen locking,
+and swipe-down notification / quick-settings shade gestures (including left/right
+split and top-of-page overscroll on scrolling home pages). It requests no events
+or window content.
 
 The panel store installs panels onto a gesture chosen by the user. Gesture
 settings edit panels with the native editor and share them through the same

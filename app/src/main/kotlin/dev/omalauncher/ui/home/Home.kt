@@ -315,6 +315,11 @@ fun HomeScreen(
     Column(
         Modifier
             .fillMaxSize()
+            .homeTopShadeSwipe(
+                runtime,
+                state,
+                enabled = !input.typing && state.editing == null && arrange.folder == null && !arrange.holding && !input.locked && state.drawer.value <= 0.01f && state.pulled == null,
+            )
             .homeSwipe(runtime, state, enabled = (!scrolling || faceShowing) && !input.typing && state.editing == null && arrange.folder == null && !input.locked)
             .graphicsLayer {
                 translationY =

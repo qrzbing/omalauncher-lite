@@ -182,4 +182,10 @@
     <string name="wallpaper_next_now">следующие обои</string>
     <string name="wallpaper_next_short">далее</string>
     <string name="wallpaper_changing">смена…</string>
+    <string name="gestures_notifications">уведомления</string>
+    <string name="gestures_quick_settings">быстрые настройки</string>
+    <string name="gestures_notifications_split">слева уведомления / справа быстрые настройки</string>
+    <string name="gestures_accessibility_on">служба спец. возможностей включена</string>
+    <string name="gestures_accessibility_off">служба спец. возможностей выключена</string>
+    <string name="gestures_shade_why">android позволяет лаунчеру открывать уведомления и быстрые настройки только через службу специальных возможностей. служба omalauncher не получает событий и не читает экран. включите её в открывшемся списке</string>
 </resources>

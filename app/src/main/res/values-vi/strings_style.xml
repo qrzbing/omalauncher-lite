@@ -179,4 +179,10 @@
     <string name="wallpaper_next_now">hình nền tiếp theo</string>
     <string name="wallpaper_next_short">tiếp</string>
     <string name="wallpaper_changing">đang đổi…</string>
+    <string name="gestures_notifications">thông báo</string>
+    <string name="gestures_quick_settings">cài đặt nhanh</string>
+    <string name="gestures_notifications_split">trái thông báo / phải cài đặt nhanh</string>
+    <string name="gestures_accessibility_on">dịch vụ trợ năng đang bật</string>
+    <string name="gestures_accessibility_off">dịch vụ trợ năng đang tắt</string>
+    <string name="gestures_shade_why">android chỉ cho phép trình khởi chạy mở thông báo và cài đặt nhanh qua dịch vụ trợ năng. dịch vụ của omalauncher không nhận sự kiện và không đọc nội dung màn hình. hãy bật nó trong danh sách mở ra</string>
 </resources>

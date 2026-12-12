@@ -179,4 +179,10 @@
     <string name="wallpaper_next_now">wallpaper berikutnya</string>
     <string name="wallpaper_next_short">berikutnya</string>
     <string name="wallpaper_changing">mengganti…</string>
+    <string name="gestures_notifications">notifikasi</string>
+    <string name="gestures_quick_settings">setelan cepat</string>
+    <string name="gestures_notifications_split">kiri notifikasi / kanan setelan cepat</string>
+    <string name="gestures_accessibility_on">layanan aksesibilitas aktif</string>
+    <string name="gestures_accessibility_off">layanan aksesibilitas nonaktif</string>
+    <string name="gestures_shade_why">android hanya mengizinkan peluncur membuka notifikasi dan setelan cepat lewat layanan aksesibilitas. layanan omalauncher tidak melihat peristiwa dan tidak membaca apa pun di layar. aktifkan di daftar yang terbuka</string>
 </resources>

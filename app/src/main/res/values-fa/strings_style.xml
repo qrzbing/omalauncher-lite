@@ -180,4 +180,10 @@
     <string name="wallpaper_next_now">تصویر زمینه بعدی</string>
     <string name="wallpaper_next_short">بعدی</string>
     <string name="wallpaper_changing">در حال تغییر…</string>
+    <string name="gestures_notifications">اعلان‌ها</string>
+    <string name="gestures_quick_settings">تنظیمات سریع</string>
+    <string name="gestures_notifications_split">چپ اعلان‌ها / راست تنظیمات سریع</string>
+    <string name="gestures_accessibility_on">سرویس دسترس‌پذیری روشن است</string>
+    <string name="gestures_accessibility_off">سرویس دسترس‌پذیری خاموش است</string>
+    <string name="gestures_shade_why">android فقط از طریق سرویس دسترس‌پذیری به لانچر اجازه باز کردن اعلان‌ها و تنظیمات سریع را می‌دهد. سرویس omalauncher هیچ رویدادی نمی‌بیند و چیزی از صفحه نمی‌خواند. آن را در فهرست بازشده روشن کنید</string>
 </resources>
