@@ -3,7 +3,7 @@ widget "fetch" {
   order: 2
   size: 3x3
   minSize: 2x2
-  meta { description: "Your phone at a glance: CPU, memory, storage, battery, network and theme. Tap it for every detail"; version: "1.12"; license: "MIT"; category: "system"; owl: 28 }
+  meta { description: "Your phone at a glance: CPU, memory, storage, battery, network and theme. Tap it for every detail"; version: "1.13"; license: "MIT"; category: "system"; owl: 28 }
 
   strings {
     en {
@@ -275,9 +275,9 @@ widget "fetch" {
   }
 
   source dev = android.device
-  source sys = android.system every 5s
+  source sys = android.system every 30s
   source bat = android.battery
-  source net = android.network every 5s
+  source net = android.network every 30s
   let host = lower(replace(dev.model ?? "phone", " ", "-"))
   let user = "user"
   let mem = sys.memory

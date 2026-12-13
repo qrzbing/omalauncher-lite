@@ -14,6 +14,8 @@ import android.graphics.Rect
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.PersistableBundle
+import android.os.PowerManager
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -157,6 +159,21 @@ internal fun isWallpaperDue(
     val intervalMs = intervalMinutes.coerceAtLeast(5) * 60_000L
     return lastRotatedAt <= 0L || nowMs - lastRotatedAt >= intervalMs
 }
+
+internal fun shouldRotateFromJob(
+    enabled: Boolean,
+    intervalMinutes: Int,
+    lastRotatedAt: Long,
+    nowMs: Long,
+    screenInteractive: Boolean,
+): Boolean = screenInteractive && isWallpaperDue(enabled, intervalMinutes, lastRotatedAt, nowMs)
+
+internal fun wallpaperJobNeedsSchedule(
+    existingPeriodMs: Long?,
+    existingNetType: Int?,
+    desiredPeriodMs: Long,
+    desiredNetType: Int,
+): Boolean = existingPeriodMs != desiredPeriodMs || existingNetType != desiredNetType
 
 internal fun appendWallpaperHistory(
     history: List<String>,
@@ -373,10 +390,14 @@ class WallpaperRotator(
 
     suspend fun rotateFromJob(): Boolean {
         val cfg = config
-        if (!cfg.enabled) return false
-        if (!isWallpaperDue(cfg.enabled, cfg.intervalMinutes, persisted.lastRotatedAt, System.currentTimeMillis())) return false
+        if (!shouldRotateFromJob(cfg.enabled, cfg.intervalMinutes, persisted.lastRotatedAt, System.currentTimeMillis(), isScreenInteractive())) {
+            return false
+        }
         return rotateNow(manual = false)
     }
+
+    private fun isScreenInteractive(): Boolean =
+        runCatching { context.getSystemService(PowerManager::class.java)?.isInteractive ?: true }.getOrDefault(true)
 
     suspend fun refreshChromeCollections() {
         if (loadingCollections) return
@@ -717,11 +738,18 @@ class WallpaperRotator(
                     cfg.wifiOnly -> JobInfo.NETWORK_TYPE_UNMETERED
                     else -> JobInfo.NETWORK_TYPE_ANY
                 }
+            val existing = scheduler.getPendingJob(JOB_ID)
+            val existingNet = existing?.extras?.getInt(EXTRA_NET_TYPE, -1)
+            if (!wallpaperJobNeedsSchedule(existing?.intervalMillis, existingNet, periodMs, netType)) {
+                return
+            }
+            val extras = PersistableBundle().apply { putInt(EXTRA_NET_TYPE, netType) }
             val info =
                 JobInfo
                     .Builder(JOB_ID, ComponentName(context, WallpaperJobService::class.java))
                     .setPeriodic(periodMs)
                     .setRequiredNetworkType(netType)
+                    .setExtras(extras)
                     .build()
             scheduler.schedule(info)
         }.onFailure { Log.w(TAG, "cannot schedule wallpaper job", it) }
@@ -752,6 +780,7 @@ class WallpaperRotator(
     companion object {
         private const val STATE_FILE = "state.json"
         private const val JOB_ID = 0x57414C4C
+        private const val EXTRA_NET_TYPE = "net_type"
         private const val SOURCE_COOLDOWN_MS = 10 * 60_000L
         private const val AUTO_RETRY_BACKOFF_MS = 5 * 60_000L
 

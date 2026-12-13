@@ -68,4 +68,16 @@ class NotificationDotsTest {
         assertTrue(countsForDot(0, NotificationChannel.DEFAULT_CHANNEL_ID, "title", null))
         assertTrue(countsForDot(Notification.FLAG_ONGOING_EVENT, "c", "title", null))
     }
+
+    @Test fun unchangedUpdatesReportNoChange() {
+        val t = DotTable()
+        assertFalse(t.post("ongoing", chat, false))
+        assertFalse(t.post("ongoing", chat, false))
+        assertFalse(t.remove("ongoing"))
+        assertTrue(t.post("msg", chat, true))
+        assertFalse(t.post("msg", chat, true))
+        assertFalse(t.rank { true })
+        assertTrue(t.rank { false })
+        assertFalse(t.clear())
+    }
 }

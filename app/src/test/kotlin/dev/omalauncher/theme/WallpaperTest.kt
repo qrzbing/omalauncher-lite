@@ -166,6 +166,17 @@ class WallpaperTest {
         assertFalse(isWallpaperDue(enabled = true, intervalMinutes = 60, lastRotatedAt = 10_000L, nowMs = 10_000L + 59 * 60_000L))
         assertTrue(isWallpaperDue(enabled = true, intervalMinutes = 60, lastRotatedAt = 10_000L, nowMs = 10_000L + 60 * 60_000L))
 
+        // Background job rotates only while screen is interactive and due.
+        assertFalse(shouldRotateFromJob(enabled = true, intervalMinutes = 30, lastRotatedAt = 10_000L, nowMs = 10_000L + 35 * 60_000L, screenInteractive = false))
+        assertTrue(shouldRotateFromJob(enabled = true, intervalMinutes = 30, lastRotatedAt = 10_000L, nowMs = 10_000L + 35 * 60_000L, screenInteractive = true))
+        assertFalse(shouldRotateFromJob(enabled = true, intervalMinutes = 30, lastRotatedAt = 10_000L, nowMs = 10_000L + 10 * 60_000L, screenInteractive = true))
+
+        // JobScheduler should not reschedule an identical periodic job (avoids immediate re-trigger on home return).
+        assertTrue(wallpaperJobNeedsSchedule(existingPeriodMs = null, existingNetType = null, desiredPeriodMs = 30 * 60_000L, desiredNetType = 0))
+        assertFalse(wallpaperJobNeedsSchedule(existingPeriodMs = 30 * 60_000L, existingNetType = 0, desiredPeriodMs = 30 * 60_000L, desiredNetType = 0))
+        assertTrue(wallpaperJobNeedsSchedule(existingPeriodMs = 30 * 60_000L, existingNetType = 0, desiredPeriodMs = 60 * 60_000L, desiredNetType = 0))
+        assertTrue(wallpaperJobNeedsSchedule(existingPeriodMs = 30 * 60_000L, existingNetType = 0, desiredPeriodMs = 30 * 60_000L, desiredNetType = 2))
+
         val hist = appendWallpaperHistory(listOf("a", "b", "c"), "b", maxSize = 3)
         assertEquals(listOf("a", "c", "b"), hist)
         assertEquals(listOf("c", "b", "d"), appendWallpaperHistory(hist, "d", maxSize = 3))

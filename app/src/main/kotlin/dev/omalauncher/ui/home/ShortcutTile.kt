@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -62,9 +63,11 @@ import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.tile
 import dev.omalauncher.widgets.LiveTilePrefs
 import dev.omalauncher.widgets.Shortcut
+import dev.omalauncher.widgets.render.LocalHomeCovered
 import dev.omalauncher.widgets.runtime.LiveNotification
 import dev.omalauncher.widgets.runtime.LiveTileFeed
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun ShortcutTile(
@@ -256,14 +259,16 @@ private fun WideLiveTileContent(
     onOpenNotification: (String) -> Unit,
 ) {
     var index by remember(shortcutKey, items.size) { mutableIntStateOf(0) }
-    LaunchedEffect(shortcutKey, items.size) {
+    val covered = LocalHomeCovered.current
+    LaunchedEffect(shortcutKey, items.size, covered) {
         if (items.size <= 1) {
             index = 0
             return@LaunchedEffect
         }
         while (true) {
+            if (covered()) snapshotFlow { covered() }.first { !it }
             delay(LIVE_TILE_CYCLE_MS)
-            index = (index + 1) % items.size
+            if (!covered()) index = (index + 1) % items.size
         }
     }
     val shown = items[index.coerceIn(0, items.lastIndex)]

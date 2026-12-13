@@ -1,5 +1,6 @@
 package dev.omalauncher.widgets
 
+import android.app.Notification
 import dev.omalauncher.ui.home.formatLiveAgo
 import dev.omalauncher.ui.home.formatLiveTileCount
 import dev.omalauncher.widgets.runtime.LiveNotification
@@ -8,6 +9,7 @@ import dev.omalauncher.widgets.runtime.LiveTileTable
 import dev.omalauncher.widgets.runtime.cleanLiveNotificationText
 import dev.omalauncher.widgets.runtime.cleanLiveNotificationTitle
 import dev.omalauncher.widgets.runtime.extractLiveNotificationCount
+import dev.omalauncher.widgets.runtime.isHiddenLiveNotification
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -111,5 +113,21 @@ class LiveTilesTest {
         assertEquals("5m", formatLiveAgo(now - 5 * 60_000L, now))
         assertEquals("2h", formatLiveAgo(now - 2 * 3_600_000L, now))
         assertEquals("3d", formatLiveAgo(now - 3 * 86_400_000L, now))
+    }
+
+    @Test fun tableSkipsNoOpUpdatesAndFiltersOngoingFlags() {
+        assertTrue(isHiddenLiveNotification(Notification.FLAG_ONGOING_EVENT))
+        assertTrue(isHiddenLiveNotification(Notification.FLAG_FOREGROUND_SERVICE))
+        assertTrue(isHiddenLiveNotification(Notification.FLAG_GROUP_SUMMARY))
+        assertFalse(isHiddenLiveNotification(Notification.FLAG_AUTO_CANCEL))
+
+        val table = LiveTileTable()
+        val item = LiveNotification("k1", "com.tencent.mm", null, "张三", "你好", 1_000L, count = 1)
+        assertTrue(table.post(item))
+        assertFalse(table.post(item))
+        assertFalse(table.remove("missing"))
+        assertTrue(table.remove("k1"))
+        assertFalse(table.remove("k1"))
+        assertFalse(table.clearActive())
     }
 }

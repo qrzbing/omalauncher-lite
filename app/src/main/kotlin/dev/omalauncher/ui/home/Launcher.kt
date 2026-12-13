@@ -177,7 +177,7 @@ private fun DesktopScreen(
         WallpaperLayer(runtime.themes.wallpaper, state.wallpaperOffset)
     }
     if (!state.faceShowing) SystemBarFrames()
-    val covered = remember(state) { { state.homeCovered || runtime.widgets.openScreen != null } }
+    val covered = remember(runtime, state) { { !runtime.widgets.visible || state.homeCovered || runtime.widgets.openScreen != null } }
     val backdrop = remember(runtime, state) { Backdrop({ runtime.themes.background }, { state.wallpaperOffset }) }
     CompositionLocalProvider(LocalHomeCovered provides covered, LocalBackdrop provides backdrop) {
         HomeScreen(runtime, state, Modifier.fillMaxSize())

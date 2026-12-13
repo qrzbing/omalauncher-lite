@@ -45,11 +45,18 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /** Android requires notification access before an app may see other apps' media sessions. */
 class MediaListener : NotificationListenerService() {
+    private val visibleKeys = ConcurrentHashMap.newKeySet<String>()
+
     override fun onListenerConnected() {
         connected = this
+        visibleKeys.clear()
+        runCatching { activeNotifications }.getOrNull().orEmpty().forEach { sbn ->
+            if (!isHiddenLiveNotification(sbn.notification.flags)) visibleKeys.add(sbn.key)
+        }
         NotificationDots.connected(this)
         LiveTileNotifications.connected(this)
         VoipCalls.connected(this)
@@ -69,7 +76,17 @@ class MediaListener : NotificationListenerService() {
         if (sbn != null && rankingMap != null) NotificationDots.posted(this, sbn, rankingMap)
         if (sbn != null) LiveTileNotifications.posted(this, sbn)
         if (sbn != null) VoipCalls.posted(this, sbn)
-        changes.update { it + 1 }
+        val visible = sbn != null && !isHiddenLiveNotification(sbn.notification.flags)
+        val affectsList =
+            when {
+                sbn == null -> false
+                visible -> {
+                    visibleKeys.add(sbn.key)
+                    true
+                }
+                else -> visibleKeys.remove(sbn.key)
+            }
+        if (affectsList) changes.update { it + 1 }
     }
 
     override fun onNotificationRemoved(
@@ -79,7 +96,8 @@ class MediaListener : NotificationListenerService() {
         if (sbn != null) NotificationDots.removed(sbn.key)
         if (sbn != null) LiveTileNotifications.removed(sbn.key)
         if (sbn != null) VoipCalls.removed(this, sbn)
-        changes.update { it + 1 }
+        val affectsList = sbn == null || visibleKeys.remove(sbn.key) || !isHiddenLiveNotification(sbn.notification.flags)
+        if (affectsList) changes.update { it + 1 }
     }
 
     override fun onNotificationRankingUpdate(rankingMap: RankingMap?) {
@@ -92,6 +110,7 @@ class MediaListener : NotificationListenerService() {
     }
 
     private fun gone() {
+        visibleKeys.clear()
         if (connected !== this) return
         connected = null
         NotificationDots.disconnected()

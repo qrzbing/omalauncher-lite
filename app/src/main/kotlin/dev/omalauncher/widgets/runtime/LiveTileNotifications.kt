@@ -19,9 +19,8 @@ import android.os.UserManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -29,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -66,30 +66,53 @@ internal class LiveTileTable(
     private val active = LinkedHashMap<String, LiveNotification>()
     private val recent = LinkedHashMap<LiveTileKey, ArrayDeque<LiveNotification>>()
 
-    fun replaceActive(items: List<LiveNotification>) {
+    fun active(key: String): LiveNotification? = active[key]
+
+    fun replaceActive(items: List<LiveNotification>): Boolean {
+        val before = active.values.toList()
+        if (before.size == items.size && before.indices.all { sameNotification(before[it], items[it]) }) {
+            return false
+        }
         active.clear()
         for (item in items) {
             active[item.key] = item
             recordRecent(item)
         }
+        return true
     }
 
-    fun post(item: LiveNotification) {
-        active[item.key] = item
-        recordRecent(item)
+    fun post(item: LiveNotification): Boolean {
+        val existing = active[item.key]
+        if (existing != null && sameNotification(existing, item)) return false
+        val merged = if (item.avatar == null && existing?.avatar != null) item.copy(avatar = existing.avatar) else item
+        active[merged.key] = merged
+        recordRecent(merged)
+        return true
     }
 
-    fun remove(key: String) {
-        active.remove(key)
-    }
+    fun remove(key: String): Boolean = active.remove(key) != null
 
-    fun clearActive() {
+    fun clearActive(): Boolean {
+        if (active.isEmpty()) return false
         active.clear()
+        return true
     }
 
-    fun clearRecent(owner: LiveTileKey) {
-        recent.remove(owner)
-    }
+    fun clearRecent(owner: LiveTileKey): Boolean = recent.remove(owner) != null
+
+    private fun sameNotification(
+        a: LiveNotification,
+        b: LiveNotification,
+    ): Boolean =
+        a.key == b.key &&
+            a.packageName == b.packageName &&
+            a.profile == b.profile &&
+            a.title == b.title &&
+            a.text == b.text &&
+            a.time == b.time &&
+            a.count == b.count &&
+            a.live == b.live &&
+            (a.avatar === b.avatar || (a.avatar != null && b.avatar == null))
 
     private fun recordRecent(item: LiveNotification) {
         val owner = LiveTileKey(item.packageName, item.profile)
@@ -204,6 +227,11 @@ private val META_COUNT_REGEX =
         RegexOption.IGNORE_CASE,
     )
 
+internal const val HIDDEN_NOTIFICATION_FLAGS =
+    Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE or Notification.FLAG_GROUP_SUMMARY
+
+internal fun isHiddenLiveNotification(flags: Int): Boolean = flags and HIDDEN_NOTIFICATION_FLAGS != 0
+
 /**
  * Tracks universal Live Tile notifications for all pinned Android apps via [MediaListener].
  */
@@ -215,13 +243,13 @@ object LiveTileNotifications {
         )
 
     private val table = LiveTileTable()
-
-    private var current by mutableStateOf<Map<LiveTileKey, LiveTileFeed>>(emptyMap())
+    private val trackedKeys = ConcurrentHashMap.newKeySet<String>()
+    private val feeds = ConcurrentHashMap<LiveTileKey, MutableState<LiveTileFeed?>>()
 
     fun feed(
         packageName: String,
         profile: Long?,
-    ): LiveTileFeed? = current[LiveTileKey(packageName, profile)]
+    ): LiveTileFeed? = feeds.getOrPut(LiveTileKey(packageName, profile)) { mutableStateOf(null) }.value
 
     fun clearRecent(
         packageName: String,
@@ -233,21 +261,40 @@ object LiveTileNotifications {
     fun connected(listener: NotificationListenerService) =
         update {
             val active = runCatching { listener.activeNotifications }.getOrNull().orEmpty()
-            val parsed = active.mapNotNull { parse(listener, it) }
+            val parsed = active.mapNotNull { parse(listener, it, table.active(it.key)) }
+            trackedKeys.clear()
+            for (item in parsed) trackedKeys.add(item.key)
             table.replaceActive(parsed)
         }
 
     fun posted(
         listener: Context,
         sbn: StatusBarNotification,
-    ) = update {
-        val parsed = parse(listener, sbn)
-        if (parsed != null) table.post(parsed) else table.remove(sbn.key)
+    ) {
+        val hidden = isHiddenLiveNotification(sbn.notification.flags)
+        if (hidden && sbn.key !in trackedKeys) return
+        if (!hidden) trackedKeys.add(sbn.key)
+        update {
+            val parsed = parse(listener, sbn, table.active(sbn.key))
+            if (parsed != null) {
+                trackedKeys.add(sbn.key)
+                table.post(parsed)
+            } else {
+                trackedKeys.remove(sbn.key)
+                table.remove(sbn.key)
+            }
+        }
     }
 
-    fun removed(key: String) = update { table.remove(key) }
+    fun removed(key: String) {
+        if (!trackedKeys.remove(key)) return
+        update { table.remove(key) }
+    }
 
-    fun disconnected() = update { table.clearActive() }
+    fun disconnected() {
+        trackedKeys.clear()
+        update { table.clearActive() }
+    }
 
     /** Opens an active notification directly; returns false if it is no longer active or has no intent. */
     fun open(
@@ -276,20 +323,30 @@ object LiveTileNotifications {
         return sent
     }
 
-    private fun update(change: () -> Unit) {
+    private fun update(change: () -> Boolean) {
         worker.launch {
-            change()
-            current = table.snapshot()
+            if (!change()) return@launch
+            publish(table.snapshot())
+        }
+    }
+
+    private fun publish(snapshot: Map<LiveTileKey, LiveTileFeed>) {
+        for ((key, feed) in snapshot) {
+            val state = feeds.getOrPut(key) { mutableStateOf(null) }
+            if (state.value != feed) state.value = feed
+        }
+        for ((key, state) in feeds) {
+            if (key !in snapshot && state.value != null) state.value = null
         }
     }
 
     private fun parse(
         context: Context,
         sbn: StatusBarNotification,
+        existing: LiveNotification? = null,
     ): LiveNotification? {
         val n = sbn.notification
-        val hidden = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE or Notification.FLAG_GROUP_SUMMARY
-        if (n.flags and hidden != 0) return null
+        if (isHiddenLiveNotification(n.flags)) return null
         val extras = n.extras ?: Bundle.EMPTY
         val rawTitle = runCatching { extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() }.getOrNull().orEmpty().trim()
         val rawBigTitle = runCatching { extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString() }.getOrNull().orEmpty().trim()
@@ -319,11 +376,21 @@ object LiveTileNotifications {
             )
         val cleanedTitle = cleanLiveNotificationTitle(rawTitle)
         val cleanedText = cleanLiveNotificationText(rawText)
+        val profile = profileOf(context, sbn.user)
+        val unchanged =
+            existing != null &&
+                existing.packageName == sbn.packageName &&
+                existing.profile == profile &&
+                existing.title == cleanedTitle &&
+                existing.text == cleanedText &&
+                existing.time == sbn.postTime &&
+                existing.count == count
+        if (unchanged) return existing
         val avatar = extractAvatar(context, n, extras, messages)
         return LiveNotification(
             key = sbn.key,
             packageName = sbn.packageName,
-            profile = profileOf(context, sbn.user),
+            profile = profile,
             title = cleanedTitle,
             text = cleanedText,
             time = sbn.postTime,

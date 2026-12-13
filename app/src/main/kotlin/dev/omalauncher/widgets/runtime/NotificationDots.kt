@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 data class DotKey(
     val packageName: String,
@@ -51,18 +52,29 @@ internal class DotTable {
         key: String,
         owner: DotKey,
         shows: Boolean,
-    ) {
-        entries[key] = Entry(owner, shows)
+    ): Boolean {
+        val prev = entries.put(key, Entry(owner, shows))
+        return (prev?.shows == true) != shows || (shows && prev?.owner != owner)
     }
 
-    fun remove(key: String) {
-        entries.remove(key)
+    fun remove(key: String): Boolean = entries.remove(key)?.shows == true
+
+    fun clear(): Boolean {
+        val hadShown = entries.values.any { it.shows }
+        entries.clear()
+        return hadShown
     }
 
-    fun clear() = entries.clear()
-
-    fun rank(shows: (String) -> Boolean) {
-        for ((key, entry) in entries) entry.shows = shows(key)
+    fun rank(shows: (String) -> Boolean): Boolean {
+        var changed = false
+        for ((key, entry) in entries) {
+            val next = shows(key)
+            if (entry.shows != next) {
+                entry.shows = next
+                changed = true
+            }
+        }
+        return changed
     }
 
     fun dots(): Set<DotKey> =
@@ -79,6 +91,8 @@ object NotificationDots {
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1) + CoroutineExceptionHandler { _, e -> Log.w("widgets", "notification dots", e) })
 
     private val table = DotTable()
+    private val trackedKeys = ConcurrentHashMap.newKeySet<String>()
+    private val scratchRanking = Ranking()
 
     private var current by mutableStateOf(emptySet<DotKey>())
 
@@ -95,30 +109,49 @@ object NotificationDots {
         update {
             val active = runCatching { listener.activeNotifications }.getOrNull().orEmpty()
             val ranking = runCatching { listener.currentRanking }.getOrNull()
-            table.clear()
-            if (ranking != null) for (sbn in active) put(listener, sbn, ranking)
+            var changed = table.clear()
+            trackedKeys.clear()
+            if (ranking != null) {
+                for (sbn in active) {
+                    if (put(listener, sbn, ranking)) changed = true
+                }
+            }
+            changed
         }
 
     fun posted(
         listener: Context,
         sbn: StatusBarNotification,
         ranking: RankingMap,
-    ) = update { put(listener, sbn, ranking) }
+    ) {
+        val summary = sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+        if (summary && sbn.key !in trackedKeys) return
+        if (!summary) trackedKeys.add(sbn.key)
+        update { put(listener, sbn, ranking) }
+    }
 
-    fun removed(key: String) = update { table.remove(key) }
+    fun removed(key: String) {
+        if (!trackedKeys.remove(key)) return
+        update { table.remove(key) }
+    }
 
-    fun ranked(ranking: RankingMap) =
+    fun ranked(ranking: RankingMap) {
+        if (trackedKeys.isEmpty()) return
         update {
-            val out = Ranking()
-            table.rank { ranking.getRanking(it, out) && out.canShowBadge() }
+            table.rank { ranking.getRanking(it, scratchRanking) && scratchRanking.canShowBadge() }
         }
+    }
 
-    fun disconnected() = update { table.clear() }
+    fun disconnected() {
+        trackedKeys.clear()
+        update { table.clear() }
+    }
 
-    private fun update(change: () -> Unit) {
+    private fun update(change: () -> Boolean) {
         worker.launch {
-            change()
-            current = table.dots()
+            if (!change()) return@launch
+            val next = table.dots()
+            if (next != current) current = next
         }
     }
 
@@ -126,15 +159,16 @@ object NotificationDots {
         context: Context,
         sbn: StatusBarNotification,
         ranking: RankingMap,
-    ) {
-        val out = Ranking()
-        val ranked = ranking.getRanking(sbn.key, out)
+    ): Boolean {
+        val ranked = ranking.getRanking(sbn.key, scratchRanking)
         val n = sbn.notification
         // Another app's extras can fail to unparcel; such a notification just gets no dot.
-        val counts = runCatching { countsForDot(n.flags, out.channel?.id, n.extras.getCharSequence(Notification.EXTRA_TITLE), n.extras.getCharSequence(Notification.EXTRA_TEXT)) }.getOrDefault(false)
-        if (counts) {
-            table.post(sbn.key, DotKey(sbn.packageName, profileOf(context, sbn.user), n.shortcutId), ranked && out.canShowBadge())
+        val counts = runCatching { countsForDot(n.flags, scratchRanking.channel?.id, n.extras.getCharSequence(Notification.EXTRA_TITLE), n.extras.getCharSequence(Notification.EXTRA_TEXT)) }.getOrDefault(false)
+        return if (counts) {
+            trackedKeys.add(sbn.key)
+            table.post(sbn.key, DotKey(sbn.packageName, profileOf(context, sbn.user), n.shortcutId), ranked && scratchRanking.canShowBadge())
         } else {
+            trackedKeys.remove(sbn.key)
             table.remove(sbn.key)
         }
     }
