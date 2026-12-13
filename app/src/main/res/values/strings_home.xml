@@ -60,4 +60,27 @@
     <string name="live_tile_clear_recent">clear cached recent notifications</string>
     <string name="live_tile_on">on</string>
     <string name="live_tile_off">off</string>
+    <string name="app_custom_reset">reset</string>
+    <string name="app_custom_name">name</string>
+    <string name="app_custom_save">save</string>
+    <string name="app_custom_default">default</string>
+    <string name="app_custom_icon">icon</string>
+    <string name="app_custom_icon_follow_global">follows global icon setting</string>
+    <string name="app_custom_icon_follow_pack">follows global (%1$s)</string>
+    <string name="app_custom_icon_system">system icon</string>
+    <string name="app_custom_icon_pack_value">icon pack: %1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">custom image</string>
+    <string name="app_custom_importing_image">importing image…</string>
+    <string name="app_custom_pick_from_pack">pick icon</string>
+    <string name="app_custom_pick_image">image</string>
+    <string name="app_custom_choose_pack">icon pack</string>
+    <string name="app_custom_system_icon">system</string>
+    <string name="app_custom_follow_global">follow global</string>
+    <string name="app_custom_pick_icon_title">pick icon</string>
+    <string name="app_custom_no_packs">no icon packs installed</string>
+    <string name="app_custom_search_icons_hint">search icons</string>
+    <string name="app_custom_loading_icons">loading icons…</string>
+    <string name="app_custom_no_matching_icons">no matching icons</string>
+    <string name="app_custom_icon_count">%1$d icons</string>
 </resources>

@@ -13,6 +13,7 @@ class AppActionsTest {
 
     private fun handlers(
         edited: MutableList<String>,
+        customized: MutableList<String> = mutableListOf(),
     ) = AppHandlers(
         launch = {},
         pin = {},
@@ -23,6 +24,7 @@ class AppActionsTest {
         edit = { edited += it.name },
         share = {},
         removeOwl = {},
+        customize = { customized += it.key },
     )
 
     @Test fun nativeEditRemainsAvailable() {

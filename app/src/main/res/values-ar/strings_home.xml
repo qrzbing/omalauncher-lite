@@ -68,4 +68,27 @@
     <string name="live_tile_clear_recent">مسح الإشعارات الأخيرة المحفوظة</string>
     <string name="live_tile_on">تشغيل</string>
     <string name="live_tile_off">إيقاف</string>
+    <string name="app_custom_reset">إعادة تعيين</string>
+    <string name="app_custom_name">الاسم</string>
+    <string name="app_custom_save">حفظ</string>
+    <string name="app_custom_default">افتراضي</string>
+    <string name="app_custom_icon">الأيقونة</string>
+    <string name="app_custom_icon_follow_global">تتبع الإعداد العام</string>
+    <string name="app_custom_icon_follow_pack">تتبع الإعداد العام (%1$s)</string>
+    <string name="app_custom_icon_system">أيقونة النظام</string>
+    <string name="app_custom_icon_pack_value">حزمة الأيقونات: %1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">صورة مخصصة</string>
+    <string name="app_custom_importing_image">جارٍ استيراد الصورة…</string>
+    <string name="app_custom_pick_from_pack">اختيار أيقونة</string>
+    <string name="app_custom_pick_image">صورة</string>
+    <string name="app_custom_choose_pack">حزمة أيقونات</string>
+    <string name="app_custom_system_icon">النظام</string>
+    <string name="app_custom_follow_global">اتباع العام</string>
+    <string name="app_custom_pick_icon_title">اختيار أيقونة</string>
+    <string name="app_custom_no_packs">لا توجد حزم أيقونات مثبتة</string>
+    <string name="app_custom_search_icons_hint">ابحث عن أيقونات</string>
+    <string name="app_custom_loading_icons">جارٍ تحميل الأيقونات…</string>
+    <string name="app_custom_no_matching_icons">لا توجد أيقونات مطابقة</string>
+    <string name="app_custom_icon_count">%1$d أيقونة</string>
 </resources>

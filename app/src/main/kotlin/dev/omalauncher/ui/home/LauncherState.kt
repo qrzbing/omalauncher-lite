@@ -18,6 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.Dispatchers
 import dev.omalauncher.ui.settings.SettingsPage
 
+data class AppEditTarget(
+    val appKey: String,
+    val shortcut: dev.omalauncher.widgets.Shortcut? = null,
+    val isApp: Boolean = true,
+)
+
 class LauncherState {
     val drawer = Animatable(0f)
 
@@ -33,7 +39,7 @@ class LauncherState {
 
     var importLink by mutableStateOf(false)
 
-    var tileSettings by mutableStateOf<dev.omalauncher.widgets.Shortcut?>(null)
+    var tileSettings by mutableStateOf<AppEditTarget?>(null)
     val homeCovered: Boolean
         get() = drawer.value > 0.99f || shared != null || sharing != null || tileSettings != null
 

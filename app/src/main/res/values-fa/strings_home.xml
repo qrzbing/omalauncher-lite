@@ -60,4 +60,27 @@
     <string name="live_tile_clear_recent">پاک کردن اعلان‌های اخیر ذخیره‌شده</string>
     <string name="live_tile_on">روشن</string>
     <string name="live_tile_off">خاموش</string>
+    <string name="app_custom_reset">بازنشانی</string>
+    <string name="app_custom_name">نام</string>
+    <string name="app_custom_save">ذخیره</string>
+    <string name="app_custom_default">پیش‌فرض</string>
+    <string name="app_custom_icon">نماد</string>
+    <string name="app_custom_icon_follow_global">پیروی از تنظیم سراسری</string>
+    <string name="app_custom_icon_follow_pack">پیروی از سراسری (%1$s)</string>
+    <string name="app_custom_icon_system">نماد سیستم</string>
+    <string name="app_custom_icon_pack_value">بسته نماد: %1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">تصویر سفارشی</string>
+    <string name="app_custom_importing_image">در حال وارد کردن تصویر…</string>
+    <string name="app_custom_pick_from_pack">انتخاب نماد</string>
+    <string name="app_custom_pick_image">تصویر</string>
+    <string name="app_custom_choose_pack">بسته نماد</string>
+    <string name="app_custom_system_icon">سیستم</string>
+    <string name="app_custom_follow_global">تنظیم سراسری</string>
+    <string name="app_custom_pick_icon_title">انتخاب نماد</string>
+    <string name="app_custom_no_packs">هیچ بسته نمادی نصب نیست</string>
+    <string name="app_custom_search_icons_hint">جستجوی نمادها</string>
+    <string name="app_custom_loading_icons">در حال بارگذاری نمادها…</string>
+    <string name="app_custom_no_matching_icons">نماد منطبقی یافت نشد</string>
+    <string name="app_custom_icon_count">%1$d نماد</string>
 </resources>

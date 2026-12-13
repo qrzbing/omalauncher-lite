@@ -58,4 +58,27 @@
     <string name="live_tile_clear_recent">保存済みの最近の通知を消去</string>
     <string name="live_tile_on">オン</string>
     <string name="live_tile_off">オフ</string>
+    <string name="app_custom_reset">リセット</string>
+    <string name="app_custom_name">名前</string>
+    <string name="app_custom_save">保存</string>
+    <string name="app_custom_default">デフォルト</string>
+    <string name="app_custom_icon">アイコン</string>
+    <string name="app_custom_icon_follow_global">全体設定に従う</string>
+    <string name="app_custom_icon_follow_pack">全体設定に従う（%1$s）</string>
+    <string name="app_custom_icon_system">システムアイコン</string>
+    <string name="app_custom_icon_pack_value">アイコンパック：%1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">カスタム画像</string>
+    <string name="app_custom_importing_image">画像を読み込み中…</string>
+    <string name="app_custom_pick_from_pack">アイコンを選ぶ</string>
+    <string name="app_custom_pick_image">画像</string>
+    <string name="app_custom_choose_pack">アイコンパック</string>
+    <string name="app_custom_system_icon">システム</string>
+    <string name="app_custom_follow_global">全体設定に従う</string>
+    <string name="app_custom_pick_icon_title">アイコンを選ぶ</string>
+    <string name="app_custom_no_packs">アイコンパックが未インストールです</string>
+    <string name="app_custom_search_icons_hint">アイコンを検索</string>
+    <string name="app_custom_loading_icons">アイコンを読み込み中…</string>
+    <string name="app_custom_no_matching_icons">一致するアイコンがありません</string>
+    <string name="app_custom_icon_count">%1$d 件のアイコン</string>
 </resources>

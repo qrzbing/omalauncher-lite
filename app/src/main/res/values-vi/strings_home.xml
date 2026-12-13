@@ -58,4 +58,27 @@
     <string name="live_tile_clear_recent">xóa bộ nhớ đệm thông báo gần đây</string>
     <string name="live_tile_on">bật</string>
     <string name="live_tile_off">tắt</string>
+    <string name="app_custom_reset">đặt lại</string>
+    <string name="app_custom_name">tên</string>
+    <string name="app_custom_save">lưu</string>
+    <string name="app_custom_default">mặc định</string>
+    <string name="app_custom_icon">biểu tượng</string>
+    <string name="app_custom_icon_follow_global">theo cài đặt chung</string>
+    <string name="app_custom_icon_follow_pack">theo cài đặt chung (%1$s)</string>
+    <string name="app_custom_icon_system">biểu tượng hệ thống</string>
+    <string name="app_custom_icon_pack_value">gói biểu tượng: %1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">ảnh tùy chỉnh</string>
+    <string name="app_custom_importing_image">đang nhập ảnh…</string>
+    <string name="app_custom_pick_from_pack">chọn biểu tượng</string>
+    <string name="app_custom_pick_image">ảnh</string>
+    <string name="app_custom_choose_pack">gói biểu tượng</string>
+    <string name="app_custom_system_icon">hệ thống</string>
+    <string name="app_custom_follow_global">theo chung</string>
+    <string name="app_custom_pick_icon_title">chọn biểu tượng</string>
+    <string name="app_custom_no_packs">chưa cài gói biểu tượng nào</string>
+    <string name="app_custom_search_icons_hint">tìm biểu tượng</string>
+    <string name="app_custom_loading_icons">đang tải biểu tượng…</string>
+    <string name="app_custom_no_matching_icons">không có biểu tượng phù hợp</string>
+    <string name="app_custom_icon_count">%1$d biểu tượng</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import dev.omalauncher.apps.AndroidAppCatalog
+import dev.omalauncher.apps.AppOverrides
 import dev.omalauncher.apps.AppUsage
 import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
@@ -58,7 +59,8 @@ class Runtime(private val context: Context) {
     val style = StyleStore(context)
     val launcherFont = LauncherFont(style, context.resources).also { it.restore() }
     val gestures = Gestures(context, style)
-    val androidApps = AndroidAppCatalog(context)
+    val appOverrides = AppOverrides(File(LauncherData.homeDir(context), "app-overrides.json"), LauncherData.customIconsDir(context))
+    val androidApps = AndroidAppCatalog(context, appOverrides)
     val usage = AppUsage(context)
     val themes = ThemeStore(context, style)
     val wallpapers = WallpaperRotator(context, themes)
@@ -173,7 +175,7 @@ class Runtime(private val context: Context) {
     }
 
     fun shortcutLabel(shortcut: Shortcut) =
-        androidKeyOf(shortcut)?.let { androidApps.labels[it] }
+        androidKeyOf(shortcut)?.let { appOverrides.labelOf(it) ?: androidApps.labels[it] }
             ?: shortcut.owl?.let { widgets.specs.app(it)?.name }
             ?: shortcut.label
 
@@ -203,9 +205,13 @@ class Runtime(private val context: Context) {
 
     fun openNotificationAccessSettings() = widgets.media.openAccessSettings()
 
-    private fun androidKeyOf(shortcut: Shortcut) =
+    internal fun androidKeyOf(shortcut: Shortcut) =
         shortcut.component?.let { androidApps.pinned(it, shortcut.profile)?.key ?: androidAppKey(it, shortcut.profile) }
             ?: shortcut.androidShortcut?.let { androidShortcutKey(it, shortcut.profile) }
+
+    internal fun originalLabelOf(key: String): String? =
+        androidApps.byKey[key]?.originalLabel
+            ?: androidApps.shortcuts.firstOrNull { it.key == key }?.originalLabel
 
     fun open(shortcut: Shortcut) {
         shortcut.component?.let { c -> androidApps.pinned(c, shortcut.profile)?.let(androidApps::open) ?: androidApps.open(c, shortcut.profile) }

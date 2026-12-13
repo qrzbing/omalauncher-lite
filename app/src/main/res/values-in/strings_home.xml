@@ -58,4 +58,27 @@
     <string name="live_tile_clear_recent">hapus cache notifikasi terbaru</string>
     <string name="live_tile_on">aktif</string>
     <string name="live_tile_off">mati</string>
+    <string name="app_custom_reset">atur ulang</string>
+    <string name="app_custom_name">nama</string>
+    <string name="app_custom_save">simpan</string>
+    <string name="app_custom_default">bawaan</string>
+    <string name="app_custom_icon">ikon</string>
+    <string name="app_custom_icon_follow_global">mengikuti setelan global</string>
+    <string name="app_custom_icon_follow_pack">mengikuti global (%1$s)</string>
+    <string name="app_custom_icon_system">ikon sistem</string>
+    <string name="app_custom_icon_pack_value">paket ikon: %1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">gambar kustom</string>
+    <string name="app_custom_importing_image">mengimpor gambar…</string>
+    <string name="app_custom_pick_from_pack">pilih ikon</string>
+    <string name="app_custom_pick_image">gambar</string>
+    <string name="app_custom_choose_pack">paket ikon</string>
+    <string name="app_custom_system_icon">sistem</string>
+    <string name="app_custom_follow_global">ikuti global</string>
+    <string name="app_custom_pick_icon_title">pilih ikon</string>
+    <string name="app_custom_no_packs">tidak ada paket ikon terpasang</string>
+    <string name="app_custom_search_icons_hint">cari ikon</string>
+    <string name="app_custom_loading_icons">memuat ikon…</string>
+    <string name="app_custom_no_matching_icons">tidak ada ikon yang cocok</string>
+    <string name="app_custom_icon_count">%1$d ikon</string>
 </resources>

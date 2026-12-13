@@ -62,4 +62,27 @@
     <string name="live_tile_clear_recent">borrar notificaciones recientes guardadas</string>
     <string name="live_tile_on">sí</string>
     <string name="live_tile_off">no</string>
+    <string name="app_custom_reset">restablecer</string>
+    <string name="app_custom_name">nombre</string>
+    <string name="app_custom_save">guardar</string>
+    <string name="app_custom_default">predeterminado</string>
+    <string name="app_custom_icon">icono</string>
+    <string name="app_custom_icon_follow_global">sigue el ajuste global</string>
+    <string name="app_custom_icon_follow_pack">sigue global (%1$s)</string>
+    <string name="app_custom_icon_system">icono del sistema</string>
+    <string name="app_custom_icon_pack_value">paquete de iconos: %1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">imagen personalizada</string>
+    <string name="app_custom_importing_image">importando imagen…</string>
+    <string name="app_custom_pick_from_pack">elegir icono</string>
+    <string name="app_custom_pick_image">imagen</string>
+    <string name="app_custom_choose_pack">paquete</string>
+    <string name="app_custom_system_icon">sistema</string>
+    <string name="app_custom_follow_global">seguir global</string>
+    <string name="app_custom_pick_icon_title">elegir icono</string>
+    <string name="app_custom_no_packs">no hay paquetes de iconos instalados</string>
+    <string name="app_custom_search_icons_hint">buscar iconos</string>
+    <string name="app_custom_loading_icons">cargando iconos…</string>
+    <string name="app_custom_no_matching_icons">sin iconos coincidentes</string>
+    <string name="app_custom_icon_count">%1$d iconos</string>
 </resources>

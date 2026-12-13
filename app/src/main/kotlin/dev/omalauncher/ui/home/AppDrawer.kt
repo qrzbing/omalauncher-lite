@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.ColorFilter
 import dev.omalauncher.apps.AndroidApp
 import dev.omalauncher.apps.AndroidShortcut
+import dev.omalauncher.apps.appSearchAlias
 import dev.omalauncher.Runtime
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.runtime.NotificationDots
@@ -89,7 +90,7 @@ internal sealed interface AppHit {
         override val key get() = "a:" + app.key
         override val label get() = app.label
         override val spoken get() = app.spoken
-        override val alias get() = if (app.profile != null) "${app.label} ${if (app.clone) "clone" else "work"}" else null
+        override val alias get() = appSearchAlias(app.label, app.originalLabel, app.profile, app.clone)
 
         override val hasDot get() = NotificationDots.has(app.component.packageName, app.profile)
 
@@ -109,7 +110,7 @@ internal sealed interface AppHit {
         override val key get() = "s:" + shortcut.key
         override val label get() = shortcut.label
         override val spoken get() = shortcut.spoken
-        override val alias get() = if (shortcut.profile != null) "${shortcut.label} ${if (shortcut.clone) "clone" else "work"}" else null
+        override val alias get() = appSearchAlias(shortcut.label, shortcut.originalLabel, shortcut.profile, shortcut.clone)
 
         override val hasDot get() = NotificationDots.has(shortcut.ref.packageName, shortcut.profile, shortcut.ref.id)
 
@@ -131,6 +132,7 @@ internal class AppHandlers(
     val edit: (WidgetSpec) -> Unit,
     val share: (WidgetSpec) -> Unit,
     val removeOwl: (WidgetSpec) -> Unit,
+    val customize: (AppHit) -> Unit = {},
 )
 internal val AppHit.kind: String
     get() =
@@ -150,8 +152,8 @@ internal val AppHit.profileKind: String?
 internal fun AppHit.actionWords(): List<String> =
     when (this) {
         is AppHit.Owl -> listOf("pin", "edit", "share", "remove")
-        is AppHit.Android -> listOfNotNull("pin", "info", if (app.system) null else "uninstall")
-        is AppHit.Shortcut -> listOf("pin", "remove")
+        is AppHit.Android -> listOfNotNull("pin", "edit", "info", if (app.system) null else "uninstall")
+        is AppHit.Shortcut -> listOf("pin", "edit", "remove")
     }
 internal fun AppHit.act(
     word: String,
@@ -168,7 +170,11 @@ internal fun AppHit.act(
                 is AppHit.Owl -> handlers.removeOwl(spec)
                 else -> {}
             }
-        "edit" -> (this as? AppHit.Owl)?.let { handlers.edit(it.spec) }
+        "edit" ->
+            when (this) {
+                is AppHit.Owl -> handlers.edit(spec)
+                is AppHit.Android, is AppHit.Shortcut -> handlers.customize(this)
+            }
         "share" -> (this as? AppHit.Owl)?.let { handlers.share(it.spec) }
     }
 }

@@ -58,4 +58,27 @@
     <string name="live_tile_clear_recent">清空缓存的最近动态</string>
     <string name="live_tile_on">开启</string>
     <string name="live_tile_off">关闭</string>
+    <string name="app_custom_reset">恢复默认</string>
+    <string name="app_custom_name">名称</string>
+    <string name="app_custom_save">保存</string>
+    <string name="app_custom_default">默认</string>
+    <string name="app_custom_icon">图标</string>
+    <string name="app_custom_icon_follow_global">跟随全局图标设置</string>
+    <string name="app_custom_icon_follow_pack">跟随全局（%1$s）</string>
+    <string name="app_custom_icon_system">系统原始图标</string>
+    <string name="app_custom_icon_pack_value">图标包：%1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">自定义图片</string>
+    <string name="app_custom_importing_image">正在导入图片…</string>
+    <string name="app_custom_pick_from_pack">挑选图标</string>
+    <string name="app_custom_pick_image">本地图片</string>
+    <string name="app_custom_choose_pack">指定图标包</string>
+    <string name="app_custom_system_icon">系统图标</string>
+    <string name="app_custom_follow_global">跟随全局</string>
+    <string name="app_custom_pick_icon_title">挑选图标</string>
+    <string name="app_custom_no_packs">未安装图标包</string>
+    <string name="app_custom_search_icons_hint">搜索图标名</string>
+    <string name="app_custom_loading_icons">正在加载图标…</string>
+    <string name="app_custom_no_matching_icons">没有匹配的图标</string>
+    <string name="app_custom_icon_count">共 %1$d 个图标</string>
 </resources>

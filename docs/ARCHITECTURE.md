@@ -23,6 +23,9 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
   notification count, and 4×2 tiles split into a 2×2 icon/count pane and a 2×2 animated notification preview pane
   with universal avatar extraction (`MessagingStyle`, `largeIcon`, `EXTRA_PICTURE`). Long-pressing an app tile or
   an OWL widget with a `screen { }` exposes a Settings action in `EditBar` (`home/live-tiles.json` via `Versioned`).
+  Per-app custom names and icons (drawable picked from an icon pack, per-app icon pack, local image stored in `icons/`,
+  or system icon override) are persisted in `home/app-overrides.json` via `Versioned` and apply globally across home,
+  folders, drawer, search aliases and strips from both home Settings and drawer/strip Edit.
   Dragging or resizing tiles over other tiles cascades overlapping
   tiles downward from the pre-drag snapshot without compacting empty gaps; dropping an app on another app or folder's
   center still groups them.

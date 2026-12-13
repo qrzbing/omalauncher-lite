@@ -420,9 +420,11 @@ fun HomeScreen(
                             }
                         }
                         if (item is Shortcut && item.owl == null) {
-                            EditAction(stringResource(R.string.home_settings)) {
-                                state.editing = null
-                                state.tileSettings = item
+                            runtime.androidKeyOf(item)?.let { appKey ->
+                                EditAction(stringResource(R.string.home_settings)) {
+                                    state.editing = null
+                                    state.tileSettings = AppEditTarget(appKey = appKey, shortcut = item, isApp = item.component != null)
+                                }
                             }
                         }
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }

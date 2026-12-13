@@ -64,4 +64,27 @@
     <string name="live_tile_clear_recent">очистити збережені сповіщення</string>
     <string name="live_tile_on">увімк</string>
     <string name="live_tile_off">вимк</string>
+    <string name="app_custom_reset">скинути</string>
+    <string name="app_custom_name">назва</string>
+    <string name="app_custom_save">зберегти</string>
+    <string name="app_custom_default">за замовчуванням</string>
+    <string name="app_custom_icon">значок</string>
+    <string name="app_custom_icon_follow_global">як у загальних налаштуваннях</string>
+    <string name="app_custom_icon_follow_pack">як у загальних (%1$s)</string>
+    <string name="app_custom_icon_system">системний значок</string>
+    <string name="app_custom_icon_pack_value">набір значків: %1$s</string>
+    <string name="app_custom_icon_drawable_value">%1$s · %2$s</string>
+    <string name="app_custom_icon_image_value">власне зображення</string>
+    <string name="app_custom_importing_image">імпорт зображення…</string>
+    <string name="app_custom_pick_from_pack">обрати значок</string>
+    <string name="app_custom_pick_image">зображення</string>
+    <string name="app_custom_choose_pack">набір значків</string>
+    <string name="app_custom_system_icon">системний</string>
+    <string name="app_custom_follow_global">як у загальних</string>
+    <string name="app_custom_pick_icon_title">обрати значок</string>
+    <string name="app_custom_no_packs">набори значків не встановлені</string>
+    <string name="app_custom_search_icons_hint">пошук значків</string>
+    <string name="app_custom_loading_icons">завантаження значків…</string>
+    <string name="app_custom_no_matching_icons">відповідних значків немає</string>
+    <string name="app_custom_icon_count">%1$d значків</string>
 </resources>

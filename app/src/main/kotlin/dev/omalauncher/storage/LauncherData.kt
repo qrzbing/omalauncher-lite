@@ -36,6 +36,9 @@ object LauncherData {
     /** layout.toml, where home's tiles and pages are; see [dev.omalauncher.widgets.HomeStore]. */
     fun homeDir(context: Context) = File(context.filesDir, "home")
 
+    /** User-imported custom app icons; referenced by `home/app-overrides.json`. */
+    fun customIconsDir(context: Context) = File(context.filesDir, "icons")
+
     /** Settings that belong to no one store: setup, gestures and the home role. Keys carry their owner's prefix. */
     fun prefs(context: Context): SharedPreferences = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
 

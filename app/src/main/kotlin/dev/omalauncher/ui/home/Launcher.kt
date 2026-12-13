@@ -164,6 +164,7 @@ private fun DesktopScreen(
     val context = LocalContext.current
     BackHandler {
         when {
+            state.tileSettings != null -> state.tileSettings = null
             state.shared != null -> state.shared = null
             state.sharing != null -> state.sharing = null
             runtime.widgets.openScreen != null -> runtime.widgets.openScreen = null
@@ -235,6 +236,16 @@ private fun DesktopScreen(
                     state.sharing = spec
                 },
                 removeOwl = { spec -> runtime.widgets.removeWidget(spec) },
+                customize = { hit ->
+                    val (appKey, isApp) =
+                        when (hit) {
+                            is AppHit.Android -> hit.app.key to true
+                            is AppHit.Shortcut -> hit.shortcut.key to false
+                            is AppHit.Owl -> return@AppHandlers
+                        }
+                    val pinned = runtime.widgets.shortcuts.items.firstOrNull { runtime.androidKeyOf(it) == appKey }
+                    state.tileSettings = AppEditTarget(appKey = appKey, shortcut = pinned, isApp = isApp)
+                },
             )
         }
 
@@ -401,9 +412,9 @@ private fun ThemesOverlay(
             onDismiss = { state.sharing = null },
         )
     }
-    state.tileSettings?.let { shortcut ->
+    state.tileSettings?.let { target ->
         LiveTileSettingsDialog(
-            shortcut = shortcut,
+            target = target,
             runtime = runtime,
             onDismiss = { state.tileSettings = null },
         )

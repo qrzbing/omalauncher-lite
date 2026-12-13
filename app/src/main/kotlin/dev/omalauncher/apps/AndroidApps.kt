@@ -10,14 +10,18 @@ import android.content.pm.LauncherApps
 import android.content.pm.LauncherApps.ShortcutQuery
 import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
@@ -37,7 +41,11 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import dev.omalauncher.ui.LauncherStyle
+import dev.omalauncher.ui.bitmapMask
 import dev.omalauncher.ui.iconMask
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +65,7 @@ data class AndroidApp(
     /** Android can't uninstall a preinstalled app that wasn't updated in place, only disable it. */
     val system: Boolean = false,
     val clone: Boolean = false,
+    val originalLabel: String = label,
 ) {
     /** Stable across restarts and unique across profiles; icons, usage and pinned apps go by it. */
     val key get() = androidAppKey(component, profile)
@@ -95,6 +104,7 @@ data class AndroidShortcut(
     val user: UserHandle,
     val profile: Long? = null,
     val clone: Boolean = false,
+    val originalLabel: String = label,
 ) {
     val key get() = androidShortcutKey(ref, profile)
 
@@ -102,6 +112,35 @@ data class AndroidShortcut(
 
     val work get() = profile != null && !clone
 }
+
+/** Search alias combining original name (when renamed) and profile marker so users can search by either name. */
+fun appSearchAlias(
+    label: String,
+    originalLabel: String,
+    profile: Long?,
+    clone: Boolean,
+): String? {
+    val renamed = originalLabel != label
+    val suffix = if (profile != null) if (clone) "clone" else "work" else null
+    return when {
+        renamed && suffix != null -> "$originalLabel $label $suffix"
+        renamed -> originalLabel
+        suffix != null -> "$label $suffix"
+        else -> null
+    }
+}
+
+internal fun iconStamp(
+    override: IconOverride?,
+    globalPack: String?,
+): String =
+    when (override) {
+        null -> "global:${globalPack.orEmpty()}"
+        IconOverride.System -> "system"
+        is IconOverride.Pack -> "pack:${override.packageName}"
+        is IconOverride.PackDrawable -> "drawable:${override.packageName}/${override.drawable}"
+        is IconOverride.ImageFile -> "file:${override.fileName}"
+    }
 
 /**
  * The package first, as in an app's key, so an update of the app reloads these icons along with its own. The profile
@@ -159,6 +198,7 @@ fun pinnedIds(
 /** Private space stays hidden: listing it takes ACCESS_HIDDEN_PROFILES. */
 class AndroidAppCatalog(
     private val context: Context,
+    val overrides: AppOverrides? = null,
 ) {
     val apps = mutableStateListOf<AndroidApp>()
 
@@ -231,11 +271,12 @@ class AndroidAppCatalog(
             if (started) reload()
         }
 
-    private var pack: IconPack? = null
-    private var packRead: String? = null
+    private val packs = ConcurrentHashMap<String, IconPack>()
+    private val failedPacks = ConcurrentHashMap.newKeySet<String>()
     private var started = false
 
-    private val drawnWith = HashMap<String, String?>()
+    private val drawnWith = HashMap<String, String>()
+    private val iconLoads = HashMap<String, Int>()
 
     private val iconPx = (52 * context.resources.displayMetrics.density).toInt().coerceAtLeast(48)
     private val largeIcons = HashSet<String>()
@@ -246,8 +287,114 @@ class AndroidAppCatalog(
         if (largeIcons.add(key)) redrawIcons[key]?.invoke()
     }
 
+    suspend fun loadIconPack(packageName: String): IconPack? =
+        withContext(Dispatchers.IO) { loadPackBlocking(packageName) }
+
+    suspend fun renderPackDrawable(
+        pack: IconPack,
+        drawableName: String,
+        sizePx: Int = iconPx,
+    ): Pair<ImageBitmap, ImageBitmap>? =
+        withContext(iconDispatcher) {
+            runCatching {
+                val dpi = context.resources.displayMetrics.densityDpi
+                val d = pack.drawableByName(drawableName, dpi) ?: return@runCatching null
+                render(d, profile = null, clone = false, size = sizePx)
+            }.getOrNull()
+        }
+
+    /**
+     * Imports a user-selected image URI into `overrides.iconsDir`, squares it cleanly (fitting transparent icons
+     * without cropping, center-cropping opaque photos), and sets it as the app's custom icon.
+     */
+    suspend fun importCustomIcon(
+        key: String,
+        uri: Uri,
+    ): Boolean {
+        val store = overrides ?: return false
+        val fileName =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val source = ImageDecoder.createSource(context.contentResolver, uri)
+                    val decoded =
+                        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                            val maxSide = maxOf(info.size.width, info.size.height)
+                            if (maxSide > CUSTOM_ICON_PX * 2) {
+                                val scale = (CUSTOM_ICON_PX * 2).toFloat() / maxSide
+                                decoder.setTargetSize(
+                                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                                    (info.size.height * scale).toInt().coerceAtLeast(1),
+                                )
+                            }
+                        }
+                    val squared = squareCustomBitmap(decoded, CUSTOM_ICON_PX)
+                    if (squared !== decoded) decoded.recycle()
+                    store.iconsDir.mkdirs()
+                    val name = "icon-${UUID.randomUUID()}.png"
+                    val tmp = File(store.iconsDir, "$name.tmp")
+                    val target = File(store.iconsDir, name)
+                    tmp.outputStream().use { out -> squared.compress(Bitmap.CompressFormat.PNG, 100, out) }
+                    squared.recycle()
+                    if (!tmp.renameTo(target)) {
+                        tmp.copyTo(target, overwrite = true)
+                        tmp.delete()
+                    }
+                    name
+                }.onFailure { Log.w(TAG, "cannot import custom icon for $key", it) }
+                    .getOrNull()
+            } ?: return false
+        store.setIcon(key, IconOverride.ImageFile(fileName))
+        return true
+    }
+
+    private fun loadPackBlocking(packageName: String): IconPack? {
+        if (packageName in failedPacks) return null
+        packs[packageName]?.let { return it }
+        val loaded = IconPack.load(context, packageName)
+        if (loaded != null) {
+            packs[packageName] = loaded
+            return loaded
+        }
+        failedPacks.add(packageName)
+        return null
+    }
+
+    private fun applyOverrideChange(key: String) {
+        val appIndex = apps.indexOfFirst { it.key == key }
+        if (appIndex >= 0) {
+            val current = apps[appIndex]
+            val nextLabel = overrides?.labelOf(key) ?: current.originalLabel
+            if (nextLabel != current.label) {
+                val updated = apps.toMutableList()
+                updated[appIndex] = current.copy(label = nextLabel)
+                updated.sortWith(appOrder)
+                apps.clear()
+                apps += updated
+            }
+        }
+        val shortcutIndex = shortcuts.indexOfFirst { it.key == key }
+        if (shortcutIndex >= 0) {
+            val current = shortcuts[shortcutIndex]
+            val nextLabel = overrides?.labelOf(key) ?: current.originalLabel
+            if (nextLabel != current.label) {
+                val updated = shortcuts.toMutableList()
+                updated[shortcutIndex] = current.copy(label = nextLabel)
+                updated.sortWith(shortcutOrder)
+                shortcuts.clear()
+                shortcuts += updated
+            }
+        }
+        val expectedStamp = iconStamp(overrides?.iconOf(key), iconPack)
+        if (drawnWith[key] != expectedStamp) {
+            drawnWith.remove(key)
+            redrawIcons[key]?.invoke() ?: run { if (started) reload() }
+        }
+    }
+
     fun start() {
         started = true
+        overrides?.onChanged = ::applyOverrideChange
         launcherApps.registerCallback(
             object : LauncherApps.Callback() {
                 override fun onPackageAdded(packageName: String, user: UserHandle) = reload(evict = packageName)
@@ -478,14 +625,17 @@ class AndroidAppCatalog(
                 if (evict != null) {
                     icons.keys.removeAll { it.startsWith("$evict/") }
                     masks.keys.removeAll { it.startsWith("$evict/") }
+                    drawnWith.keys.removeAll { it.startsWith("$evict/") }
+                    if (packs.remove(evict) != null || failedPacks.remove(evict)) {
+                        drawnWith.entries.removeAll { (_, stamp) ->
+                            stamp == "global:$evict" || stamp == "pack:$evict" || stamp.startsWith("drawable:$evict/")
+                        }
+                    }
                 }
                 val wanted = iconPack
-                if (wanted != packRead || (wanted != null && evict == wanted)) {
-                    pack = wanted?.let { withContext(Dispatchers.IO) { IconPack.load(context, it) } }
-                    packRead = wanted
-                    drawnWith.clear()
+                if (wanted != null && !packs.containsKey(wanted) && wanted !in failedPacks) {
+                    withContext(Dispatchers.IO) { loadPackBlocking(wanted) }
                 }
-                val iconPack = pack
                 val dpi = context.resources.displayMetrics.densityDpi
                 var paused = emptySet<Long>()
                 var clones = emptySet<Long>()
@@ -515,7 +665,21 @@ class AndroidAppCatalog(
                                         .onFailure { Log.w(TAG, "cannot list apps in $user", it) }
                                         .getOrDefault(emptyList())
                                         .filter { it.componentName.packageName != context.packageName }
-                                        .map { it to AndroidApp(it.label.toString(), it.componentName, user, profile, it.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0, clone = clone) }
+                                        .map { info ->
+                                            val original = info.label.toString()
+                                            val key = androidAppKey(info.componentName, profile)
+                                            val label = overrides?.labelOf(key) ?: original
+                                            info to
+                                                AndroidApp(
+                                                    label = label,
+                                                    component = info.componentName,
+                                                    user = user,
+                                                    profile = profile,
+                                                    system = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+                                                    clone = clone,
+                                                    originalLabel = original,
+                                                )
+                                        }
                                 }
                                 .sortedWith(compareBy({ it.second.label.lowercase() }, { it.second.profile != null }))
                         }
@@ -545,17 +709,31 @@ class AndroidAppCatalog(
                 icons.keys.retainAll(present)
                 masks.keys.retainAll(present)
                 drawnWith.keys.retainAll(present)
+                iconLoads.keys.retainAll(present)
                 largeIcons.retainAll(present)
                 redrawIcons.keys.retainAll(present)
                 val first = iconsFirst()
                 for ((info, app) in infos.sortedBy { it.second.key !in first }) {
-                    if (app.key !in icons || drawnWith[app.key] != wanted || app.key !in drawnWith) {
-                        loadIcon(app.key, app.profile, app.clone, drawn = { drawnWith[app.key] = wanted }) { iconPack?.drawable(app.component, dpi) ?: info.getIcon(0) }
+                    val stamp = iconStamp(overrides?.iconOf(app.key), wanted)
+                    val loader: () -> Unit = {
+                        scope.loadEntryIcon(app.key, app.component, app.profile, app.clone, dpi) { info.getIcon(0) }
+                    }
+                    redrawIcons[app.key] = loader
+                    if (app.key !in icons || drawnWith[app.key] != stamp) {
+                        loader()
                     }
                 }
                 // Apps change a shortcut's icon without an update.
                 for ((info, shortcut) in made) {
-                    if (info != null) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+                    if (info != null) {
+                        val loader: () -> Unit = {
+                            scope.loadEntryIcon(shortcut.key, null, shortcut.profile, shortcut.clone, dpi) {
+                                launcherApps.getShortcutIconDrawable(info, dpi)
+                            }
+                        }
+                        redrawIcons[shortcut.key] = loader
+                        loader()
+                    }
                 }
             }
     }
@@ -568,6 +746,7 @@ class AndroidAppCatalog(
         scope.launch {
             val profile = serialOf(user)
             val clone = cloned(profile)
+            val dpi = context.resources.displayMetrics.densityDpi
             val made = withContext(Dispatchers.IO) { pinnedShortcuts(user, profile, clone, packageName) }
             if (loading?.isActive == true) return@launch
             val others = shortcuts.filterNot { it.ref.packageName == packageName && it.user == user }
@@ -580,7 +759,17 @@ class AndroidAppCatalog(
             val gone = icons.keys.filterTo(HashSet()) { it.startsWith("$packageName/#") && it !in present }
             icons.keys.removeAll(gone)
             masks.keys.removeAll(gone)
-            for ((info, shortcut) in made) loadIcon(shortcut.key, shortcut.profile, shortcut.clone) { launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi) }
+            drawnWith.keys.removeAll(gone)
+            redrawIcons.keys.removeAll(gone)
+            for ((info, shortcut) in made) {
+                val loader: () -> Unit = {
+                    scope.loadEntryIcon(shortcut.key, null, shortcut.profile, shortcut.clone, dpi) {
+                        launcherApps.getShortcutIconDrawable(info, dpi)
+                    }
+                }
+                redrawIcons[shortcut.key] = loader
+                loader()
+            }
         }
     }
 
@@ -596,26 +785,92 @@ class AndroidAppCatalog(
             .getOrNull()
             .orEmpty()
             .filter { it.isEnabled }
-            .map { it to AndroidShortcut(shortcutLabel(it), ShortcutRef(it.`package`, it.id), user, profile, clone) }
+            .map { info ->
+                val ref = ShortcutRef(info.`package`, info.id)
+                val key = androidShortcutKey(ref, profile)
+                val original = shortcutLabel(info)
+                val label = overrides?.labelOf(key) ?: original
+                info to AndroidShortcut(label, ref, user, profile, clone, originalLabel = original)
+            }
 
-    private fun CoroutineScope.loadIcon(
+    private fun CoroutineScope.loadEntryIcon(
         key: String,
+        component: ComponentName?,
         profile: Long?,
         clone: Boolean,
-        drawn: () -> Unit = {},
-        drawable: () -> Drawable?,
+        dpi: Int,
+        fallbackDrawable: () -> Drawable?,
     ): Job {
-        redrawIcons[key] = { scope.loadIcon(key, profile, clone, drawn, drawable) }
+        val generation = (iconLoads[key] ?: 0) + 1
+        iconLoads[key] = generation
         val size = if (key in largeIcons) iconPx * 3 else iconPx
+        val override = overrides?.iconOf(key)
+        val globalPack = iconPack
+        val stamp = iconStamp(override, globalPack)
         return launch {
-            val rendered = withContext(iconDispatcher) { runCatching { drawable()?.let { render(it, profile, clone, size) } }.getOrNull() }
-            // A small render already in flight must not replace an upgraded bitmap.
-            if (rendered != null && (size > iconPx || key !in largeIcons)) {
+            val rendered =
+                withContext(iconDispatcher) {
+                    runCatching {
+                        renderEntry(override, globalPack, component, profile, clone, size, dpi, fallbackDrawable)
+                    }.getOrNull()
+                }
+            if (rendered != null && iconLoads[key] == generation && (size > iconPx || key !in largeIcons)) {
                 icons[key] = rendered.first
                 masks[key] = rendered.second
-                drawn()
+                drawnWith[key] = stamp
             }
         }
+    }
+
+    private fun renderEntry(
+        override: IconOverride?,
+        globalPack: String?,
+        component: ComponentName?,
+        profile: Long?,
+        clone: Boolean,
+        size: Int,
+        dpi: Int,
+        fallbackDrawable: () -> Drawable?,
+    ): Pair<ImageBitmap, ImageBitmap>? {
+        if (override is IconOverride.ImageFile) {
+            val file = overrides?.iconFile(override)
+            if (file != null && file.isFile) {
+                renderImageFile(file, profile, clone, size)?.let { return it }
+            }
+        }
+        val drawable =
+            when (override) {
+                IconOverride.System -> fallbackDrawable()
+                is IconOverride.Pack ->
+                    (component?.let { loadPackBlocking(override.packageName)?.drawable(it, dpi) }) ?: fallbackDrawable()
+                is IconOverride.PackDrawable ->
+                    loadPackBlocking(override.packageName)?.drawableByName(override.drawable, dpi) ?: fallbackDrawable()
+                is IconOverride.ImageFile -> fallbackDrawable()
+                null ->
+                    (if (component != null && globalPack != null) loadPackBlocking(globalPack)?.drawable(component, dpi) else null)
+                        ?: fallbackDrawable()
+            } ?: return null
+        return render(drawable, profile, clone, size)
+    }
+
+    private fun renderImageFile(
+        file: File,
+        profile: Long?,
+        clone: Boolean,
+        size: Int,
+    ): Pair<ImageBitmap, ImageBitmap>? {
+        val decoded = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+        val bmp =
+            if (decoded.width == size && decoded.height == size) {
+                decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
+            } else {
+                Bitmap.createScaledBitmap(decoded, size, size, true).also {
+                    if (it !== decoded) decoded.recycle()
+                }
+            }
+        var mask = bitmapMask(bmp)
+        if (profile != null) mask = addBadge(bmp, mask, if (clone) cloneMark else briefcase)
+        return bmp.asImageBitmap() to mask.asImageBitmap()
     }
 
     private fun render(
@@ -665,8 +920,49 @@ class AndroidAppCatalog(
 
     companion object {
         private const val TAG = "apps"
+        private const val CUSTOM_ICON_PX = 512
 
+        private val appOrder = compareBy<AndroidApp>({ it.label.lowercase() }, { it.profile != null })
         private val shortcutOrder = compareBy<AndroidShortcut>({ it.label.lowercase() }, { it.profile != null })
+
+        private fun squareCustomBitmap(
+            src: Bitmap,
+            size: Int,
+        ): Bitmap {
+            val w = src.width.coerceAtLeast(1)
+            val h = src.height.coerceAtLeast(1)
+            val out = createBitmap(size, size)
+            val canvas = Canvas(out)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            val transparent = src.hasAlpha() && hasTransparentCorners(src)
+            if (transparent) {
+                val scale = minOf(size.toFloat() / w, size.toFloat() / h)
+                val dw = (w * scale).toInt().coerceAtLeast(1)
+                val dh = (h * scale).toInt().coerceAtLeast(1)
+                val left = (size - dw) / 2
+                val top = (size - dh) / 2
+                canvas.drawBitmap(src, null, Rect(left, top, left + dw, top + dh), paint)
+            } else {
+                val side = minOf(w, h)
+                val left = (w - side) / 2
+                val top = (h - side) / 2
+                canvas.drawBitmap(src, Rect(left, top, left + side, top + side), Rect(0, 0, size, size), paint)
+            }
+            return out
+        }
+
+        private fun hasTransparentCorners(bmp: Bitmap): Boolean {
+            val w = bmp.width
+            val h = bmp.height
+            if (w <= 0 || h <= 0) return false
+            val corners = intArrayOf(
+                bmp.getPixel(0, 0),
+                bmp.getPixel(w - 1, 0),
+                bmp.getPixel(0, h - 1),
+                bmp.getPixel(w - 1, h - 1),
+            )
+            return corners.any { (it ushr 24) < 250 }
+        }
 
         /** Material's "work" glyph, 24 units square. */
         private val briefcase by lazy {
