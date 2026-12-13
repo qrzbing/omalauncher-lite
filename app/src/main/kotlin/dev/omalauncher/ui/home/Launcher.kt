@@ -401,6 +401,13 @@ private fun ThemesOverlay(
             onDismiss = { state.sharing = null },
         )
     }
+    state.tileSettings?.let { shortcut ->
+        LiveTileSettingsDialog(
+            shortcut = shortcut,
+            runtime = runtime,
+            onDismiss = { state.tileSettings = null },
+        )
+    }
 }
 
 @Composable

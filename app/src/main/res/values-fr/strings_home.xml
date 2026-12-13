@@ -51,4 +51,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">pas assez de place ; déplace des icônes ou des widgets pour libérer de la place</string>
     <string name="home_next_wallpaper">fond d\'écran suivant</string>
+    <string name="live_tile_hidden_message">nouveau message</string>
+    <string name="live_tile_need_access">activez l’accès aux notifications pour les vignettes dynamiques</string>
+    <string name="live_tile_enabled">notifications sur la vignette</string>
+    <string name="live_tile_enabled_note">affiche le compteur près de l’icône et les aperçus en 4×2</string>
+    <string name="live_tile_privacy">mode confidentialité</string>
+    <string name="live_tile_privacy_note">masque le texte du message sur les vignettes 4×2</string>
+    <string name="live_tile_keep_recent">conserver la dernière notification</string>
+    <string name="live_tile_keep_recent_note">garde le dernier élément affiché en 4×2 après effacement</string>
+    <string name="live_tile_clear_recent">effacer les notifications récentes en cache</string>
+    <string name="live_tile_on">oui</string>
+    <string name="live_tile_off">non</string>
 </resources>

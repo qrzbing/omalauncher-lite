@@ -29,15 +29,19 @@ import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.home.HomeInput
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.upgrade.Provisioner
+import dev.omalauncher.widgets.LiveTileSettings
 import dev.omalauncher.widgets.Shortcut
 import dev.omalauncher.widgets.WidgetEngine
 import dev.omalauncher.widgets.WidgetSpec
 import dev.omalauncher.widgets.app
 import dev.omalauncher.widgets.lang.Program
 import dev.omalauncher.widgets.runtime.Dictation
+import dev.omalauncher.widgets.runtime.LiveTileFeed
+import dev.omalauncher.widgets.runtime.LiveTileNotifications
 import dev.omalauncher.widgets.runtime.NotificationDots
 import dev.omalauncher.widgets.runtime.PhoneCalendar
 import dev.omalauncher.widgets.runtime.PhoneLocation
+import java.io.File
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +63,7 @@ class Runtime(private val context: Context) {
     val themes = ThemeStore(context, style)
     val wallpapers = WallpaperRotator(context, themes)
     val widgets = WidgetEngine(context, this)
+    val liveTiles = LiveTileSettings(File(LauncherData.homeDir(context), "live-tiles.json"))
     val dictation = Dictation(context)
 
     val location = PhoneLocation(context)
@@ -176,6 +181,27 @@ class Runtime(private val context: Context) {
         shortcut.component?.let { NotificationDots.has(it.packageName, shortcut.profile) }
             ?: shortcut.androidShortcut?.let { NotificationDots.has(it.packageName, shortcut.profile, it.id) }
             ?: false
+
+    fun liveTileFeed(shortcut: Shortcut): LiveTileFeed? {
+        val pkg = shortcut.component?.packageName ?: shortcut.androidShortcut?.packageName ?: return null
+        return LiveTileNotifications.feed(pkg, shortcut.profile)
+    }
+
+    fun clearLiveTileRecent(shortcut: Shortcut) {
+        val pkg = shortcut.component?.packageName ?: shortcut.androidShortcut?.packageName ?: return
+        LiveTileNotifications.clearRecent(pkg, shortcut.profile)
+    }
+
+    fun openLiveNotification(
+        shortcut: Shortcut,
+        key: String,
+    ) {
+        if (!LiveTileNotifications.open(context, key)) open(shortcut)
+    }
+
+    val notificationAccessGranted: Boolean get() = widgets.media.granted
+
+    fun openNotificationAccessSettings() = widgets.media.openAccessSettings()
 
     private fun androidKeyOf(shortcut: Shortcut) =
         shortcut.component?.let { androidApps.pinned(it, shortcut.profile)?.key ?: androidAppKey(it, shortcut.profile) }

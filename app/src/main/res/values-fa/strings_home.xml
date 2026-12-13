@@ -49,4 +49,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">فضای کافی نیست؛ برای ایجاد فضا نمادها یا ابزارک‌ها را جابه‌جا کن</string>
     <string name="home_next_wallpaper">تصویر زمینه بعدی</string>
+    <string name="live_tile_hidden_message">پیام جدید</string>
+    <string name="live_tile_need_access">برای نمایش کاشی زنده دسترسی اعلان را فعال کنید</string>
+    <string name="live_tile_enabled">اعلان‌های کاشی زنده</string>
+    <string name="live_tile_enabled_note">نمایش تعداد کنار نماد و پیش‌نمایش در کاشی‌های 4×2</string>
+    <string name="live_tile_privacy">حالت حریم خصوصی</string>
+    <string name="live_tile_privacy_note">پنهان کردن متن پیام در کاشی‌های 4×2</string>
+    <string name="live_tile_keep_recent">نگه داشتن آخرین اعلان</string>
+    <string name="live_tile_keep_recent_note">ادامه نمایش آخرین مورد در کاشی‌های 4×2 پس از پاک شدن</string>
+    <string name="live_tile_clear_recent">پاک کردن اعلان‌های اخیر ذخیره‌شده</string>
+    <string name="live_tile_on">روشن</string>
+    <string name="live_tile_off">خاموش</string>
 </resources>

@@ -47,4 +47,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">không đủ chỗ; hãy di chuyển biểu tượng hoặc tiện ích để tạo chỗ trống</string>
     <string name="home_next_wallpaper">hình nền tiếp theo</string>
+    <string name="live_tile_hidden_message">tin nhắn mới</string>
+    <string name="live_tile_need_access">bật quyền truy cập thông báo để hiển thị ô động</string>
+    <string name="live_tile_enabled">thông báo ô động</string>
+    <string name="live_tile_enabled_note">hiện số lượng cạnh biểu tượng và xem trước trên ô 4×2</string>
+    <string name="live_tile_privacy">chế độ riêng tư</string>
+    <string name="live_tile_privacy_note">ẩn nội dung tin nhắn trên ô 4×2</string>
+    <string name="live_tile_keep_recent">giữ thông báo gần đây</string>
+    <string name="live_tile_keep_recent_note">vẫn hiện mục mới nhất trên ô 4×2 sau khi xóa</string>
+    <string name="live_tile_clear_recent">xóa bộ nhớ đệm thông báo gần đây</string>
+    <string name="live_tile_on">bật</string>
+    <string name="live_tile_off">tắt</string>
 </resources>

@@ -32,14 +32,17 @@ class LauncherState {
     var homeMenuOpen by mutableStateOf(false)
 
     var importLink by mutableStateOf(false)
+
+    var tileSettings by mutableStateOf<dev.omalauncher.widgets.Shortcut?>(null)
     val homeCovered: Boolean
-        get() = drawer.value > 0.99f || shared != null || sharing != null
+        get() = drawer.value > 0.99f || shared != null || sharing != null || tileSettings != null
 
     fun closeScreens() {
         homeMenuOpen = false
         importLink = false
         shared = null
         sharing = null
+        tileSettings = null
     }
 
     var editing by mutableStateOf<String?>(null)
@@ -47,7 +50,7 @@ class LauncherState {
     val homeEntry = FocusRequester()
 
     val stripEntry = FocusRequester()
-    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && !importLink && homeEntry.requestFocus()
+    fun focusHome() = drawer.value == 0f && pulled == null && !homeMenuOpen && !importLink && tileSettings == null && homeEntry.requestFocus()
     var wallpaperOffset by mutableFloatStateOf(0.5f)
 
     var barHeight by mutableIntStateOf(0)
@@ -59,7 +62,7 @@ class LauncherState {
     var statusBarAway by mutableStateOf(false)
 
     val fullScreen: Boolean
-        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && !importLink && shared == null && sharing == null
+        get() = statusBarAway && drawer.value < 0.01f && !homeMenuOpen && !importLink && shared == null && sharing == null && tileSettings == null
     var currentPage by mutableIntStateOf(1)
 
     var query by mutableStateOf("")

@@ -151,6 +151,7 @@ fun HomeScreen(
     BackHandler(enabled = input.typing) { input.deactivate() }
     val page = input.browser
     BackHandler(enabled = page != null && page.canGoBack) { page?.back() }
+    BackHandler(enabled = state.tileSettings != null) { state.tileSettings = null }
     BackHandler(enabled = state.homeMenuOpen) { state.homeMenuOpen = false }
     BackHandler(enabled = arrange.folder != null && !state.homeMenuOpen) { arrange.folder = null }
     BackHandler(enabled = state.editing != null && !state.homeMenuOpen) { state.editing = null }
@@ -272,7 +273,11 @@ fun HomeScreen(
         state.editing = null
         when (item) {
             is WidgetItem -> engine.removeWidget(item.spec)
-            is Shortcut, is Folder -> engine.shortcuts.remove(item.key)
+            is Shortcut -> {
+                engine.shortcuts.remove(item.key)
+                runtime.liveTiles.remove(item.key)
+            }
+            is Folder -> engine.shortcuts.remove(item.key)
         }
         engine.layout.remove(item.key)
     }
@@ -408,6 +413,18 @@ fun HomeScreen(
                     }
                     EditBar {
                         val spec = if (item is WidgetItem) item.spec else (item as? Shortcut)?.owl?.let(engine.specs::app)
+                        if (item is WidgetItem && item.spec.program?.screen != null) {
+                            EditAction(stringResource(R.string.home_settings)) {
+                                state.editing = null
+                                engine.openScreen = item.spec.file.name
+                            }
+                        }
+                        if (item is Shortcut && item.owl == null) {
+                            EditAction(stringResource(R.string.home_settings)) {
+                                state.editing = null
+                                state.tileSettings = item
+                            }
+                        }
                         if (spec != null) EditAction(stringResource(R.string.home_edit)) { edit(spec) }
                         if (spec != null) {
                             EditAction(stringResource(R.string.home_share)) {
@@ -599,6 +616,9 @@ private fun HomeTile(
                 paused = runtime.androidApps.paused(item.profile),
                 clone = runtime.androidApps.cloned(item.profile),
                 dot = runtime.hasDot(item),
+                feed = runtime.liveTileFeed(item),
+                livePrefs = runtime.liveTiles[item.key],
+                onOpenNotification = { key -> runtime.openLiveNotification(item, key) },
             )
         }
         is Folder ->

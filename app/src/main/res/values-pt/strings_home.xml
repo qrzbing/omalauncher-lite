@@ -51,4 +51,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">espaço insuficiente; move ícones ou widgets para libertar espaço</string>
     <string name="home_next_wallpaper">próximo papel de parede</string>
+    <string name="live_tile_hidden_message">nova mensagem</string>
+    <string name="live_tile_need_access">ative o acesso às notificações para ver blocos dinâmicos</string>
+    <string name="live_tile_enabled">notificações do bloco dinâmico</string>
+    <string name="live_tile_enabled_note">mostra a contagem ao lado do ícone e prévias em blocos 4×2</string>
+    <string name="live_tile_privacy">modo privacidade</string>
+    <string name="live_tile_privacy_note">oculta o texto da mensagem nos blocos 4×2</string>
+    <string name="live_tile_keep_recent">manter notificação recente</string>
+    <string name="live_tile_keep_recent_note">continua exibindo a última nos blocos 4×2 após limpar</string>
+    <string name="live_tile_clear_recent">limpar notificações recentes salvas</string>
+    <string name="live_tile_on">sim</string>
+    <string name="live_tile_off">não</string>
 </resources>

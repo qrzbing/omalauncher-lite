@@ -51,4 +51,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">no hay espacio suficiente; mueve iconos o widgets para dejar sitio</string>
     <string name="home_next_wallpaper">siguiente fondo</string>
+    <string name="live_tile_hidden_message">nuevo mensaje</string>
+    <string name="live_tile_need_access">activa el acceso a notificaciones para ver mosaicos dinámicos</string>
+    <string name="live_tile_enabled">notificaciones de mosaico dinámico</string>
+    <string name="live_tile_enabled_note">muestra el contador junto al icono y vistas previas en 4×2</string>
+    <string name="live_tile_privacy">modo privacidad</string>
+    <string name="live_tile_privacy_note">oculta el texto del mensaje en mosaicos 4×2</string>
+    <string name="live_tile_keep_recent">conservar notificación reciente</string>
+    <string name="live_tile_keep_recent_note">sigue mostrando la última en mosaicos 4×2 tras borrarla</string>
+    <string name="live_tile_clear_recent">borrar notificaciones recientes guardadas</string>
+    <string name="live_tile_on">sí</string>
+    <string name="live_tile_off">no</string>
 </resources>

@@ -47,4 +47,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">ruang tidak cukup; pindahkan ikon atau widget untuk memberi ruang</string>
     <string name="home_next_wallpaper">wallpaper berikutnya</string>
+    <string name="live_tile_hidden_message">pesan baru</string>
+    <string name="live_tile_need_access">aktifkan akses notifikasi untuk menampilkan ubin aktif</string>
+    <string name="live_tile_enabled">notifikasi ubin aktif</string>
+    <string name="live_tile_enabled_note">tampilkan jumlah di samping ikon dan pratinjau pada ubin 4×2</string>
+    <string name="live_tile_privacy">mode privasi</string>
+    <string name="live_tile_privacy_note">sembunyikan isi pesan pada ubin 4×2</string>
+    <string name="live_tile_keep_recent">simpan notifikasi terbaru</string>
+    <string name="live_tile_keep_recent_note">tetap tampilkan item terakhir di ubin 4×2 setelah dihapus</string>
+    <string name="live_tile_clear_recent">hapus cache notifikasi terbaru</string>
+    <string name="live_tile_on">aktif</string>
+    <string name="live_tile_off">mati</string>
 </resources>

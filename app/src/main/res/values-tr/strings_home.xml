@@ -49,4 +49,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">yeterli yer yok; yer açmak için simgeleri veya widget’ları taşı</string>
     <string name="home_next_wallpaper">sonraki duvar kağıdı</string>
+    <string name="live_tile_hidden_message">yeni mesaj</string>
+    <string name="live_tile_need_access">canlı kutucuklar için bildirim erişimini aç</string>
+    <string name="live_tile_enabled">canlı kutucuk bildirimleri</string>
+    <string name="live_tile_enabled_note">simgenin yanında sayıyı ve 4×2 kutucuklarda önizlemeyi göster</string>
+    <string name="live_tile_privacy">gizlilik modu</string>
+    <string name="live_tile_privacy_note">4×2 kutucuklarda mesaj metnini gizle</string>
+    <string name="live_tile_keep_recent">son bildirimi koru</string>
+    <string name="live_tile_keep_recent_note">temizlendikten sonra 4×2 kutucuklarda son öğeyi göstermeye devam et</string>
+    <string name="live_tile_clear_recent">önbelleğe alınan son bildirimleri temizle</string>
+    <string name="live_tile_on">açık</string>
+    <string name="live_tile_off">kapalı</string>
 </resources>

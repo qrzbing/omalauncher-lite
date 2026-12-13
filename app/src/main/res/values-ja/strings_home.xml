@@ -47,4 +47,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">空き領域が足りません。アイコンやウィジェットを移動して場所を空けてください</string>
     <string name="home_next_wallpaper">次の壁紙</string>
+    <string name="live_tile_hidden_message">新しいメッセージ</string>
+    <string name="live_tile_need_access">ライブタイルを表示するには通知へのアクセスを有効にしてください</string>
+    <string name="live_tile_enabled">ライブタイル通知</string>
+    <string name="live_tile_enabled_note">アイコン横に件数を表示し、4×2 タイルで内容をプレビュー</string>
+    <string name="live_tile_privacy">プライバシーモード</string>
+    <string name="live_tile_privacy_note">4×2 タイルで本文を隠す</string>
+    <string name="live_tile_keep_recent">最近の通知を残す</string>
+    <string name="live_tile_keep_recent_note">通知を消去した後も 4×2 タイルに最新項目を表示</string>
+    <string name="live_tile_clear_recent">保存済みの最近の通知を消去</string>
+    <string name="live_tile_on">オン</string>
+    <string name="live_tile_off">オフ</string>
 </resources>

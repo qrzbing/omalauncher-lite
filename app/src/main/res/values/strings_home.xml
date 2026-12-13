@@ -49,4 +49,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">not enough room; move icons or widgets to make space</string>
     <string name="home_next_wallpaper">next wallpaper</string>
+    <string name="live_tile_hidden_message">new message</string>
+    <string name="live_tile_need_access">enable notification access to show live tile updates</string>
+    <string name="live_tile_enabled">live tile notifications</string>
+    <string name="live_tile_enabled_note">show count next to the icon and previews on 4×2 tiles</string>
+    <string name="live_tile_privacy">privacy mode</string>
+    <string name="live_tile_privacy_note">hide message text on 4×2 tiles</string>
+    <string name="live_tile_keep_recent">keep recent notification</string>
+    <string name="live_tile_keep_recent_note">keep showing the latest item on 4×2 tiles after clearing</string>
+    <string name="live_tile_clear_recent">clear cached recent notifications</string>
+    <string name="live_tile_on">on</string>
+    <string name="live_tile_off">off</string>
 </resources>

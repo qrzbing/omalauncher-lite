@@ -18,7 +18,12 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
   `home/layout.toml` edits the currently selected mode. Returning from apps or switching pages retains scroll position;
   pressing Home again returns to the configured home page's top.
   Selected pinned apps show a corner size button that cycles through 1×1, 2×2 and 4×2 cells (width × height),
-  upgrading cached icon bitmaps for larger tiles. Dragging or resizing tiles over other tiles cascades overlapping
+  upgrading cached icon bitmaps for larger tiles. Pinned apps also render universal Windows Phone style Live Tiles
+  backed by `LiveTileNotifications` (`MediaListener`): 1×1 and 2×2 tiles show the app icon beside the active
+  notification count, and 4×2 tiles split into a 2×2 icon/count pane and a 2×2 animated notification preview pane
+  with universal avatar extraction (`MessagingStyle`, `largeIcon`, `EXTRA_PICTURE`). Long-pressing an app tile or
+  an OWL widget with a `screen { }` exposes a Settings action in `EditBar` (`home/live-tiles.json` via `Versioned`).
+  Dragging or resizing tiles over other tiles cascades overlapping
   tiles downward from the pre-drag snapshot without compacting empty gaps; dropping an app on another app or folder's
   center still groups them.
   `ui/files/` contains the native configuration editor.

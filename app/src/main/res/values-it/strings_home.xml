@@ -51,4 +51,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">spazio insufficiente; sposta icone o widget per fare spazio</string>
     <string name="home_next_wallpaper">sfondo successivo</string>
+    <string name="live_tile_hidden_message">nuovo messaggio</string>
+    <string name="live_tile_need_access">attiva l’accesso alle notifiche per i riquadri dinamici</string>
+    <string name="live_tile_enabled">notifiche riquadro dinamico</string>
+    <string name="live_tile_enabled_note">mostra il conteggio vicino all’icona e le anteprime nei 4×2</string>
+    <string name="live_tile_privacy">modalità privacy</string>
+    <string name="live_tile_privacy_note">nascondi il testo del messaggio nei riquadri 4×2</string>
+    <string name="live_tile_keep_recent">mantieni notifica recente</string>
+    <string name="live_tile_keep_recent_note">continua a mostrare l’ultima nei riquadri 4×2 dopo la rimozione</string>
+    <string name="live_tile_clear_recent">svuota notifiche recenti salvate</string>
+    <string name="live_tile_on">attivo</string>
+    <string name="live_tile_off">spento</string>
 </resources>

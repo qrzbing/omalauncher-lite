@@ -49,4 +49,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">Nicht genug Platz; verschiebe Symbole oder Widgets, um Platz zu schaffen</string>
     <string name="home_next_wallpaper">nächster hintergrund</string>
+    <string name="live_tile_hidden_message">neue nachricht</string>
+    <string name="live_tile_need_access">aktiviere den benachrichtigungszugriff für live-kacheln</string>
+    <string name="live_tile_enabled">live-kachel-benachrichtigungen</string>
+    <string name="live_tile_enabled_note">zeige die anzahl neben dem symbol und vorschauen auf 4×2-kacheln</string>
+    <string name="live_tile_privacy">privatsphäremodus</string>
+    <string name="live_tile_privacy_note">blendet nachrichtentext auf 4×2-kacheln aus</string>
+    <string name="live_tile_keep_recent">letzte benachrichtigung behalten</string>
+    <string name="live_tile_keep_recent_note">zeige den letzten eintrag auf 4×2-kacheln auch nach dem löschen</string>
+    <string name="live_tile_clear_recent">gespeicherte letzte benachrichtigungen leeren</string>
+    <string name="live_tile_on">ein</string>
+    <string name="live_tile_off">aus</string>
 </resources>

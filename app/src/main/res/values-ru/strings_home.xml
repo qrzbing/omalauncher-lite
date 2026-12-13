@@ -53,4 +53,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">недостаточно места; перемести значки или виджеты, чтобы освободить место</string>
     <string name="home_next_wallpaper">следующие обои</string>
+    <string name="live_tile_hidden_message">новое сообщение</string>
+    <string name="live_tile_need_access">включите доступ к уведомлениям для живых плиток</string>
+    <string name="live_tile_enabled">уведомления живой плитки</string>
+    <string name="live_tile_enabled_note">показывать счётчик рядом со значком и предпросмотр на плитках 4×2</string>
+    <string name="live_tile_privacy">режим приватности</string>
+    <string name="live_tile_privacy_note">скрывать текст сообщений на плитках 4×2</string>
+    <string name="live_tile_keep_recent">сохранять последнее уведомление</string>
+    <string name="live_tile_keep_recent_note">показывать последнее на плитках 4×2 после очистки</string>
+    <string name="live_tile_clear_recent">очистить сохранённые уведомления</string>
+    <string name="live_tile_on">вкл</string>
+    <string name="live_tile_off">выкл</string>
 </resources>

@@ -53,4 +53,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">недостатньо місця; перемісти значки або віджети, щоб звільнити місце</string>
     <string name="home_next_wallpaper">наступні шпалери</string>
+    <string name="live_tile_hidden_message">нове повідомлення</string>
+    <string name="live_tile_need_access">увімкніть доступ до сповіщень для живих плиток</string>
+    <string name="live_tile_enabled">сповіщення живої плитки</string>
+    <string name="live_tile_enabled_note">показувати лічильник біля значка та перегляд на плитках 4×2</string>
+    <string name="live_tile_privacy">режим приватності</string>
+    <string name="live_tile_privacy_note">приховувати текст повідомлень на плитках 4×2</string>
+    <string name="live_tile_keep_recent">зберігати останнє сповіщення</string>
+    <string name="live_tile_keep_recent_note">показувати останнє на плитках 4×2 після очищення</string>
+    <string name="live_tile_clear_recent">очистити збережені сповіщення</string>
+    <string name="live_tile_on">увімк</string>
+    <string name="live_tile_off">вимк</string>
 </resources>

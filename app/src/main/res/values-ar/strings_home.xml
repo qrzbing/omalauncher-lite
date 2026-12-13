@@ -57,4 +57,15 @@
     <string name="home_app_size_choice">%1$d×%2$d</string>
     <string name="home_app_size_no_room">لا توجد مساحة كافية؛ حرّك الأيقونات أو الأدوات لتوفير مساحة</string>
     <string name="home_next_wallpaper">الخلفية التالية</string>
+    <string name="live_tile_hidden_message">رسالة جديدة</string>
+    <string name="live_tile_need_access">فعّل الوصول للإشعارات لعرض تحديثات المربعات الحية</string>
+    <string name="live_tile_enabled">إشعارات المربع الحي</string>
+    <string name="live_tile_enabled_note">إظهار العدد بجانب الأيقونة والمعاينات على مربعات 4×2</string>
+    <string name="live_tile_privacy">وضع الخصوصية</string>
+    <string name="live_tile_privacy_note">إخفاء نص الرسالة على مربعات 4×2</string>
+    <string name="live_tile_keep_recent">الاحتفاظ بآخر إشعار</string>
+    <string name="live_tile_keep_recent_note">إبقاء آخر عنصر ظاهرًا على مربعات 4×2 بعد المسح</string>
+    <string name="live_tile_clear_recent">مسح الإشعارات الأخيرة المحفوظة</string>
+    <string name="live_tile_on">تشغيل</string>
+    <string name="live_tile_off">إيقاف</string>
 </resources>
