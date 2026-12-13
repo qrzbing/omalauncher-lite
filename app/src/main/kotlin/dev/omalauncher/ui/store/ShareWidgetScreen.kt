@@ -251,7 +251,7 @@ private fun StoreIssue(
     BasicText(stringResource(R.string.store_issue_uploads, Paste.HOST), style = Mono.copy(color = Palette.muted, fontSize = TextSize.Small))
     error?.let { BasicText(stringResource(R.string.store_upload_failed, it), style = Mono.copy(color = Palette.red, fontSize = TextSize.Small)) }
 }
-internal fun userAgent() = "Omalauncher Standalone/${BuildConfig.VERSION_NAME} (Android)"
+internal fun userAgent() = "Omalauncher Lite/${BuildConfig.VERSION_NAME} (Android)"
 private fun qrImage(
     context: Context,
     code: BitMatrix,

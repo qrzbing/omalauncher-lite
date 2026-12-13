@@ -100,6 +100,16 @@ class StyleTest {
         assertTrue(kept.style[Style.APP_ANIMATION])
     }
 
+    @Test fun verticalScrollDefaultsToTrueAndRoundTripsFalse() {
+        assertTrue(Style()[Style.VERTICAL_SCROLL])
+        val decoded = StyleFile.decode(mapOf("home.vertical-scroll" to false))
+        assertEquals(emptyList<String>(), decoded.problems)
+        assertFalse(decoded.style[Style.VERTICAL_SCROLL])
+        val kept = StyleFile.decode(mapOf("home.vertical-scroll" to "no"), decoded.style)
+        assertEquals(1, kept.problems.size)
+        assertFalse(kept.style[Style.VERTICAL_SCROLL])
+    }
+
     @Test fun promptBarShowsUnlessHidden() {
         assertTrue(Style()[Style.PROMPT_BAR])
         val decoded = StyleFile.decode(mapOf("home.prompt-bar" to false))

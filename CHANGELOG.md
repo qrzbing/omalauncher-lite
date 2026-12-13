@@ -6,15 +6,16 @@ Dates are when the build was uploaded to Play.
 
 ## Unreleased
 
-## 1.19.0-l0 (versionCode 1190000) – 2026-12-14
+## 1.19.0-s0 (versionCode 1190000) – 2026-12-14
 
 First Lite (`omalauncher-lite`) release based on Omalauncher 1.19.0:
 
-- Standalone Android launcher (`dev.omalauncher.standalone`) without the embedded Linux/proot environment, terminal, AI agent, bundled speech models or upstream self-updater, while keeping native OWL widgets, themes/wallpapers, browser/input tiles and the community widget store.
-- Vertically scrollable home pages, corner-button resizing for pinned app tiles (1×1 / 2×2 / 4×2) with smooth downward push-down on overlap, and an option to hide the home search bar while keeping recent apps and drawer search.
+- Android-only launcher (`dev.omalauncher.lite`) without the embedded Linux/proot environment, terminal, AI agent, bundled speech models or upstream self-updater, while keeping native OWL widgets, themes/wallpapers, browser/input tiles and the community widget store.
+- Vertically scrollable home pages enabled by default (`home.vertical-scroll`), corner-button resizing for pinned app tiles (1×1 / 2×2 / 4×2) with smooth downward push-down on overlap, and an option to hide the home search bar while keeping recent apps and drawer search.
+- Bundled Chinese-compatible Windows Phone style app list face on the right side page (page 2) with pinyin `A–Z`/`#` grouping, pinyin and initials search, A–Z jump grid, most-used apps and long-press actions; default weather and owl tiles sit on the scrollable home page.
 - Automatic multi-source wallpaper rotation (Bing, Chrome NTP, Google Earth View, local folders, custom URLs and theme backgrounds) with crossfade transitions, phone wallpaper sync, and desktop wallpaper frosted behind menus and settings.
 - Windows Phone style live tile unread badges and notification previews (including collapsed QQ and messaging counts) with long-press tile settings, plus per-app custom names and icons from icon packs, local images or system defaults.
-- Home swipe-down gesture for notifications, quick settings or a left/right split shade; Chinese Xiaomi weather widget and pinyin app grouping fields; optional ColorOS 16 LSPosed helper module in `tools/coloros-launcher-fix`.
+- Home swipe-down gesture for notifications, quick settings or a left/right split shade; Chinese Xiaomi weather widget and pinyin app grouping fields on `android.apps` and `android.drawer`; optional ColorOS 16 LSPosed helper module in `tools/coloros-launcher-fix`.
 - Launcher responsiveness and battery improvements: foreground app launch handoff, home intent debouncing, non-blocking wallpaper reads, ongoing notification churn filtering, and pausing hidden live tile animations.
 - Dedicated release keystore signing configuration and tag-triggered GitHub Release workflow.
 

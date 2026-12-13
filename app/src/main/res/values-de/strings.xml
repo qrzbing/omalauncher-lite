@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Omalauncher Standalone</string>
+    <string name="app_name">Omalauncher Lite</string>
     <string name="wallpaper_label">Omarchy</string>
     <string name="wallpaper_description">Der Hintergrund des aktuellen Omarchy-Themes. Systemfarben folgen dem Theme.</string>
     <string name="activity_app">App</string>
     <string name="activity_settings">Einstellungen</string>
-    <string name="notification_listener">Omalauncher Standalone-Widgets</string>
+    <string name="notification_listener">Omalauncher Lite-Widgets</string>
 </resources>

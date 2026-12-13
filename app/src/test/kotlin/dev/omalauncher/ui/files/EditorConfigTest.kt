@@ -30,7 +30,7 @@ class EditorConfigTest {
     }
 
     @Test fun rejectsOutsideAnotherAppAndParentTraversal() {
-        val own = tmp.newFolder("standalone", "widgets")
+        val own = tmp.newFolder("lite", "widgets")
         val original = tmp.newFolder("original", "widgets")
         val roots = listOf(own)
         for (path in listOf(File(original, "a.owl").path, File(own, "../outside.owl").path, own.path)) {

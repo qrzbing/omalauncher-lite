@@ -1,9 +1,9 @@
 widget "china weather" {
-  page: 2
-  order: 2
+  page: 1
+  order: 7
   size: 3x3
   minSize: 2x2
-  meta { description: "Chinese weather from Xiaomi / CMA with GB AQI, alerts, 2-hour minutely rain and 7-day forecast; tap to open your weather app (Breezy Weather by default) and long-press Settings for city, location, app settings and full details"; version: "1.1"; license: "MIT"; category: "world"; owl: 27 }
+  meta { description: "Chinese weather from Xiaomi / CMA with GB AQI, alerts, 2-hour minutely rain and 7-day forecast; tap to open your weather app (Breezy Weather by default) and long-press Settings for city, location, app settings and full details"; version: "1.2"; license: "MIT"; category: "world"; owl: 27 }
 
   strings {
     en {

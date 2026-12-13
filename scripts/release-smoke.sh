@@ -3,7 +3,7 @@
 # in several languages, failing on any crash, ANR or start that leaves no process.
 #
 # Run with a picked theme and widgets. Android requires the APK to use the signing key
-# of the existing Standalone install when updating it.
+# of the existing Lite install when updating it.
 #
 #   scripts/release-smoke.sh <adb serial> [apk, default the foss release build] [starts per language, default 10]
 set -euo pipefail
@@ -11,7 +11,7 @@ set -euo pipefail
 serial=${1:?usage: release-smoke.sh <adb serial> [apk] [starts per language]}
 apk=${2:-app/build/outputs/apk/foss/release/app-foss-release.apk}
 starts=${3:-10}
-pkg=dev.omalauncher.standalone
+pkg=dev.omalauncher.lite
 adb=(adb -s "$serial")
 
 before=$("${adb[@]}" shell cmd locale get-app-locales $pkg | sed -n 's/.*\[\(.*\)\].*/\1/p')

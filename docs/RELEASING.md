@@ -13,15 +13,15 @@ adb install -r app/build/outputs/apk/foss/release/app-foss-release.apk
 
 ## Versioning
 
-`versionName` tracks the upstream Omalauncher base version followed by `-l<n>`
+`versionName` tracks the upstream Omalauncher base version followed by `-s<n>`
 for Lite revisions:
 
-- `1.19.0-l0`: initial Lite build on top of Omalauncher `1.19.0`.
-- `1.19.0-l1`, `1.19.0-l2`, ...: subsequent Lite improvements on `1.19.0`.
-- `1.20.0-l0`: first Lite build after merging upstream `1.20.0`, followed by `l1`, `l2`, etc.
+- `1.19.0-s0`: initial Lite build on top of Omalauncher `1.19.0`.
+- `1.19.0-s1`, `1.19.0-s2`, ...: subsequent Lite improvements on `1.19.0`.
+- `1.20.0-s0`: first Lite build after merging upstream `1.20.0`, followed by `s1`, `s2`, etc.
 
-`versionCode` encodes `<major><minor:2><patch:2><lite:2>` (e.g., `1.19.0-l0` → `1190000`,
-`1.19.0-l1` → `1190001`, `1.20.0-l0` → `1200000`).
+`versionCode` encodes `<major><minor:2><patch:2><rev:2>` (e.g., `1.19.0-s0` → `1190000`,
+`1.19.0-s1` → `1190001`, `1.20.0-s0` → `1200000`).
 
 ## Release signing
 
@@ -39,7 +39,7 @@ cold starts of the release build.
 
 ## GitHub Actions releases
 
-Pushing a tag that matches `v<versionName>` (for example `v1.19.0-l0`) triggers
+Pushing a tag that matches `v<versionName>` (for example `v1.19.0-s0`) triggers
 `.github/workflows/release.yml`, which signs the APK using the repository's
 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` Actions
 secrets, uploads the APK, `SHA256SUMS` and R8 mapping as workflow artifacts, and

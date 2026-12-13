@@ -17,12 +17,12 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "dev.omalauncher.standalone"
+        applicationId = "dev.omalauncher.lite"
         minSdk = 29
         targetSdk = 37
-        // Encodes <major><minor:2><patch:2><lite:2>, e.g. 1.19.0-l0 -> 1190000, 1.20.0-l0 -> 1200000.
+        // Encodes <major><minor:2><patch:2><rev:2>, e.g. 1.19.0-s0 -> 1190000, 1.20.0-s0 -> 1200000.
         versionCode = 1190000
-        versionName = "1.19.0-l0"
+        versionName = "1.19.0-s0"
     }
 
     buildFeatures { buildConfig = true }

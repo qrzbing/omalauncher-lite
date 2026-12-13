@@ -2,11 +2,6 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-if [ -z "${ANDROID_HOME:-}" ] && [ -f /home/hack/dev/minidesktop-android/env.sh ]; then
-  # shellcheck disable=SC1091
-  source /home/hack/dev/minidesktop-android/env.sh
-fi
-
 : "${ANDROID_HOME:?Set ANDROID_HOME before running build.sh}"
 BUILD_TOOLS="${BUILD_TOOLS:-$ANDROID_HOME/build-tools/36.0.0}"
 ANDROID_JAR="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-37.1/android.jar}"

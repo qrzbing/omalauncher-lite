@@ -32,7 +32,7 @@ flags risky ones before it adds it as `shared-<name>.owl`: nobody reviewed it. O
 app's **Share…** shows the code, and `omarchy-widgets share` / `omarchy-widgets import` make and read
 links.
 
-Links retain the upstream format. The standalone package may need its manual link-import entry because the upstream web page targets the original application.
+Links retain the upstream format. The Lite package may need its manual link-import entry because the upstream web page targets the original application.
 
 Panels can be shared from settings › gestures and installed from the panel store. Installing asks which
 gesture opens the panel; removing it restores that gesture to its default.

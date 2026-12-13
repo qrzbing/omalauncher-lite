@@ -1,7 +1,7 @@
 # 同步 Omalauncher v1.19.0
 
 2026-12-09，将上游 `v1.19.0`（`ede7540949dfbb0eae24870b8fd7d193515aa5e5`）
-合入原 Standalone 提交 `f01edd4a1938cde178b14a70ee2c89b521ce74c0`。
+合入原 Lite 提交 `f01edd4a1938cde178b14a70ee2c89b521ce74c0`。
 使用合并提交保留双方历史，下次同步的共同基线推进到 v1.19.0。
 
 ## 合并范围
@@ -14,7 +14,7 @@
 - OWL 对齐上游 30，保留 Android-only 编译检查。新电话、短信和剪贴板动作可以通过商店检查；
   Linux/终端/agent 能力仍在本地、商店和分享导入时统一拒绝。
 - 面板编辑使用原生编辑器，分享使用现有无 AI 流程。商店 AI 星级仅展示目录元数据。
-- 保留 `dev.omalauncher.standalone`、现有签名方式、数据目录和 ManagedFiles/Versioned 策略。
+- 保留 `dev.omalauncher.lite`、独立数据目录和 ManagedFiles/Versioned 策略。
 
 ## 构建验证
 

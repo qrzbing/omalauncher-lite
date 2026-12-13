@@ -99,7 +99,7 @@
     <string name="store_shared_unnamed_app">bir uygulama</string>
     <string name="store_shared_unnamed_widget">bir widget</string>
     <string name="store_shared_info">seninle paylaşıldı%1$s · %2$.1f KB</string>
-    <string name="store_shared_import">Bu paylaşılan OWL dosyasını Omalauncher Standalone’a içe aktar.</string>
+    <string name="store_shared_import">Bu paylaşılan OWL dosyasını Omalauncher Lite’a içe aktar.</string>
     <string name="store_shared_needs_newer">daha yeni bir başlatıcı gerekiyor (owl %1$d); eklemek için başlatıcıyı güncelle</string>
     <string name="store_shared_replace">önceden paylaşılan %1$s yerine koy</string>
     <string name="store_add_to_drawer">uygulama çekmecesine ekle</string>

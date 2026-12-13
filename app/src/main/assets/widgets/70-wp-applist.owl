@@ -1,0 +1,488 @@
+face "app list" {
+  // Windows Phone style alphabetized app list on the right side page, with Chinese pinyin grouping & search,
+  // A-Z jump grid, most-used apps, work profile tabs, and long-press app actions.
+  // Inspired by dh6k/windows-phone-applist (MIT) and stock drawer.owl (MIT).
+  page: 2
+  meta {
+    description: "Windows Phone style alphabetized app list with Chinese pinyin grouping and search, A-Z jump grid, most used apps, and long-press actions"
+    version: "1.0"
+    license: "MIT"
+    category: "productivity"
+    owl: 28
+  }
+
+  asset gear = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTkuMTQsMTIuOTRjMC4wNCwtMC4zIDAuMDYsLTAuNjEgMC4wNiwtMC45NGMwLC0wLjMyIC0wLjAyLC0wLjY0IC0wLjA3LC0wLjk0bDIuMDMsLTEuNThjMC4xOCwtMC4xNCAwLjIzLC0wLjQxIDAuMTIsLTAuNjFsLTEuOTIsLTMuMzJjLTAuMTIsLTAuMjIgLTAuMzcsLTAuMjkgLTAuNTksLTAuMjJsLTIuMzksMC45NmMtMC41LC0wLjM4IC0xLjAzLC0wLjcgLTEuNjIsLTAuOTRMMTQuNCwyLjgxYy0wLjA0LC0wLjI0IC0wLjI0LC0wLjQxIC0wLjQ4LC0wLjQxaC0zLjg0Yy0wLjI0LDAgLTAuNDMsMC4xNyAtMC40NywwLjQxTDkuMjUsNS4zNUM4LjY2LDUuNTkgOC4xMiw1LjkyIDcuNjMsNi4yOUw1LjI0LDUuMzNjLTAuMjIsLTAuMDggLTAuNDcsMCAtMC41OSwwLjIyTDIuNzQsOC44N0MyLjYyLDkuMDggMi42Niw5LjM0IDIuODYsOS40OGwyLjAzLDEuNThDNC44NCwxMS4zNiA0LjgsMTEuNjkgNC44LDEyczAuMDIsMC42NCAwLjA3LDAuOTRsLTIuMDMsMS41OGMtMC4xOCwwLjE0IC0wLjIzLDAuNDEgLTAuMTIsMC42MWwxLjkyLDMuMzJjMC4xMiwwLjIyIDAuMzcsMC4yOSAwLjU5LDAuMjJsMi4zOSwtMC45NmMwLjUsMC4zOCAxLjAzLDAuNyAxLjYyLDAuOTRsMC4zNiwyLjU0YzAuMDUsMC4yNCAwLjI0LDAuNDEgMC40OCwwLjQxaDMuODRjMC4yNCwwIDAuNDQsLTAuMTcgMC40NywtMC40MWwwLjM2LC0yLjU0YzAuNTksLTAuMjQgMS4xMywtMC41NiAxLjYyLC0wLjk0bDIuMzksMC45NmMwLjIyLDAuMDggMC40NywwIDAuNTksLTAuMjJsMS45MiwtMy4zMmMwLjEyLC0wLjIyIDAuMDcsLTAuNDcgLTAuMTIsLTAuNjFMMTkuMTQsMTIuOTR6TTEyLDE1LjZjLTEuOTgsMCAtMy42LC0xLjYyIC0zLjYsLTMuNnMxLjYyLC0zLjYgMy42LC0zLjZzMy42LDEuNjIgMy42LDMuNlMxMy45OCwxNS42IDEyLDE1LjZ6Ii8+PC9zdmc+"
+
+  strings {
+    en {
+      title: "all apps"; search: "search apps"; mostUsed: "most used"; empty: "no apps found"
+      personal: "personal"; work: "work"; workPaused: "work apps paused"; turnOn: "turn on"; pause: "pause"
+      settings: "settings"; jumpTitle: "jump to letter"; close: "close"
+      pin: "add to home"; info: "app info"; uninstall: "uninstall"; remove: "remove"; edit: "edit"; share: "share"
+    }
+    zh {
+      title: "所有应用"; search: "搜索应用（支持拼音）"; mostUsed: "常用"; empty: "未找到匹配应用"
+      personal: "个人"; work: "工作"; workPaused: "工作应用已暂停"; turnOn: "开启"; pause: "暂停"
+      settings: "设置"; jumpTitle: "按字母跳转"; close: "关闭"
+      pin: "添加到主屏幕"; info: "应用信息"; uninstall: "卸载"; remove: "移除"; edit: "编辑"; share: "分享"
+    }
+    id {
+      title: "semua aplikasi"; search: "cari aplikasi"; mostUsed: "sering dipakai"; empty: "aplikasi tidak ditemukan"
+      personal: "pribadi"; work: "kerja"; workPaused: "aplikasi kerja dijeda"; turnOn: "aktifkan"; pause: "jeda"
+      settings: "setelan"; jumpTitle: "lompat ke huruf"; close: "tutup"
+      pin: "tambah ke layar utama"; info: "info aplikasi"; uninstall: "uninstal"; remove: "hapus"; edit: "edit"; share: "bagikan"
+    }
+    es {
+      title: "todas las apps"; search: "buscar apps"; mostUsed: "más usadas"; empty: "no se encontraron apps"
+      personal: "personal"; work: "trabajo"; workPaused: "apps de trabajo en pausa"; turnOn: "activar"; pause: "pausar"
+      settings: "configuración"; jumpTitle: "ir a la letra"; close: "cerrar"
+      pin: "agregar a inicio"; info: "info de la app"; uninstall: "desinstalar"; remove: "quitar"; edit: "editar"; share: "compartir"
+    }
+    pt {
+      title: "todos os apps"; search: "buscar apps"; mostUsed: "mais usados"; empty: "nenhum app encontrado"
+      personal: "pessoal"; work: "trabalho"; workPaused: "apps de trabalho pausados"; turnOn: "ativar"; pause: "pausar"
+      settings: "configurações"; jumpTitle: "ir para letra"; close: "fechar"
+      pin: "adicionar à tela inicial"; info: "informações do app"; uninstall: "desinstalar"; remove: "remover"; edit: "editar"; share: "compartilhar"
+    }
+    de {
+      title: "alle apps"; search: "apps suchen"; mostUsed: "oft genutzt"; empty: "keine apps gefunden"
+      personal: "persönlich"; work: "arbeit"; workPaused: "arbeits-apps pausiert"; turnOn: "aktivieren"; pause: "pausieren"
+      settings: "einstellungen"; jumpTitle: "zum buchstaben"; close: "schließen"
+      pin: "zum startbildschirm hinzufügen"; info: "app-info"; uninstall: "deinstallieren"; remove: "entfernen"; edit: "bearbeiten"; share: "teilen"
+    }
+    ru {
+      title: "все приложения"; search: "поиск приложений"; mostUsed: "частые"; empty: "приложения не найдены"
+      personal: "личные"; work: "рабочие"; workPaused: "рабочие приложения приостановлены"; turnOn: "включить"; pause: "приостановить"
+      settings: "настройки"; jumpTitle: "перейти к букве"; close: "закрыть"
+      pin: "добавить на главный экран"; info: "о приложении"; uninstall: "удалить"; remove: "убрать"; edit: "изменить"; share: "поделиться"
+    }
+    ja {
+      title: "すべてのアプリ"; search: "アプリを検索"; mostUsed: "よく使うアプリ"; empty: "アプリが見つかりません"
+      personal: "個人用"; work: "仕事用"; workPaused: "仕事用アプリは一時停止中"; turnOn: "オンにする"; pause: "一時停止"
+      settings: "設定"; jumpTitle: "文字へ移動"; close: "閉じる"
+      pin: "ホームに追加"; info: "アプリ情報"; uninstall: "アンインストール"; remove: "削除"; edit: "編集"; share: "共有"
+    }
+    uk {
+      title: "усі додатки"; search: "пошук додатків"; mostUsed: "часті"; empty: "додатків не знайдено"
+      personal: "особисті"; work: "робочі"; workPaused: "робочі додатки призупинено"; turnOn: "увімкнути"; pause: "призупинити"
+      settings: "налаштування"; jumpTitle: "перейти до літери"; close: "закрити"
+      pin: "додати на головний екран"; info: "про додаток"; uninstall: "видалити"; remove: "прибрати"; edit: "змінити"; share: "поділитися"
+    }
+    fr {
+      title: "toutes les applis"; search: "chercher des applis"; mostUsed: "les plus utilisées"; empty: "aucune appli trouvée"
+      personal: "perso"; work: "pro"; workPaused: "applis pro en pause"; turnOn: "activer"; pause: "mettre en pause"
+      settings: "paramètres"; jumpTitle: "aller à la lettre"; close: "fermer"
+      pin: "ajouter à l’accueil"; info: "infos sur l’appli"; uninstall: "désinstaller"; remove: "retirer"; edit: "modifier"; share: "partager"
+    }
+    tr {
+      title: "tüm uygulamalar"; search: "uygulama ara"; mostUsed: "sık kullanılanlar"; empty: "uygulama bulunamadı"
+      personal: "kişisel"; work: "iş"; workPaused: "iş uygulamaları duraklatıldı"; turnOn: "etkinleştir"; pause: "duraklat"
+      settings: "ayarlar"; jumpTitle: "harfe git"; close: "kapat"
+      pin: "ana ekrana ekle"; info: "uygulama bilgileri"; uninstall: "yüklemeyi kaldır"; remove: "kaldır"; edit: "düzenle"; share: "paylaş"
+    }
+    it {
+      title: "tutte le app"; search: "cerca app"; mostUsed: "più usate"; empty: "nessuna app trovata"
+      personal: "personali"; work: "lavoro"; workPaused: "app di lavoro in pausa"; turnOn: "attiva"; pause: "metti in pausa"
+      settings: "impostazioni"; jumpTitle: "vai alla lettera"; close: "chiudi"
+      pin: "aggiungi alla schermata home"; info: "informazioni app"; uninstall: "disinstalla"; remove: "rimuovi"; edit: "modifica"; share: "condividi"
+    }
+    vi {
+      title: "tất cả ứng dụng"; search: "tìm ứng dụng"; mostUsed: "dùng nhiều"; empty: "không tìm thấy ứng dụng"
+      personal: "cá nhân"; work: "công việc"; workPaused: "ứng dụng công việc đã tạm dừng"; turnOn: "bật"; pause: "tạm dừng"
+      settings: "cài đặt"; jumpTitle: "chuyển đến chữ cái"; close: "đóng"
+      pin: "thêm vào màn hình chính"; info: "thông tin ứng dụng"; uninstall: "gỡ cài đặt"; remove: "gỡ"; edit: "chỉnh sửa"; share: "chia sẻ"
+    }
+    ar {
+      title: "كل التطبيقات"; search: "ابحث في التطبيقات"; mostUsed: "الأكثر استخدامًا"; empty: "لم يتم العثور على تطبيقات"
+      personal: "شخصي"; work: "العمل"; workPaused: "تطبيقات العمل متوقفة مؤقتا"; turnOn: "تفعيل"; pause: "إيقاف مؤقت"
+      settings: "الإعدادات"; jumpTitle: "الانتقال إلى حرف"; close: "إغلاق"
+      pin: "إضافة إلى الشاشة الرئيسية"; info: "معلومات التطبيق"; uninstall: "إلغاء التثبيت"; remove: "إزالة"; edit: "تعديل"; share: "مشاركة"
+    }
+    fa {
+      title: "همه برنامه‌ها"; search: "جستجوی برنامه‌ها"; mostUsed: "پرکاربردترین‌ها"; empty: "برنامه‌ای پیدا نشد"
+      personal: "شخصی"; work: "کاری"; workPaused: "برنامه‌های کاری در مکث"; turnOn: "روشن کردن"; pause: "مکث"
+      settings: "تنظیمات"; jumpTitle: "پرش به حرف"; close: "بستن"
+      pin: "افزودن به صفحه اصلی"; info: "اطلاعات برنامه"; uninstall: "حذف نصب"; remove: "برداشتن"; edit: "ویرایش"; share: "هم‌رسانی"
+    }
+  }
+
+  statusBar: true
+  background: transparent
+  padding: 0
+
+  source d = android.drawer
+
+  state query = ""
+  state tab = "personal"
+  state alphabetOpen = false
+  state jump = -1
+  state menu = ""
+  state menuShortcuts = null
+
+  let latinLetters = split("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "")
+  let jumpLetters = flatten([["#"], latinLetters])
+  let normalizedQuery = lower(trim(query))
+  let searching = normalizedQuery != ""
+  let mine = (d.apps ?? [])
+    .filter(a => a.kind == "android" || a.kind == "owl")
+    .filter(a => searching || d.work == null || (tab == "work") == (a.profile == "work"))
+  let indexed = mine.map(a => {
+    key: a.key,
+    name: a.name ?? "",
+    label: a.label ?? a.name ?? "",
+    icon: a.icon,
+    hasIcon: a.hasIcon,
+    initials: a.initials ?? "",
+    dot: a.dot,
+    paused: a.paused,
+    actions: a.actions ?? [],
+    score: num(a.score, 0),
+    pinyin: lower(a.pinyin ?? ""),
+    pinyinInitials: lower(a.pinyinInitials ?? ""),
+    alias: lower(a.alias ?? ""),
+    nameLower: lower(a.name ?? ""),
+    sortKey: len(a.pinyin ?? "") > 0 ? lower(a.pinyin) : lower(a.name ?? ""),
+    bucket: contains(latinLetters, upper(sub(len(a.pinyin ?? "") > 0 ? a.pinyin : (a.name ?? ""), 0, 1)))
+      ? upper(sub(len(a.pinyin ?? "") > 0 ? a.pinyin : (a.name ?? ""), 0, 1))
+      : "#"
+  })
+  let matched = searching
+    ? indexed.filter(a =>
+        contains(a.nameLower, normalizedQuery) ||
+        contains(a.pinyin, normalizedQuery) ||
+        contains(a.pinyinInitials, normalizedQuery) ||
+        contains(a.alias, normalizedQuery)
+      )
+    : indexed
+  let mostUsed = searching
+    ? []
+    : indexed.filter(a => a.score > 0).sortBy(a => -a.score).take(6)
+  let groups = values(groupBy(matched.sortBy(a => a.sortKey), a => a.bucket))
+    .sortBy(g => g[0].bucket)
+  let activeBuckets = groups.map(g => g[0].bucket)
+  let rows = flatten([
+    searching ? [] : (len(mostUsed) > 0 ? flatten([[{key: "h:most", kind: "most"}], mostUsed.map(a => {key: "m:" + a.key, kind: "app", app: a})]) : []),
+    flatten(groups.map(g => flatten([
+      [{key: "h:" + g[0].bucket, kind: "letter", letter: g[0].bucket}],
+      g.map(a => {key: "a:" + a.key, kind: "app", app: a})
+    ])))
+  ])
+  let rowKeys = rows.map(r => r.key)
+
+  component AppIcon(a) {
+    Box {
+      size: 44
+      align: topEnd
+      Box {
+        size: 44
+        align: center
+        radius: 10 * corners
+        background: a.hasIcon && !d.monochrome ? transparent : surface
+        if a.hasIcon {
+          Image { src: a.icon; size: d.monochrome ? 30 : 44; tint: d.monochrome ? accent : null; label: a.label }
+        } else {
+          Text { text: a.initials; fontSize: 16; color: accent }
+        }
+      }
+      if a.dot {
+        Box { size: 10; radius: 5; offset: [-1, 1]; background: accent; border: 2; borderColor: background }
+      }
+    }
+  }
+
+  component AppRow(a, rowKey) {
+    Row {
+      gap: 14
+      align: center
+      padding: [4, 9]
+      fill: width
+      radius: 8 * corners
+      opacity: a.paused ? 0.4 : 1
+      onTap: open(a.key)
+      onLongPress: {
+        haptic()
+        menuShortcuts = null
+        menu = rowKey
+        menuShortcuts = shortcuts(a.key)
+      }
+      AppIcon { a: a }
+      Text { text: a.name; fontSize: 17; maxLines: 1; weight: 1 }
+      Popup {
+        visible: menu == rowKey && menuShortcuts != null
+        position: above
+        onDismiss: menu = ""
+        width: 210
+        gap: 0
+        for s in menuShortcuts key s.key {
+          Row {
+            fill: width
+            align: center
+            gap: 10
+            padding: [12, 6]
+            onTap: { menu = ""; open(s.key) }
+            Image { src: s.icon; size: 24; tint: d.monochrome ? accent : null; label: s.name }
+            Text { text: s.name; weight: 1; maxLines: 1 }
+            Text { text: "[+]"; color: accent; onTap: { menu = ""; appAction("pin", s.key) } }
+          }
+        }
+        Spacer { visible: len(menuShortcuts) > 0; height: 1; fill: width; background: border }
+        for w in a.actions {
+          Text { text: get(str, w, w); fontSize: 15; fill: width; padding: [12, 12]; onTap: { menu = ""; appAction(w, a.key) } }
+        }
+      }
+    }
+  }
+
+  Box {
+    fill: true
+    background: alpha(background, tileOpacity)
+    frost: tileFrost
+
+    Column {
+      fill: true
+      gap: 0
+      padding: [20, 14, 16, 0]
+
+      Row {
+        fill: width
+        align: center
+        gap: 8
+        padding: [0, 0, 0, 10]
+        Text {
+          text: alphabetOpen ? str.jumpTitle : str.title
+          fontSize: 30
+          fontWeight: 300
+          letterSpacing: -0.5
+          maxLines: 1
+          weight: 1
+        }
+        if !alphabetOpen && d.work != null && !searching {
+          Row {
+            gap: 4
+            for t in ["personal", "work"] {
+              Text {
+                text: get(str, t)
+                fontSize: 13
+                color: tab == t ? accent : muted
+                background: tab == t ? alpha(surface, 0.8) : transparent
+                radius: 14 * corners
+                padding: [10, 6]
+                onTap: {
+                  tab = t
+                  jump = -1
+                }
+              }
+            }
+          }
+        }
+        if alphabetOpen {
+          Button {
+            text: str.close
+            color: accent
+            onTap: alphabetOpen = false
+          }
+        } else {
+          Box {
+            size: 40
+            radius: 20 * corners
+            background: alpha(surface, 0.7)
+            align: center
+            onTap: launcher("settings")
+            Image { src: gear; size: 20; tint: accent; label: str.settings }
+          }
+        }
+      }
+
+      if !alphabetOpen {
+        Row {
+          fill: width
+          gap: 8
+          align: center
+          padding: [12, 4]
+          background: alpha(surface, 0.78)
+          border: 1
+          borderColor: alpha(border, 0.7)
+          radius: 8 * corners
+          Input {
+            text: query
+            placeholder: str.search
+            underline: false
+            fontSize: 16
+            weight: 1
+            onChange: {
+              query = value
+              jump = -1
+              alphabetOpen = false
+            }
+            onSubmit: {
+              if len(matched) > 0 { open(matched[0].key) }
+            }
+          }
+          if query == "" {
+            Box {
+              size: 28
+              Canvas {
+                fill: true
+                circle(width * 0.42, height * 0.42, 6, stroke: muted, width: 2)
+                line(width * 0.58, height * 0.58, width * 0.82, height * 0.82, stroke: muted, width: 2)
+              }
+            }
+          } else {
+            Box {
+              size: 28
+              align: center
+              onTap: {
+                query = ""
+                jump = -1
+              }
+              Text { text: "×"; fontSize: 22; color: muted; align: center }
+            }
+          }
+        }
+
+        if d.work != null && tab == "work" && !searching {
+          Row {
+            fill: width
+            align: center
+            padding: [4, 10, 4, 2]
+            Text { text: d.work.paused ? str.workPaused : str.work; fontSize: 13; color: muted; weight: 1 }
+            Text {
+              text: "[" + (d.work.paused ? str.turnOn : str.pause) + "]"
+              fontSize: 13
+              color: accent
+              onTap: workApps("toggle")
+            }
+          }
+        }
+
+        Spacer { height: 8 }
+
+        if len(rows) == 0 {
+          Column {
+            weight: 1
+            fill: width
+            padding: [4, 28]
+            Text { text: str.empty; color: muted; fontSize: 17 }
+          }
+        } else {
+          Column {
+            lazy: true
+            scroll: jump
+            weight: 1
+            fill: width
+            gap: 0
+            for row in rows key row.key {
+              if row.kind == "most" {
+                Text {
+                  text: str.mostUsed
+                  color: accent
+                  fontSize: 14
+                  fontWeight: 600
+                  padding: [4, 10, 4, 4]
+                }
+              } else if row.kind == "letter" {
+                Row {
+                  fill: width
+                  padding: [2, 12, 2, 4]
+                  onTap: {
+                    query = ""
+                    jump = -1
+                    alphabetOpen = true
+                  }
+                  Box {
+                    size: 40
+                    border: 2
+                    borderColor: accent
+                    radius: 6 * corners
+                    align: bottomStart
+                    padding: [7, 4]
+                    Text { text: row.letter; color: accent; fontSize: 19; fontWeight: 600 }
+                  }
+                }
+              } else {
+                AppRow { a: row.app; rowKey: row.key }
+              }
+            }
+            Spacer { height: screenInset + 72 }
+          }
+        }
+      } else {
+        Column {
+          weight: 1
+          fill: width
+          scroll: true
+          padding: [0, 8, 4, screenInset + 16]
+          Grid {
+            columns: 4
+            gap: 10
+            fill: width
+            for l in jumpLetters key l {
+              let has = contains(activeBuckets, l)
+              Box {
+                height: 60
+                fill: width
+                radius: 6 * corners
+                background: has ? accent : alpha(surface, 0.35)
+                border: has ? 0 : 1
+                borderColor: alpha(border, 0.45)
+                align: bottomStart
+                padding: [10, 8]
+                onTap: {
+                  if has {
+                    alphabetOpen = false
+                    jump = indexOf(rowKeys, "h:" + l)
+                  }
+                }
+                Text {
+                  text: l
+                  fontSize: 24
+                  fontWeight: 600
+                  color: has ? background : alpha(muted, 0.35)
+                }
+              }
+            }
+            Box {
+              height: 60
+              fill: width
+              radius: 6 * corners
+              background: alpha(surface, 0.7)
+              border: 1
+              borderColor: alpha(border, 0.7)
+              align: center
+              onTap: alphabetOpen = false
+              Text { text: "×"; fontSize: 26; color: muted }
+            }
+          }
+        }
+      }
+    }
+
+    if !alphabetOpen && !searching && len(activeBuckets) > 0 {
+      Box {
+        fill: true
+        align: bottomEnd
+        padding: [0, 0, 20, screenInset + 16]
+        Box {
+          size: 52
+          background: alpha(background, 0.92)
+          border: 2
+          borderColor: accent
+          radius: 10 * corners
+          onTap: {
+            query = ""
+            jump = -1
+            alphabetOpen = true
+          }
+          Canvas {
+            fill: true
+            text("A", width * 0.34, height * 0.40, size: 15, color: accent, align: center)
+            text("Z", width * 0.66, height * 0.68, size: 15, color: accent, align: center)
+            line(width * 0.38, height * 0.53, width * 0.62, height * 0.53, stroke: accent, width: 2)
+            line(width * 0.52, height * 0.45, width * 0.62, height * 0.53, stroke: accent, width: 2)
+            line(width * 0.52, height * 0.61, width * 0.62, height * 0.53, stroke: accent, width: 2)
+          }
+        }
+      }
+    }
+  }
+}

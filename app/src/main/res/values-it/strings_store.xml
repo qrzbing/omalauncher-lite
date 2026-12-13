@@ -101,7 +101,7 @@
     <string name="store_shared_unnamed_app">un’app</string>
     <string name="store_shared_unnamed_widget">un widget</string>
     <string name="store_shared_info">in condivisione%1$s · %2$.1f KB</string>
-    <string name="store_shared_import">Importa questo file OWL condiviso in Omalauncher Standalone.</string>
+    <string name="store_shared_import">Importa questo file OWL condiviso in Omalauncher Lite.</string>
     <string name="store_shared_needs_newer">richiede un launcher più recente (owl %1$d); aggiorna il launcher prima di aggiungere</string>
     <string name="store_shared_replace">sostituisci la versione di %1$s condivisa prima</string>
     <string name="store_add_to_drawer">aggiungi all’elenco app</string>

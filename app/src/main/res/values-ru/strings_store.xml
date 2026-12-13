@@ -103,7 +103,7 @@
     <string name="store_shared_unnamed_app">приложение</string>
     <string name="store_shared_unnamed_widget">виджет</string>
     <string name="store_shared_info">прислали вам%1$s · %2$.1f КБ</string>
-    <string name="store_shared_import">Импортируйте этот общий файл OWL в Omalauncher Standalone.</string>
+    <string name="store_shared_import">Импортируйте этот общий файл OWL в Omalauncher Lite.</string>
     <string name="store_shared_needs_newer">нужна более новая версия лаунчера (owl %1$d); обновите лаунчер, чтобы добавить</string>
     <string name="store_shared_replace">заменить прежнюю версию %1$s</string>
     <string name="store_add_to_drawer">добавить в список приложений</string>

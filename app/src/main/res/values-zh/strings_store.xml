@@ -98,7 +98,7 @@
     <string name="store_shared_unnamed_app">一个应用</string>
     <string name="store_shared_unnamed_widget">一个小组件</string>
     <string name="store_shared_info">分享给你%1$s · %2$.1f KB</string>
-    <string name="store_shared_import">将此共享 OWL 文件导入 Omalauncher Standalone。</string>
+    <string name="store_shared_import">将此共享 OWL 文件导入 Omalauncher Lite。</string>
     <string name="store_shared_needs_newer">需要新版启动器（owl %1$d）；更新启动器后即可添加</string>
     <string name="store_shared_replace">替换之前分享的 %1$s</string>
     <string name="store_add_to_drawer">添加到应用抽屉</string>

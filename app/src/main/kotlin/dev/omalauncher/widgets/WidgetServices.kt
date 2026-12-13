@@ -403,11 +403,14 @@ class WidgetServices(
     ): Value {
         val dot = hit.hasDot
         val tone = appIconOf(runtime, hit.key, false)?.let(::toneOfIconAt32px)
+        val (pinyin, pinyinInitials) = appPhonetics(hit.label)
         return Obj(
             mapOf(
                 "key" to Str(hit.key),
                 "kind" to Str(hit.kind),
                 "name" to Str(hit.label),
+                "pinyin" to Str(pinyin),
+                "pinyinInitials" to Str(pinyinInitials),
                 "label" to Str(if (dot) context.getString(R.string.home_app_has_notifications, hit.spoken) else hit.spoken),
                 "dot" to bool(dot),
                 "icon" to Str("icon:" + hit.key),

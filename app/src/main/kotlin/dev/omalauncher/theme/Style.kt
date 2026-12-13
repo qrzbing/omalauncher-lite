@@ -146,7 +146,7 @@ class Style(
             )
         val PARALLAX = Setting.Flag("home.parallax", true, "The wallpaper slides a little as home's pages are swiped, the Android wallpaper too; false holds it still, centered.")
         val HOME_PAGE = Setting.Count("home.home-page", 1, -99..99, "The page home opens on and Home returns to: 1 is the first page of tiles, 0 the face left of it, -1 the one left of that. A number with no page of its own takes the first page after it, or the last page when it is past them all.")
-        val VERTICAL_SCROLL = Setting.Flag("home.vertical-scroll", false, "Extend tile pages downward and scroll them vertically, in either orientation. Keeps a separate arrangement from one-screen pages; faces and horizontal paging stay independent.")
+        val VERTICAL_SCROLL = Setting.Flag("home.vertical-scroll", true, "Extend tile pages downward and scroll them vertically, in either orientation. Keeps a separate arrangement from one-screen pages; faces and horizontal paging stay independent.")
         val COLUMNS = Setting.Count("home.columns", 6, 4..9, "Columns of home's grid. Fewer make bigger cells, and apps show their names under their icons once a cell is tall enough.")
         val FORCE_SINGLE_PAGE =
             Setting.Flag(

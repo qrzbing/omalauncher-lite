@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Omalauncher Standalone</string>
+    <string name="app_name">Omalauncher Lite</string>
     <string name="wallpaper_label">Omarchy</string>
     <string name="wallpaper_description">Фон поточної теми Omarchy. Системні кольори підлаштовуються під тему.</string>
     <string name="activity_app">Додаток</string>
     <string name="activity_settings">Налаштування</string>
-    <string name="notification_listener">Віджети Omalauncher Standalone</string>
+    <string name="notification_listener">Віджети Omalauncher Lite</string>
 </resources>

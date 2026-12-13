@@ -97,7 +97,7 @@
     <string name="store_shared_unnamed_app">アプリ</string>
     <string name="store_shared_unnamed_widget">ウィジェット</string>
     <string name="store_shared_info">共有されました%1$s · %2$.1f KB</string>
-    <string name="store_shared_import">共有されたこの OWL ファイルを Omalauncher Standalone にインポートできます。</string>
+    <string name="store_shared_import">共有されたこの OWL ファイルを Omalauncher Lite にインポートできます。</string>
     <string name="store_shared_needs_newer">新しいバージョンのランチャーが必要です（owl %1$d）。追加するには、ランチャーを更新してください</string>
     <string name="store_shared_replace">以前共有された %1$s を置き換える</string>
     <string name="store_add_to_drawer">アプリドロワーに追加</string>

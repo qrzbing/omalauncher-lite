@@ -2,7 +2,7 @@
 # Captures the home screen in several Omarchy themes, each with its own widgets from the
 # widget store, for the README collage (store/collage/collage.html, scripts/render-collage.sh).
 #
-# Needs a Standalone debug build on an emulator (adb root, the `theme` extra).
+# Needs a Lite debug build on an emulator (adb root, the `theme` extra).
 # The launcher's widgets, home layout, pinned apps and theme
 # are backed up first and put back afterwards.
 #
@@ -14,7 +14,7 @@ STORE="${1:-$HERE/../../omarchy-widgets}"
 shift || true
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 OUT="$HERE/../store/collage/raw"
-PKG=dev.omalauncher.standalone
+PKG=dev.omalauncher.lite
 DATA=/data/data/$PKG
 BACKUP=/data/local/tmp/collage-backup.tar
 

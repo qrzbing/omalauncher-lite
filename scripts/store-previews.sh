@@ -13,7 +13,7 @@
 # view or a forecast, into widgets/<author>/<name>/screens/<n>/<theme>.webp.
 # A face's other pages (page-2.owl, ...) go the same way, to faces/<author>/<name>/screens/<n>/<theme>.webp.
 #
-# Needs a Standalone debug build on an emulator (adb root). The launcher
+# Needs a Lite debug build on an emulator (adb root). The launcher
 # checks each widget before rendering it off screen
 # (WidgetEngine.previewThemes) and takes every theme's colors while it does.
 #
@@ -25,8 +25,8 @@ STORE="${1:-$HERE/../../omarchy-widgets}"
 shift || true
 export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-5554}"
 DEFAULT_THEME=tokyo-night
-APP=/data/data/dev.omalauncher.standalone/files/widgets
-STATE=/data/data/dev.omalauncher.standalone/files/widget-state
+APP=/data/data/dev.omalauncher.lite/files/widgets
+STATE=/data/data/dev.omalauncher.lite/files/widget-state
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 

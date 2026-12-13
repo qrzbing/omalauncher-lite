@@ -129,7 +129,7 @@
     <string name="store_shared_unnamed_widget">یک ابزارک</string>
     <!-- %1$s is its version and size when it says them, like " · v1.2 · 4x2", or nothing; %2$.1f its size in kilobytes. -->
     <string name="store_shared_info">با شما هم‌رسانی شده%1$s · ⁨%2$.1f KB⁩</string>
-    <string name="store_shared_import">این فایل OWL اشتراک‌گذاری‌شده را در Omalauncher Standalone وارد کنید.</string>
+    <string name="store_shared_import">این فایل OWL اشتراک‌گذاری‌شده را در Omalauncher Lite وارد کنید.</string>
     <!-- %1$d is the version of the widget language it needs. -->
     <string name="store_shared_needs_newer">لانچر جدیدتری می‌خواهد (⁨owl %1$d⁩)؛ برای افزودنش لانچر را به‌روز کنید</string>
     <!-- %1$s is its name. -->

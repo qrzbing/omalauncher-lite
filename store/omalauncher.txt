@@ -2,7 +2,7 @@ Privacy Policy
 
 Effective Date: 25.11.2026
 
-Omalauncher Standalone is an Android home launcher based on Omalauncher by Simon Schubert and contributors.
+Omalauncher Lite is an Android home launcher based on Omalauncher by Simon Schubert and contributors.
 
 1. Information We Do Not Collect
 

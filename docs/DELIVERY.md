@@ -1,9 +1,8 @@
-# Omalauncher Standalone 交付记录
+# Omalauncher Lite 交付记录
 
-本分支基于 Omalauncher v1.12.0，固定基线
-`9e1e012b8e9d96b0d8939cc222a3ed1df30b2537`。检出目录为
-`/home/hack/dev/miniDesktop`，分支为 `android-standalone`。
-使用 `git diff 9e1e012..HEAD` 查看完整实现；本次没有推送、发布或创建远端 PR。
+本分支最初基于 Omalauncher v1.12.0，固定基线
+`9e1e012b8e9d96b0d8939cc222a3ed1df30b2537`。
+使用 `git diff 9e1e012..HEAD` 查看完整实现。
 
 ## 源码范围
 
@@ -31,8 +30,7 @@ OWL 语言级别为 **28（本分支）**。Linux/guest/agent 源、动作、软
 ## 验证
 
 工具链使用 Gradle 9.9.2、JDK 25，OWL 的 JVM toolchain 为 JDK 17；compile/target SDK 37、
-NDK 30.0.16248370、CMake 3.22.1。开发环境在
-`/home/hack/dev/minidesktop-android/env.sh`，未修改 nix-config。
+NDK 30.0.16248370、CMake 3.22.1。
 
 最终执行的命令、测试数量和 APK 校验见下方交付产物记录。
 宿主关闭了 IPv6 loopback，两个原有 WebSocket 用例在宿主首次失败；在独立网络命名空间
@@ -57,7 +55,7 @@ ADB 操作均指定 `emulator-5568`，未操作真实设备。
 - 完整分享 URL 手动粘贴导入通过；ACTION_VIEW 的 widget extra 路径通过。
   含终端点击动作的分享无安装按钮并显示不支持原因；本地 optional cmd 同样明确拒绝。
 - Release 的二维码图片分享成功打开系统分享面板；URI 为新应用自己的
-  `content://dev.omalauncher.standalone.files/share/clock-qr.png`。
+  `content://dev.omalauncher.lite.files/share/clock-qr.png`。
 - ARM64 Release/R8 实际安装，最终包连续三次冷启动无崩溃，原生 3D `canyon run` 示例正常渲染。
 - 原版官方 APK 安装于同一专用模拟器，未启动原版。原版测试哨兵文件 SHA-256 始终为
   `a31d7121a20032957a9cee23f3ab727703ebeb68a67259cc5c8fda660669e6ec`，新包操作未改变它。
@@ -84,7 +82,7 @@ APK、SHA256SUMS、签名证书指纹、构建日志和选定截图保存在仓�
 安装 ARM64 FOSS Release：
 
 ```sh
-adb install -r dist/omalauncher-standalone-1.12.0-foss-arm64.apk
+adb install -r dist/omalauncher-lite-1.12.0-foss-arm64.apk
 ```
 
 如连接多台设备，在命令中添加明确的 `-s <serial>`。版本、最终 SHA-256 和检查结果由

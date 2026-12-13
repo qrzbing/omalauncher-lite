@@ -49,8 +49,8 @@ higher than the file needs only shuts out older launchers: a store widget at the
 - **29**: Input's `font`, `android.calls` and `calls`; `x = paste()`, the clipboard's text; `android.sms` and `sms`.
 - **30**: `launcher("lock")`, which locks the screen after the user enables the accessibility service.
 
-Standalone retains Android-only OWL at every declared level. Linux/guest sources, optional sources, nonempty
+Lite retains Android-only OWL at every declared level. Linux/guest sources, optional sources, nonempty
 package dependencies, terminals, keybars, agent and guest-keyboard actions remain unsupported; empty `requires`
-lists remain compatible as no-ops, and `android.apps` adds `pinyin` and `pinyinInitials` for Chinese grouping
-and search. Earlier Standalone versions used level 28 to mark this restriction; existing files keep the same
+lists remain compatible as no-ops, and `android.apps` and `android.drawer` add `pinyin` and `pinyinInitials` for Chinese grouping
+and search. Earlier Lite versions used level 28 to mark this restriction; existing files keep the same
 Android behavior.

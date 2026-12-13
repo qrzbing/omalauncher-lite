@@ -1,4 +1,4 @@
-# Working on Omalauncher Standalone
+# Working on Omalauncher Lite
 
 Read [README.md](README.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 For OWL widgets, see [the language guide](app/src/main/assets/widgets/README.md)
@@ -18,13 +18,13 @@ and CMake 3.22.1 installed. Run both checks before calling a change done.
 - Tests are in `owl/src/test` and `app/src/test`. The local JNI parity tests
   use a host C compiler. New behavior gets a test where the code allows one.
 - With more than one device connected, set `ANDROID_SERIAL` before `installFossDebug`.
-  The installed package is `dev.omalauncher.standalone`.
+  The installed package is `dev.omalauncher.lite`.
 - To start the launcher from ADB, use the full activity class name.
-  `adb shell am start -n dev.omalauncher.standalone/dev.omalauncher.MainActivity`
+  `adb shell am start -n dev.omalauncher.lite/dev.omalauncher.MainActivity`
 
 ## Repository rules
 
-- Preserve existing Standalone data. Use a `Versioned` migration or a
+- Preserve existing Lite data. Use a `Versioned` migration or a
   `ManagedFiles` policy as described in [Architecture](docs/ARCHITECTURE.md).
 - OWL language changes go into the next unreleased `Compiler.LEVEL`. Check
   `CHANGELOG.md` to see whether the current level has shipped. Record changes in

@@ -1,8 +1,8 @@
 # Architecture
 
-Omalauncher Standalone is a Jetpack Compose home launcher. Its application ID
-is `dev.omalauncher.standalone`. Kotlin, JNI and Android component class names
-use the original `dev.omalauncher` namespace. Android stores Standalone data
+Omalauncher Lite is a Jetpack Compose home launcher. Its application ID
+is `dev.omalauncher.lite`. Kotlin, JNI and Android component class names
+use the original `dev.omalauncher` namespace. Android stores Lite data
 in its own application sandbox.
 
 ## Source layout
@@ -13,7 +13,7 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
   wires the launcher's services together.
 - `ui/home/` manages pages, folders, pinned apps, the drawer, widgets and input
   focus. `ui/settings/` contains settings and first-run theme selection.
-  `home.vertical-scroll` gives each tile page a vertical scroll while keeping horizontal paging and full-screen faces.
+  `home.vertical-scroll` (enabled by default) gives each tile page a vertical scroll while keeping horizontal paging and full-screen faces (with the Chinese-compatible Windows Phone app list face bundled on page 2).
   `WidgetLayout` versions and saves each mode's cells and page choices separately for every screen; pinned membership stays shared.
   `home/layout.toml` edits the currently selected mode. Returning from apps or switching pages retains scroll position;
   pressing Home again returns to the configured home page's top.
@@ -49,7 +49,7 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
   The same OWL compiler validates local loads, store installs and shared imports.
   An import can be reached by opening the share URL or pasting it into the
   launcher. The QR image is shared through the private `cache/share` provider
-  path under the Standalone package authority.
+  path under the Lite package authority.
 
 ## Rendering and input
 

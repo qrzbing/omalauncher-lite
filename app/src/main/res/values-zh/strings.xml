@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Omalauncher Standalone</string>
+    <string name="app_name">Omalauncher Lite</string>
     <string name="wallpaper_label">Omarchy</string>
     <string name="wallpaper_description">当前 Omarchy 主题的背景。系统颜色跟随主题。</string>
     <string name="activity_app">应用</string>
     <string name="activity_settings">设置</string>
-    <string name="notification_listener">Omalauncher Standalone 小组件</string>
+    <string name="notification_listener">Omalauncher Lite 小组件</string>
 </resources>

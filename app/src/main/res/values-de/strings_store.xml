@@ -128,7 +128,7 @@
     <string name="store_shared_unnamed_widget">ein widget</string>
     <!-- %1$s is its version and size when it says them, like " · v1.2 · 4x2", or nothing; %2$.1f its size in kilobytes. -->
     <string name="store_shared_info">mit dir geteilt%1$s · %2$.1f KB</string>
-    <string name="store_shared_import">Importiere diese geteilte OWL-Datei in Omalauncher Standalone.</string>
+    <string name="store_shared_import">Importiere diese geteilte OWL-Datei in Omalauncher Lite.</string>
     <!-- %1$d is the version of the widget language it needs. -->
     <string name="store_shared_needs_newer">braucht einen neueren launcher (owl %1$d); aktualisier den launcher, dann klappt\'s</string>
     <!-- %1$s is its name. -->

@@ -98,7 +98,7 @@
     <string name="store_shared_unnamed_app">sebuah aplikasi</string>
     <string name="store_shared_unnamed_widget">sebuah widget</string>
     <string name="store_shared_info">dibagikan kepadamu%1$s · %2$.1f KB</string>
-    <string name="store_shared_import">Impor file OWL yang dibagikan ini ke Omalauncher Standalone.</string>
+    <string name="store_shared_import">Impor file OWL yang dibagikan ini ke Omalauncher Lite.</string>
     <string name="store_shared_needs_newer">perlu launcher yang lebih baru (owl %1$d); perbarui launcher untuk menambahkannya</string>
     <string name="store_shared_replace">ganti %1$s yang dibagikan sebelumnya</string>
     <string name="store_add_to_drawer">tambah ke laci aplikasi</string>
