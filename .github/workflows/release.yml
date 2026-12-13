@@ -1,10 +1,12 @@
 name: release build
 
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -19,6 +21,41 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Check version
+        id: version
+        run: |
+          name=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ -z "$name" ]; then
+            echo "Could not read versionName from app/build.gradle.kts" >&2
+            exit 1
+          fi
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$name" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match versionName $name" >&2
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Write signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "The KEYSTORE_* secrets aren't all set; refusing to build a debug-signed release APK" >&2
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          chmod 600 "$RUNNER_TEMP/release.jks"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          chmod 600 keystore.properties
+
       - name: Install Android SDK packages
         run: |
           ndk=$(sed -n 's/^ *ndkVersion = "\(.*\)"/\1/p' app/build.gradle.kts)
@@ -29,13 +66,27 @@ jobs:
 
       - name: Collect APK, checksum and R8 mapping
         run: |
-          mkdir standalone
-          cp app/build/outputs/apk/foss/release/app-foss-release.apk standalone/omalauncher-standalone.apk
-          cp app/build/outputs/mapping/fossRelease/mapping.txt standalone/mapping.txt
-          cd standalone
-          sha256sum omalauncher-standalone.apk > SHA256SUMS
+          version="${{ steps.version.outputs.name }}"
+          mkdir release
+          cp app/build/outputs/apk/foss/release/app-foss-release.apk "release/omalauncher-lite-${version}.apk"
+          cp app/build/outputs/mapping/fossRelease/mapping.txt "release/mapping-${version}.txt"
+          (cd release && sha256sum "omalauncher-lite-${version}.apk" > SHA256SUMS)
 
       - uses: actions/upload-artifact@v7
         with:
-          name: omalauncher-standalone
-          path: standalone/
+          name: omalauncher-lite-${{ steps.version.outputs.name }}
+          path: release/
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.version.outputs.name }}"
+          gh release create "$GITHUB_REF_NAME" \
+            "release/omalauncher-lite-${version}.apk" \
+            "release/SHA256SUMS" \
+            "release/mapping-${version}.txt" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag

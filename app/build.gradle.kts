@@ -1,7 +1,13 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val releaseKey = rootProject.file("keystore.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
 android {
     namespace = "dev.omalauncher"
@@ -14,8 +20,9 @@ android {
         applicationId = "dev.omalauncher.standalone"
         minSdk = 29
         targetSdk = 37
-        versionCode = 55
-        versionName = "1.19.0"
+        // Encodes <major><minor:2><patch:2><lite:2>, e.g. 1.19.0-l0 -> 1190000, 1.20.0-l0 -> 1200000.
+        versionCode = 1190000
+        versionName = "1.19.0-l0"
     }
 
     buildFeatures { buildConfig = true }
@@ -40,6 +47,18 @@ android {
     }
     testOptions { unitTests.isReturnDefaultValues = true }
 
+    signingConfigs {
+        create("release") {
+            releaseKey?.let {
+                val path = it.getProperty("storeFile")
+                storeFile = File(path).let { f -> if (f.isAbsolute) f else rootProject.file(f) }
+                storePassword = it.getProperty("storePassword")
+                keyAlias = it.getProperty("keyAlias")
+                keyPassword = it.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isPseudoLocalesEnabled = true
@@ -49,7 +68,7 @@ android {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-reproducible.pro")
             ndk { abiFilters += "arm64-v8a" }
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
         }
     }
 }
