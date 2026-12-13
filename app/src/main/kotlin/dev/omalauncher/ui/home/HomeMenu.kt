@@ -36,6 +36,7 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.tileFrost
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.settings.ThemeStrip
 
@@ -156,7 +157,7 @@ private fun Menu(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Palette.overlay)
+            .background(Palette.scrim)
             // A tap on the scrim closes the menu; keys move between what's in it, not to the scrim.
             .focusProperties { canFocus = false }
             .clickable(onClick = onDismiss),
@@ -165,7 +166,8 @@ private fun Menu(
         Column(
             Modifier
                 .widthIn(min = 240.dp, max = 360.dp)
-                .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp)
+                .tileFrost(20.dp)
+                .frame(2.dp, Palette.accent, Palette.glass, radius = 20.dp)
                 .clickable(enabled = false) {}
                 .holdsKeys()
                 .padding(8.dp),

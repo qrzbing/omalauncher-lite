@@ -106,6 +106,8 @@ object Palette {
     val green get() = current.green
 
     val glass get() = background.copy(alpha = LauncherStyle.style[Style.TILE_OPACITY].toFloat())
+    val surfaceGlass get() = surface.copy(alpha = LauncherStyle.style[Style.TILE_OPACITY].toFloat())
+    val scrim get() = background.copy(alpha = 0.2f)
 }
 
 object LauncherStyle {
@@ -215,8 +217,12 @@ val PanelGap: Dp get() = LauncherStyle.style[Style.SCREEN_GAPS_OUT].toFloat().dp
 val ReadingWidth = 640.dp
 
 @Composable
+fun Modifier.tileFrost(radius: Dp = 16.dp): Modifier =
+    frost(if (LauncherStyle.style[Style.TILE_FROST]) Style.TILE_FROST_DP else 0.0) { radius.value * LauncherStyle.cornerScale }
+
+@Composable
 fun Modifier.tile(focused: Boolean = false): Modifier =
-    frost(if (LauncherStyle.style[Style.TILE_FROST]) Style.TILE_FROST_DP else 0.0) { 16f * LauncherStyle.cornerScale }.frame(
+    tileFrost(16.dp).frame(
         if (focused) LauncherStyle.focusWidth else LauncherStyle.borderWidth,
         if (focused) LauncherStyle.focusBorder else LauncherStyle.tileBorder,
         Palette.glass,

@@ -8,9 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -85,6 +82,7 @@ import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
 import dev.omalauncher.ui.keysRoot
+import dev.omalauncher.ui.placedWhile
 import dev.omalauncher.ui.settings.SetupScreen
 import dev.omalauncher.ui.store.ShareWidgetScreen
 import dev.omalauncher.ui.store.SharedWidgetScreen
@@ -109,7 +107,7 @@ fun LauncherRoot(
 }
 
 @Composable
-private fun WallpaperLayer(
+internal fun WallpaperLayer(
     wallpaper: ImageBitmap?,
     offset: Float,
 ) {
@@ -331,9 +329,11 @@ private fun DesktopScreen(
         }
     }
 
-    HomeMenu(runtime, state)
-    PulledPanel(runtime, state)
-    ThemesOverlay(runtime, state)
+    CompositionLocalProvider(LocalBackdrop provides backdrop) {
+        HomeMenu(runtime, state)
+        PulledPanel(runtime, state)
+        ThemesOverlay(runtime, state)
+    }
     FileErrors(listOf(StyleStore.FILE to runtime.style.errors, HomeStore.FILE to runtime.widgets.home.errors) + runtime.gestureProblems())
 }
 
@@ -454,19 +454,6 @@ private fun Band(
             drawRect(border, r.topLeft, r.size)
         },
     )
-}
-
-@Composable
-private fun Modifier.placedWhile(shown: () -> Boolean): Modifier {
-    val kept = remember { arrayOfNulls<Constraints>(1) }
-    return layout { measurable, constraints ->
-        val show = shown()
-        if (show || kept[0] == null) kept[0] = constraints
-        val placeable = measurable.measure(kept[0]!!)
-        layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) {
-            if (show) placeable.place(0, 0)
-        }
-    }
 }
 
 private fun Modifier.leavesWith(state: LauncherState): Modifier =

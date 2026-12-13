@@ -382,7 +382,7 @@ internal fun SettingsButton(
         Modifier
             .size(44.dp)
             .clip(LauncherStyle.shape(22.dp))
-            .background(Palette.surface)
+            .background(Palette.surfaceGlass)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

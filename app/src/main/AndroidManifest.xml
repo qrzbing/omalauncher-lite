@@ -143,7 +143,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:taskAffinity="${applicationId}.settings"
-            android:theme="@style/Theme.Omalauncher.Window"
+            android:theme="@style/Theme.Omalauncher"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- One task per file, named after it; launched with the file in the intent's data. -->

@@ -7,8 +7,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import dev.omalauncher.ui.settings.SettingsPage
 import dev.omalauncher.ui.settings.SettingsPages
+import kotlinx.coroutines.launch
 
 /**
  * The launcher's settings and the screens they open (style, store, …):
@@ -37,6 +39,11 @@ class SettingsActivity : InstantActivity() {
         setInstantContent {
             SettingsPages(runtime, stack, homePage, onClose = ::closeInstantly)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { runtime.themes.refreshLiveWallpaper() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

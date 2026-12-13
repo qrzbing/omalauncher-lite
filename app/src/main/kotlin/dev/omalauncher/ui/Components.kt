@@ -59,6 +59,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -71,6 +73,8 @@ import dev.omalauncher.R
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+val LocalOverlayOverWallpaper = compositionLocalOf { false }
+
 @Composable
 fun OverlayPanel(
     title: String,
@@ -81,10 +85,11 @@ fun OverlayPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val close = remember { FocusRequester() }
+    val backdropColor = if (LocalOverlayOverWallpaper.current) Color.Transparent else Palette.scrim
     Box(
         Modifier
             .fillMaxSize()
-            .background(Palette.overlay)
+            .background(backdropColor)
             .focusProperties { canFocus = false }
             .clickable(onClick = onDismiss)
             .safeDrawingPadding()
@@ -125,7 +130,8 @@ fun PanelFrame(
     Column(
         modifier
             .fillMaxSize()
-            .frame(LauncherStyle.panelBorderWidth, Palette.accent, Palette.background, radius = 20.dp)
+            .tileFrost(20.dp)
+            .frame(LauncherStyle.panelBorderWidth, Palette.accent, Palette.glass, radius = 20.dp)
             .padding(PanelPadding),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,9 +256,22 @@ fun Modifier.card(
 ): Modifier =
     fillMaxWidth()
         .clip(LauncherStyle.shape(12.dp))
-        .background(Palette.surface)
+        .background(Palette.surfaceGlass)
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
         .padding(padding)
+
+@Composable
+internal fun Modifier.placedWhile(shown: () -> Boolean): Modifier {
+    val kept = remember { arrayOfNulls<Constraints>(1) }
+    return layout { measurable, constraints ->
+        val show = shown()
+        if (show || kept[0] == null) kept[0] = constraints
+        val placeable = measurable.measure(kept[0]!!)
+        layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) {
+            if (show) placeable.place(0, 0)
+        }
+    }
+}
 @Composable
 fun CodeBlock(text: String) =
     LeftToRight {

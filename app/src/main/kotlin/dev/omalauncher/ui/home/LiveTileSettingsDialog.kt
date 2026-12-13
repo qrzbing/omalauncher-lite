@@ -30,6 +30,7 @@ import dev.omalauncher.ui.Palette
 import dev.omalauncher.ui.TextSize
 import dev.omalauncher.ui.frame
 import dev.omalauncher.ui.holdsKeys
+import dev.omalauncher.ui.tileFrost
 import dev.omalauncher.widgets.Shortcut
 
 /**
@@ -51,7 +52,7 @@ internal fun LiveTileSettingsDialog(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Palette.overlay)
+            .background(Palette.scrim)
             .focusProperties { canFocus = false }
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
@@ -59,7 +60,8 @@ internal fun LiveTileSettingsDialog(
         Column(
             Modifier
                 .widthIn(min = 260.dp, max = 360.dp)
-                .frame(2.dp, Palette.accent, Palette.background, radius = 20.dp)
+                .tileFrost(20.dp)
+                .frame(2.dp, Palette.accent, Palette.glass, radius = 20.dp)
                 .clickable(enabled = false) {}
                 .holdsKeys()
                 .padding(16.dp),
@@ -96,7 +98,7 @@ internal fun LiveTileSettingsDialog(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .frame(1.dp, Palette.accent, Palette.surface, radius = 10.dp)
+                        .frame(1.dp, Palette.accent, Palette.surfaceGlass, radius = 10.dp)
                         .clickable {
                             onDismiss()
                             runtime.openNotificationAccessSettings()
@@ -174,7 +176,7 @@ private fun ToggleRow(
         }
         Box(
             Modifier
-                .frame(1.dp, if (checked) Palette.accent else Palette.border, if (checked) Palette.accent.copy(alpha = 0.18f) else Palette.background, radius = 8.dp)
+                .frame(1.dp, if (checked) Palette.accent else Palette.border, if (checked) Palette.accent.copy(alpha = 0.18f) else Palette.glass, radius = 8.dp)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         ) {
             BasicText(
