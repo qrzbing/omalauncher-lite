@@ -3,14 +3,12 @@ widget "china weather" {
   order: 2
   size: 3x3
   minSize: 2x2
-  meta { description: "Chinese weather from Xiaomi / CMA with GB AQI, alerts, 2-hour minutely rain and 7-day forecast; tap to open your weather app (Breezy Weather by default) and tap the gear for city, location, app settings and full details"; version: "1.0"; license: "MIT"; category: "world"; owl: 27 }
-
-  asset gear = base64"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNMTkuMTQsMTIuOTRjMC4wNCwtMC4zIDAuMDYsLTAuNjEgMC4wNiwtMC45NGMwLC0wLjMyIC0wLjAyLC0wLjY0IC0wLjA3LC0wLjk0bDIuMDMsLTEuNThjMC4xOCwtMC4xNCAwLjIzLC0wLjQxIDAuMTIsLTAuNjFsLTEuOTIsLTMuMzJjLTAuMTIsLTAuMjIgLTAuMzcsLTAuMjkgLTAuNTksLTAuMjJsLTIuMzksMC45NmMtMC41LC0wLjM4IC0xLjAzLC0wLjcgLTEuNjIsLTAuOTRMMTQuNCwyLjgxYy0wLjA0LC0wLjI0IC0wLjI0LC0wLjQxIC0wLjQ4LC0wLjQxaC0zLjg0Yy0wLjI0LDAgLTAuNDMsMC4xNyAtMC40NywwLjQxTDkuMjUsNS4zNUM4LjY2LDUuNTkgOC4xMiw1LjkyIDcuNjMsNi4yOUw1LjI0LDUuMzNjLTAuMjIsLTAuMDggLTAuNDcsMCAtMC41OSwwLjIyTDIuNzQsOC44N0MyLjYyLDkuMDggMi42Niw5LjM0IDIuODYsOS40OGwyLjAzLDEuNThDNC44NCwxMS4zNiA0LjgsMTEuNjkgNC44LDEyczAuMDIsMC42NCAwLjA3LDAuOTRsLTIuMDMsMS41OGMtMC4xOCwwLjE0IC0wLjIzLDAuNDEgLTAuMTIsMC42MWwxLjkyLDMuMzJjMC4xMiwwLjIyIDAuMzcsMC4yOSAwLjU5LDAuMjJsMi4zOSwtMC45NmMwLjUsMC4zOCAxLjAzLDAuNyAxLjYyLDAuOTRsMC4zNiwyLjU0YzAuMDUsMC4yNCAwLjI0LDAuNDEgMC40OCwwLjQxaDMuODRjMC4yNCwwIDAuNDQsLTAuMTcgMC40NywtMC40MWwwLjM2LC0yLjU0YzAuNTksLTAuMjQgMS4xMywtMC41NiAxLjYyLC0wLjk0bDIuMzksMC45NmMwLjIyLDAuMDggMC40NywwIDAuNTksLTAuMjJsMS45MiwtMy4zMmMwLjEyLC0wLjIyIDAuMDcsLTAuNDcgLTAuMTIsLTAuNjFMMTkuMTQsMTIuOTR6TTEyLDE1LjZjLTEuOTgsMCAtMy42LC0xLjYyIC0zLjYsLTMuNnMxLjYyLC0zLjYgMy42LC0zLjZzMy42LDEuNjIgMy42LDMuNlMxMy45OCwxNS42IDEyLDE1LjZ6Ii8+PC9zdmc+"
+  meta { description: "Chinese weather from Xiaomi / CMA with GB AQI, alerts, 2-hour minutely rain and 7-day forecast; tap to open your weather app (Breezy Weather by default) and long-press Settings for city, location, app settings and full details"; version: "1.1"; license: "MIT"; category: "world"; owl: 27 }
 
   strings {
     en {
       title: "china weather"; loading: "weather…"; offline: "weather offline"; notFound: "city not found"
-      city: "city or weathercn:101190101 · empty = auto"; here: "use my location"; details: "details"
+      city: "city or weathercn:101190101 · empty = auto"; here: "use my location"
       tapApp: "tap tile opens"; appInput: "package name · empty = open details"; change: "change"; done: "done"; detailsOnly: "details view"
       openApp: name => "open ${name} ↗"
       notInstalled: pkg => "${pkg} (not installed)"
@@ -35,7 +33,7 @@ widget "china weather" {
     }
     zh {
       title: "中国天气"; loading: "天气加载中…"; offline: "获取不到天气"; notFound: "未找到该城市"
-      city: "城市名或 weathercn:101190101 · 留空 = 自动"; here: "使用我的位置"; details: "详情与设置"
+      city: "城市名或 weathercn:101190101 · 留空 = 自动"; here: "使用我的位置"
       tapApp: "点击小组件打开"; appInput: "应用包名 · 留空 = 打开详情页"; change: "更换"; done: "完成"; detailsOnly: "内置详情页"
       openApp: name => "打开 ${name} ↗"
       notInstalled: pkg => "${pkg}（未安装）"
@@ -245,7 +243,6 @@ widget "china weather" {
       if ready && len(alerts) > 0 {
         Text { text: "!"; style: small; color: orange; padding: [4, 1]; border: 1; borderColor: alpha(orange, 0.5); radius: 4; maxLines: 1 }
       }
-      Image { src: gear; size: 16; tint: muted; padding: [4, 2]; label: str.details; onTap: screen() }
     }
     Spacer { height: 6 }
     Spacer { height: 1; fill: width; background: alpha(muted, 0.25) }
