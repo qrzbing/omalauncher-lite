@@ -3,6 +3,7 @@ package dev.omalauncher.widgets.runtime
 import android.app.ActivityOptions
 import android.app.Notification
 import android.app.PendingIntent
+import android.app.Person
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -127,35 +128,81 @@ internal class LiveTileTable(
 }
 
 /**
- * Extracts message count from standard [Notification.number] and common collapsed
- * notification prefixes used by chat apps (e.g. "[3条] 张三: ...", "2个联系人发来5条消息").
+ * Extracts message count from standard [Notification.number], structured multi-message
+ * payloads (`MessagingStyle` / `InboxStyle`), and collapsed notification counters used by
+ * chat apps (e.g. "群名(2条新消息)", "[32条] 张三: ...", "2个联系人发来5条消息").
  */
 internal fun extractLiveNotificationCount(
     number: Int,
     title: String,
     text: String,
+    extraMeta: List<String> = emptyList(),
+    extraBody: String = "",
+    structuredCount: Int = 0,
 ): Int {
-    var best = if (number > 1) number else 1
-    LEADING_COUNT_REGEX.find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { n ->
-        if (n in 2..999) best = max(best, n)
+    var best = max(if (number > 1) number else 1, structuredCount)
+    for (body in listOf(text, extraBody)) {
+        if (body.isBlank()) continue
+        LEADING_COUNT_REGEX.find(body)?.let(::parseMatchedCount)?.let { best = max(best, it) }
+        SUMMARY_COUNT_REGEX.find(body)?.let(::parseMatchedCount)?.let { best = max(best, it) }
+        SENT_SUMMARY_COUNT_REGEX.find(body)?.let(::parseMatchedCount)?.let { best = max(best, it) }
     }
-    SUMMARY_COUNT_REGEX.find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { n ->
-        if (n in 2..999) best = max(best, n)
-    }
-    TITLE_COUNT_REGEX.find(title)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { n ->
-        if (n in 2..999) best = max(best, n)
+    for (meta in buildList {
+        if (title.isNotBlank()) add(title)
+        for (item in extraMeta) if (item.isNotBlank()) add(item)
+    }) {
+        TITLE_COUNT_REGEX.find(meta)?.let(::parseMatchedCount)?.let { best = max(best, it) }
+        LEADING_COUNT_REGEX.find(meta)?.let(::parseMatchedCount)?.let { best = max(best, it) }
+        META_COUNT_REGEX.find(meta)?.let(::parseMatchedCount)?.let { best = max(best, it) }
     }
     return best
+}
+
+private fun parseMatchedCount(match: MatchResult): Int? {
+    val digits = match.groupValues.getOrNull(1)?.toIntOrNull() ?: return null
+    val hasPlus = match.groupValues.getOrNull(2) == "+"
+    val value = if (hasPlus) max(digits + 1, 100) else digits
+    return if (value >= 2) value.coerceAtMost(999) else null
 }
 
 /** Strips redundant leading "[3条] " style counters since the tile shows the count next to the icon. */
 internal fun cleanLiveNotificationText(text: String): String =
     text.replaceFirst(LEADING_COUNT_STRIP_REGEX, "").trim()
 
-private val LEADING_COUNT_REGEX = Regex("^\\s*[\\[【(（](\\d{1,3})\\s*(?:条|條|msgs?|messages?)[\\]】)）]")
-private val LEADING_COUNT_STRIP_REGEX = Regex("^\\s*[\\[【(（]\\d{1,3}\\s*(?:条|條|msgs?|messages?)[\\]】)）]\\s*")
-private val SUMMARY_COUNT_REGEX = Regex("(\\d{1,3})\\s*(?:条新消息|条未读|條新訊息|條未讀|new messages?|unread messages?)", RegexOption.IGNORE_CASE)
-private val TITLE_COUNT_REGEX = Regex("[（(](\\d{1,3})\\s*(?:条|條)[)）]\\s*$")
+/** Strips redundant trailing "(2条新消息)" / "（7条）" style counters when a title precedes it. */
+internal fun cleanLiveNotificationTitle(title: String): String {
+    val trimmed = title.trim()
+    val stripped = trimmed.replace(TITLE_COUNT_REGEX, "").trim()
+    return stripped.ifEmpty { trimmed }
+}
+
+private val LEADING_COUNT_REGEX =
+    Regex(
+        "^\\s*[\\[【(（](\\d{1,4})(\\+?)\\s*(?:条(?:新消息|未读消息|消息|未读)?|條(?:新訊息|未讀訊息|訊息|未讀)?|new messages?|unread messages?|msgs?|messages?)[\\]】)）]",
+        RegexOption.IGNORE_CASE,
+    )
+private val LEADING_COUNT_STRIP_REGEX =
+    Regex(
+        "^\\s*[\\[【(（]\\d{1,4}\\+?\\s*(?:条(?:新消息|未读消息|消息|未读)?|條(?:新訊息|未讀訊息|訊息|未讀)?|new messages?|unread messages?|msgs?|messages?)[\\]】)）]\\s*",
+        RegexOption.IGNORE_CASE,
+    )
+private val SUMMARY_COUNT_REGEX =
+    Regex(
+        "(\\d{1,4})(\\+?)\\s*(?:条新消息|条未读消息|条未读|條新訊息|條未讀訊息|條未讀|new messages?|unread messages?)",
+        RegexOption.IGNORE_CASE,
+    )
+private val SENT_SUMMARY_COUNT_REGEX =
+    Regex("(?:发来|發來|共有|共|还有|還有)\\s*(\\d{1,4})(\\+?)\\s*(?:条|條)(?:新?消息|新?訊息|未读|未讀)")
+private val TITLE_COUNT_REGEX =
+    Regex(
+        "\\s*[\\[【(（](\\d{1,4})(\\+?)\\s*(?:条(?:新消息|未读消息|消息|未读)?|條(?:新訊息|未讀訊息|訊息|未讀)?|new messages?|unread messages?|msgs?|messages?)[\\]】)）]\\s*$",
+        RegexOption.IGNORE_CASE,
+    )
+private val META_COUNT_REGEX =
+    Regex(
+        "(\\d{1,4})(\\+?)\\s*(?:条新消息|条未读消息|条消息|条未读|條新訊息|條未讀訊息|條訊息|條未讀|new messages?|unread messages?|messages?|msgs?)",
+        RegexOption.IGNORE_CASE,
+    )
 
 /**
  * Tracks universal Live Tile notifications for all pinned Android apps via [MediaListener].
@@ -245,21 +292,39 @@ object LiveTileNotifications {
         if (n.flags and hidden != 0) return null
         val extras = n.extras ?: Bundle.EMPTY
         val rawTitle = runCatching { extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() }.getOrNull().orEmpty().trim()
+        val rawBigTitle = runCatching { extras.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString() }.getOrNull().orEmpty().trim()
+        val rawSubText = runCatching { extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString() }.getOrNull().orEmpty().trim()
+        val rawSummaryText = runCatching { extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString() }.getOrNull().orEmpty().trim()
+        val rawBigText = runCatching { extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString() }.getOrNull().orEmpty().trim()
         val rawText =
-            runCatching {
-                extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-                    ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            }.getOrNull().orEmpty().trim()
+            runCatching { extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() }.getOrNull().orEmpty().trim()
+                .ifEmpty { rawBigText }
         if (rawTitle.isEmpty() && rawText.isEmpty()) return null
 
-        val count = extractLiveNotificationCount(n.number, rawTitle, rawText)
+        val messages = messagingMessages(extras)
+        val inboxCount =
+            runCatching { extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES) }
+                .getOrNull()
+                ?.count { !it.isNullOrBlank() }
+                ?: 0
+        val structuredCount = max(messagingMessageCount(extras, messages), inboxCount)
+        val count =
+            extractLiveNotificationCount(
+                number = n.number,
+                title = rawTitle,
+                text = rawText,
+                extraMeta = listOf(rawBigTitle, rawSubText, rawSummaryText),
+                extraBody = if (rawBigText == rawText) "" else rawBigText,
+                structuredCount = structuredCount,
+            )
+        val cleanedTitle = cleanLiveNotificationTitle(rawTitle)
         val cleanedText = cleanLiveNotificationText(rawText)
-        val avatar = extractAvatar(context, n, extras)
+        val avatar = extractAvatar(context, n, extras, messages)
         return LiveNotification(
             key = sbn.key,
             packageName = sbn.packageName,
             profile = profileOf(context, sbn.user),
-            title = rawTitle,
+            title = cleanedTitle,
             text = cleanedText,
             time = sbn.postTime,
             count = count,
@@ -278,8 +343,9 @@ object LiveTileNotifications {
         context: Context,
         notification: Notification,
         extras: Bundle,
+        messages: List<Notification.MessagingStyle.Message>,
     ): ImageBitmap? {
-        messagingPersonIcon(extras)?.let { iconToBitmap(context, it)?.let { bmp -> return bmp } }
+        messagingPersonIcon(messages)?.let { iconToBitmap(context, it)?.let { bmp -> return bmp } }
         runCatching { notification.getLargeIcon() }.getOrNull()?.let { iconToBitmap(context, it)?.let { bmp -> return bmp } }
         @Suppress("DEPRECATION")
         runCatching { extras.getParcelable<Bitmap>(Notification.EXTRA_LARGE_ICON) }.getOrNull()?.let {
@@ -302,8 +368,8 @@ object LiveTileNotifications {
         return null
     }
 
-    private fun messagingPersonIcon(extras: Bundle): Icon? {
-        if (Build.VERSION.SDK_INT < 30) return null
+    private fun messagingMessages(extras: Bundle): List<Notification.MessagingStyle.Message> {
+        if (Build.VERSION.SDK_INT < 30) return emptyList()
         val raw =
             runCatching {
                 if (Build.VERSION.SDK_INT >= 33) {
@@ -312,8 +378,44 @@ object LiveTileNotifications {
                     @Suppress("DEPRECATION")
                     extras.getParcelableArray(Notification.EXTRA_MESSAGES)
                 }
-            }.getOrNull() ?: return null
-        val messages = runCatching { Notification.MessagingStyle.Message.getMessagesFromBundleArray(raw) }.getOrNull().orEmpty()
+            }.getOrNull() ?: return emptyList()
+        return runCatching { Notification.MessagingStyle.Message.getMessagesFromBundleArray(raw) }.getOrNull().orEmpty()
+    }
+
+    private fun messagingMessageCount(
+        extras: Bundle,
+        messages: List<Notification.MessagingStyle.Message>,
+    ): Int {
+        if (messages.size <= 1) return messages.size
+        val self =
+            runCatching {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    extras.getParcelable(Notification.EXTRA_MESSAGING_PERSON, Person::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    extras.getParcelable<Person>(Notification.EXTRA_MESSAGING_PERSON)
+                }
+            }.getOrNull()
+        val incoming =
+            messages.count { msg ->
+                val sender = runCatching { msg.senderPerson }.getOrNull()
+                sender != null && (self == null || !samePerson(sender, self))
+            }
+        return if (incoming > 0) incoming else messages.size
+    }
+
+    private fun samePerson(
+        a: Person,
+        b: Person,
+    ): Boolean {
+        val ak = a.key
+        val bk = b.key
+        if (!ak.isNullOrEmpty() && !bk.isNullOrEmpty()) return ak == bk
+        if (a.uri != null && a.uri == b.uri) return true
+        return a.name != null && a.name.toString() == b.name?.toString()
+    }
+
+    private fun messagingPersonIcon(messages: List<Notification.MessagingStyle.Message>): Icon? {
         for (msg in messages.asReversed()) {
             val icon = runCatching { msg.senderPerson?.icon }.getOrNull()
             if (icon != null) return icon
