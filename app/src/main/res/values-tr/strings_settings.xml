@@ -73,4 +73,24 @@
     <string name="hall_of_fame_empty">henüz gönderi yok</string>
     <string name="hall_of_fame_offline">gönderiler X\'ten yüklenemedi</string>
     <string name="hall_of_fame_intro">topluluğun ana ekranlarından ve havalı kurulumlarından seçilmiş bir liste. seninki de burada olsun mu? X\'te %1$s etiketle.</string>
+    <string name="settings_backup">yedekleme ve geri yükleme</string>
+    <string name="settings_backup_subtitle">düzen, stil, widget ve simgeleri dışa veya içe aktar</string>
+    <string name="backup_title">yedekleme ve geri yükleme</string>
+    <string name="backup_note">düzenini, stilini, widget\'larını, canlı kutucuklarını, özel simgelerini ve tercihlerini zip dosyası olarak dışa aktarır. indirilebilir önbellekler, widget gizli verileri ve arama geçmişi telefonda kalır.</string>
+    <string name="backup_export">yedeği dışa aktar</string>
+    <string name="backup_export_subtitle">mevcut yapılandırmayı zip arşivi olarak kaydet</string>
+    <string name="backup_export_action">dışa aktar</string>
+    <string name="backup_exporting">dışa aktarılıyor…</string>
+    <string name="backup_exported">%1$d dosya dışa aktarıldı</string>
+    <string name="backup_import">yedeği içe aktar</string>
+    <string name="backup_import_subtitle">bir yedek zip dosyasından yapılandırmayı geri yükle</string>
+    <string name="backup_import_action">dosya seç</string>
+    <string name="backup_reading">yedek okunuyor…</string>
+    <string name="backup_restoring">geri yükleniyor ve yeniden başlatılıyor…</string>
+    <string name="backup_confirm_summary">sürüm %1$s · %2$d dosya</string>
+    <string name="backup_confirm_warning">geri yükleme mevcut düzeni, stili, widget\'ları, özel simgeleri ve tercihleri değiştirir ve başlatıcıyı yeniden başlatır.</string>
+    <string name="backup_confirm_local_folders">yerel duvar kağıdı klasörlerinin geri yükleme sonrası stil › otomatik duvar kağıdı içinden yeniden seçilmesi gerekir.</string>
+    <string name="backup_cancel">iptal</string>
+    <string name="backup_restore_action">geri yükle</string>
+    <string name="backup_failed">yedekleme başarısız: %1$s</string>
 </resources>

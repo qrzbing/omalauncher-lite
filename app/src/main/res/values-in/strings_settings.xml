@@ -72,4 +72,24 @@
     <string name="hall_of_fame_empty">belum ada postingan</string>
     <string name="hall_of_fame_offline">tidak dapat memuat postingan dari X</string>
     <string name="hall_of_fame_intro">daftar pilihan layar beranda dan setup keren dari komunitas. mau punyamu ada di sini? tag %1$s di X.</string>
+    <string name="settings_backup">cadangan &amp; pemulihan</string>
+    <string name="settings_backup_subtitle">ekspor atau impor tata letak, gaya, widget, dan ikon</string>
+    <string name="backup_title">cadangan &amp; pemulihan</string>
+    <string name="backup_note">mengekspor tata letak, gaya, widget, ubin dinamis, ikon kustom, dan preferensimu sebagai file zip. cache unduhan, rahasia widget, dan riwayat panggilan tetap di ponsel.</string>
+    <string name="backup_export">ekspor cadangan</string>
+    <string name="backup_export_subtitle">simpan arsip zip dari konfigurasi saat ini</string>
+    <string name="backup_export_action">ekspor</string>
+    <string name="backup_exporting">mengekspor…</string>
+    <string name="backup_exported">%1$d file diekspor</string>
+    <string name="backup_import">impor cadangan</string>
+    <string name="backup_import_subtitle">pulihkan konfigurasi dari file zip cadangan</string>
+    <string name="backup_import_action">pilih file</string>
+    <string name="backup_reading">membaca cadangan…</string>
+    <string name="backup_restoring">memulihkan dan memulai ulang…</string>
+    <string name="backup_confirm_summary">versi %1$s · %2$d file</string>
+    <string name="backup_confirm_warning">pemulihan akan mengganti tata letak, gaya, widget, ikon kustom, dan preferensi saat ini, lalu memulai ulang peluncur.</string>
+    <string name="backup_confirm_local_folders">folder wallpaper lokal perlu dipilih ulang di gaya › wallpaper otomatis setelah pemulihan.</string>
+    <string name="backup_cancel">batal</string>
+    <string name="backup_restore_action">pulihkan</string>
+    <string name="backup_failed">cadangan gagal: %1$s</string>
 </resources>

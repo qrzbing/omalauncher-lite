@@ -75,4 +75,24 @@
     <string name="hall_of_fame_empty">пока нет постов</string>
     <string name="hall_of_fame_offline">не удалось загрузить посты из X</string>
     <string name="hall_of_fame_intro">подборка домашних экранов и крутых сетапов от сообщества. хочешь попасть сюда? отметь %1$s в X.</string>
+    <string name="settings_backup">резервная копия и восстановление</string>
+    <string name="settings_backup_subtitle">экспорт и импорт макета, стиля, виджетов и значков</string>
+    <string name="backup_title">резервная копия и восстановление</string>
+    <string name="backup_note">экспортирует макет, стиль, виджеты, живые плитки, свои значки и настройки в zip-архив. загружаемые кэши, секреты виджетов и история звонков остаются на телефоне.</string>
+    <string name="backup_export">экспортировать копию</string>
+    <string name="backup_export_subtitle">сохранить текущую конфигурацию в zip-файл</string>
+    <string name="backup_export_action">экспорт</string>
+    <string name="backup_exporting">экспорт…</string>
+    <string name="backup_exported">экспортировано файлов: %1$d</string>
+    <string name="backup_import">импортировать копию</string>
+    <string name="backup_import_subtitle">восстановить конфигурацию из zip-архива</string>
+    <string name="backup_import_action">выбрать файл</string>
+    <string name="backup_reading">чтение копии…</string>
+    <string name="backup_restoring">восстановление и перезапуск…</string>
+    <string name="backup_confirm_summary">версия %1$s · файлов: %2$d</string>
+    <string name="backup_confirm_warning">восстановление заменит текущий макет, стиль, виджеты, свои значки и настройки, затем перезапустит лаунчер.</string>
+    <string name="backup_confirm_local_folders">локальные папки обоев нужно выбрать заново в разделе стиль › автосмена обоев после восстановления.</string>
+    <string name="backup_cancel">отмена</string>
+    <string name="backup_restore_action">восстановить</string>
+    <string name="backup_failed">ошибка копии: %1$s</string>
 </resources>

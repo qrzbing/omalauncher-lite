@@ -72,4 +72,24 @@
     <string name="hall_of_fame_empty">chưa có bài đăng nào</string>
     <string name="hall_of_fame_offline">không tải được bài đăng từ X</string>
     <string name="hall_of_fame_intro">danh sách chọn lọc các màn hình chính và thiết lập thú vị từ cộng đồng. muốn của bạn có ở đây? hãy gắn thẻ %1$s trên X.</string>
+    <string name="settings_backup">sao lưu &amp; khôi phục</string>
+    <string name="settings_backup_subtitle">xuất hoặc nhập bố cục, giao diện, tiện ích và biểu tượng</string>
+    <string name="backup_title">sao lưu &amp; khôi phục</string>
+    <string name="backup_note">xuất bố cục, giao diện, tiện ích, ô động, biểu tượng tùy chỉnh và tùy chọn thành tệp zip. bộ nhớ đệm tải về, khóa bí mật của tiện ích và lịch sử cuộc gọi ở lại trên điện thoại.</string>
+    <string name="backup_export">xuất bản sao lưu</string>
+    <string name="backup_export_subtitle">lưu cấu hình hiện tại thành tệp nén zip</string>
+    <string name="backup_export_action">xuất</string>
+    <string name="backup_exporting">đang xuất…</string>
+    <string name="backup_exported">đã xuất %1$d tệp</string>
+    <string name="backup_import">nhập bản sao lưu</string>
+    <string name="backup_import_subtitle">khôi phục cấu hình từ tệp zip sao lưu</string>
+    <string name="backup_import_action">chọn tệp</string>
+    <string name="backup_reading">đang đọc bản sao lưu…</string>
+    <string name="backup_restoring">đang khôi phục và khởi động lại…</string>
+    <string name="backup_confirm_summary">phiên bản %1$s · %2$d tệp</string>
+    <string name="backup_confirm_warning">khôi phục sẽ thay thế bố cục, giao diện, tiện ích, biểu tượng tùy chỉnh và tùy chọn hiện tại rồi khởi động lại trình khởi chạy.</string>
+    <string name="backup_confirm_local_folders">cần chọn lại thư mục hình nền cục bộ trong giao diện › hình nền tự động sau khi khôi phục.</string>
+    <string name="backup_cancel">hủy</string>
+    <string name="backup_restore_action">khôi phục</string>
+    <string name="backup_failed">sao lưu thất bại: %1$s</string>
 </resources>

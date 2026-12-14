@@ -39,6 +39,8 @@ Kotlin app paths are relative to `app/src/main/kotlin/dev/omalauncher/`.
   through `WallpaperJobService`, and optional static system/lockscreen sync.
   `storage/LauncherData.kt` defines the private theme, widget, style, wallpaper and
   layout directories. Use these paths when reading or editing configuration.
+  `storage/ConfigBackup.kt` exports and restores those user files together with
+  typed launcher preferences as a validated ZIP archive via SAF (`ui/settings/BackupScreen.kt`).
 - `widgets/` contains the engine and renderers. Each on-screen widget owns
   its state and data sources through `WidgetInstance` in `widgets/runtime/`.
   The engine keeps instances on adjacent pages, while only the current page

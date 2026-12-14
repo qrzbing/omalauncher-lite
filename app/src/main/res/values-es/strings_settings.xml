@@ -74,4 +74,24 @@
     <string name="hall_of_fame_empty">todavía no hay publicaciones</string>
     <string name="hall_of_fame_offline">no se pudieron cargar las publicaciones de X</string>
     <string name="hall_of_fame_intro">una lista seleccionada de pantallas de inicio y setups geniales de la comunidad. ¿quieres que salga el tuyo? etiqueta a %1$s en X.</string>
+    <string name="settings_backup">copia de seguridad y restauración</string>
+    <string name="settings_backup_subtitle">exporta o importa diseño, estilo, widgets e iconos</string>
+    <string name="backup_title">copia de seguridad y restauración</string>
+    <string name="backup_note">exporta tu diseño, estilo, widgets, mosaicos dinámicos, iconos personalizados y preferencias en un archivo zip. las cachés descargables, secretos de widgets e historial de llamadas se quedan en el teléfono.</string>
+    <string name="backup_export">exportar copia</string>
+    <string name="backup_export_subtitle">guarda tu configuración actual en un archivo zip</string>
+    <string name="backup_export_action">exportar</string>
+    <string name="backup_exporting">exportando…</string>
+    <string name="backup_exported">%1$d archivos exportados</string>
+    <string name="backup_import">importar copia</string>
+    <string name="backup_import_subtitle">restaura la configuración desde un archivo zip de copia</string>
+    <string name="backup_import_action">elegir archivo</string>
+    <string name="backup_reading">leyendo copia…</string>
+    <string name="backup_restoring">restaurando y reiniciando…</string>
+    <string name="backup_confirm_summary">versión %1$s · %2$d archivos</string>
+    <string name="backup_confirm_warning">restaurar reemplaza tu diseño, estilo, widgets, iconos personalizados y preferencias actuales, y luego reinicia el lanzador.</string>
+    <string name="backup_confirm_local_folders">las carpetas locales de fondos deben volver a seleccionarse en estilo › fondo automático tras restaurar.</string>
+    <string name="backup_cancel">cancelar</string>
+    <string name="backup_restore_action">restaurar</string>
+    <string name="backup_failed">error en la copia: %1$s</string>
 </resources>

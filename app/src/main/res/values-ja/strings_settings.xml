@@ -72,4 +72,24 @@
     <string name="hall_of_fame_empty">まだ投稿はありません</string>
     <string name="hall_of_fame_offline">X から投稿を読み込めませんでした</string>
     <string name="hall_of_fame_intro">コミュニティのホーム画面やクールなセットアップを厳選したリストです。ここに載せたい方は X で %1$s をタグ付けしてください。</string>
+    <string name="settings_backup">バックアップと復元</string>
+    <string name="settings_backup_subtitle">レイアウト、スタイル、ウィジェット、アイコンを書き出し・読み込み</string>
+    <string name="backup_title">バックアップと復元</string>
+    <string name="backup_note">レイアウト、スタイル、ウィジェット、ライブタイル、カスタムアイコン、設定を zip ファイルとして書き出します。再ダウンロード可能なキャッシュ、ウィジェットのシークレット、通話履歴は端末内に留まります。</string>
+    <string name="backup_export">バックアップを書き出す</string>
+    <string name="backup_export_subtitle">現在の設定を zip アーカイブとして保存</string>
+    <string name="backup_export_action">書き出す</string>
+    <string name="backup_exporting">書き出し中…</string>
+    <string name="backup_exported">%1$d 件のファイルを書き出しました</string>
+    <string name="backup_import">バックアップを読み込む</string>
+    <string name="backup_import_subtitle">バックアップ zip ファイルから設定を復元</string>
+    <string name="backup_import_action">ファイルを選択</string>
+    <string name="backup_reading">バックアップを読み込み中…</string>
+    <string name="backup_restoring">復元して再起動しています…</string>
+    <string name="backup_confirm_summary">バージョン %1$s · %2$d 件のファイル</string>
+    <string name="backup_confirm_warning">復元すると現在のレイアウト、スタイル、ウィジェット、カスタムアイコン、設定が上書きされ、ランチャーが再起動します。</string>
+    <string name="backup_confirm_local_folders">ローカル壁紙フォルダは復元後に「スタイル › 自動壁紙」で再度選択する必要があります。</string>
+    <string name="backup_cancel">キャンセル</string>
+    <string name="backup_restore_action">復元</string>
+    <string name="backup_failed">バックアップに失敗しました: %1$s</string>
 </resources>

@@ -99,6 +99,14 @@ class SyncedFile(
             }
     }
 
+    fun stop() {
+        watching?.cancel()
+        watching = null
+        saving?.cancel()
+        saving = null
+        readable = false
+    }
+
     val exists get() = file.isFile
 
     fun save() {

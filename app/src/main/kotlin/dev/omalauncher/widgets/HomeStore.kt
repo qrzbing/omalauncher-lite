@@ -38,6 +38,8 @@ class HomeStore(
 
     private var applying = false
 
+    fun stopForRestore() = synced.stop()
+
     fun changed() {
         if (ready && !applying) synced.save()
     }

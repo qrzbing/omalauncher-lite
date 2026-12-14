@@ -74,4 +74,24 @@
     <string name="hall_of_fame_empty">ancora nessun post</string>
     <string name="hall_of_fame_offline">impossibile caricare i post da X</string>
     <string name="hall_of_fame_intro">una selezione di schermate home e setup fighi della community. vuoi il tuo qui? tagga %1$s su X.</string>
+    <string name="settings_backup">backup e ripristino</string>
+    <string name="settings_backup_subtitle">esporta o importa layout, stile, widget e icone</string>
+    <string name="backup_title">backup e ripristino</string>
+    <string name="backup_note">esporta layout, stile, widget, riquadri animati, icone personalizzate e preferenze in un file zip. cache scaricabili, segreti dei widget e cronologia chiamate restano sul telefono.</string>
+    <string name="backup_export">esporta backup</string>
+    <string name="backup_export_subtitle">salva un archivio zip della configurazione attuale</string>
+    <string name="backup_export_action">esporta</string>
+    <string name="backup_exporting">esportazione…</string>
+    <string name="backup_exported">%1$d file esportati</string>
+    <string name="backup_import">importa backup</string>
+    <string name="backup_import_subtitle">ripristina la configurazione da un file zip di backup</string>
+    <string name="backup_import_action">scegli file</string>
+    <string name="backup_reading">lettura backup…</string>
+    <string name="backup_restoring">ripristino e riavvio…</string>
+    <string name="backup_confirm_summary">versione %1$s · %2$d file</string>
+    <string name="backup_confirm_warning">il ripristino sostituisce layout, stile, widget, icone personalizzate e preferenze attuali, poi riavvia il launcher.</string>
+    <string name="backup_confirm_local_folders">le cartelle locali degli sfondi vanno riselezionate in stile › sfondo automatico dopo il ripristino.</string>
+    <string name="backup_cancel">annulla</string>
+    <string name="backup_restore_action">ripristina</string>
+    <string name="backup_failed">backup non riuscito: %1$s</string>
 </resources>

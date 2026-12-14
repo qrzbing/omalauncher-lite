@@ -74,4 +74,24 @@
     <string name="hall_of_fame_empty">ainda não há posts</string>
     <string name="hall_of_fame_offline">não foi possível carregar os posts do X</string>
     <string name="hall_of_fame_intro">uma lista selecionada de telas iniciais e setups incríveis da comunidade. quer o seu aqui? marque %1$s no X.</string>
+    <string name="settings_backup">backup e restauração</string>
+    <string name="settings_backup_subtitle">exportar ou importar layout, estilo, widgets e ícones</string>
+    <string name="backup_title">backup e restauração</string>
+    <string name="backup_note">exporta seu layout, estilo, widgets, blocos dinâmicos, ícones personalizados e preferências em um arquivo zip. caches baixáveis, segredos de widgets e histórico de chamadas ficam no telefone.</string>
+    <string name="backup_export">exportar backup</string>
+    <string name="backup_export_subtitle">salve um arquivo zip da sua configuração atual</string>
+    <string name="backup_export_action">exportar</string>
+    <string name="backup_exporting">exportando…</string>
+    <string name="backup_exported">%1$d arquivos exportados</string>
+    <string name="backup_import">importar backup</string>
+    <string name="backup_import_subtitle">restaure a configuração a partir de um arquivo zip</string>
+    <string name="backup_import_action">escolher arquivo</string>
+    <string name="backup_reading">lendo backup…</string>
+    <string name="backup_restoring">restaurando e reiniciando…</string>
+    <string name="backup_confirm_summary">versão %1$s · %2$d arquivos</string>
+    <string name="backup_confirm_warning">a restauração substitui o layout, estilo, widgets, ícones personalizados e preferências atuais e reinicia o launcher.</string>
+    <string name="backup_confirm_local_folders">as pastas locais de papel de parede precisam ser selecionadas novamente em estilo › papel de parede automático após restaurar.</string>
+    <string name="backup_cancel">cancelar</string>
+    <string name="backup_restore_action">restaurar</string>
+    <string name="backup_failed">falha no backup: %1$s</string>
 </resources>

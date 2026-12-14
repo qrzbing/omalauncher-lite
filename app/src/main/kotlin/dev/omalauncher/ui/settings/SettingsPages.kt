@@ -46,6 +46,7 @@ enum class SettingsPage {
     Gestures,
 
     Permissions,
+    Backup,
     HallOfFame,
 
     PanelStore,
@@ -116,6 +117,7 @@ private fun SettingsPage(
                 onLicenses = { stack.push(SettingsPage.Licenses) },
                 onGestures = { stack.push(SettingsPage.Gestures) },
                 onPermissions = { stack.push(SettingsPage.Permissions) },
+                onBackup = { stack.push(SettingsPage.Backup) },
                 onHallOfFame = { stack.push(SettingsPage.HallOfFame) },
             )
         SettingsPage.Style ->
@@ -157,5 +159,6 @@ private fun SettingsPage(
             }
         }
         SettingsPage.Permissions -> PermissionsScreen(runtime, onDismiss = close)
+        SettingsPage.Backup -> BackupScreen(runtime, onDismiss = close)
     }
 }

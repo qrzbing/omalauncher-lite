@@ -73,4 +73,24 @@
     <string name="hall_of_fame_empty">هنوز پستی نیست</string>
     <string name="hall_of_fame_offline">بارگیری پست‌ها از X ممکن نشد</string>
     <string name="hall_of_fame_intro">فهرستی گزیده از صفحه‌های خانه و چیدمان‌های جالب جامعه. می‌خواهی مال تو هم اینجا باشد؟ %1$s را در X تگ کن.</string>
+    <string name="settings_backup">پشتیبان‌گیری و بازیابی</string>
+    <string name="settings_backup_subtitle">خروجی یا وارد کردن چیدمان، ظاهر، ابزارک‌ها و آیکون‌ها</string>
+    <string name="backup_title">پشتیبان‌گیری و بازیابی</string>
+    <string name="backup_note">چیدمان، ظاهر، ابزارک‌ها، کاشی‌های زنده، آیکون‌های سفارشی و تنظیمات شما را در یک فایل zip ذخیره می‌کند. کش‌های قابل دریافت، کلیدهای محرمانه ابزارک‌ها و تاریخچه تماس روی گوشی می‌مانند.</string>
+    <string name="backup_export">خروجی گرفتن از پشتیبان</string>
+    <string name="backup_export_subtitle">ذخیره تنظیمات فعلی در یک آرشیو zip</string>
+    <string name="backup_export_action">خروجی</string>
+    <string name="backup_exporting">در حال خروجی گرفتن…</string>
+    <string name="backup_exported">%1$d فایل ذخیره شد</string>
+    <string name="backup_import">وارد کردن پشتیبان</string>
+    <string name="backup_import_subtitle">بازیابی تنظیمات از یک فایل zip پشتیبان</string>
+    <string name="backup_import_action">انتخاب فایل</string>
+    <string name="backup_reading">در حال خواندن پشتیبان…</string>
+    <string name="backup_restoring">در حال بازیابی و راه‌اندازی مجدد…</string>
+    <string name="backup_confirm_summary">نسخه %1$s · %2$d فایل</string>
+    <string name="backup_confirm_warning">بازیابی، چیدمان، ظاهر، ابزارک‌ها، آیکون‌های سفارشی و تنظیمات فعلی را جایگزین کرده و لانچر را دوباره راه‌اندازی می‌کند.</string>
+    <string name="backup_confirm_local_folders">پوشه‌های پس‌زمینه محلی پس از بازیابی باید دوباره در ظاهر › پس‌زمینه خودکار انتخاب شوند.</string>
+    <string name="backup_cancel">لغو</string>
+    <string name="backup_restore_action">بازیابی</string>
+    <string name="backup_failed">پشتیبان‌گیری ناموفق بود: %1$s</string>
 </resources>

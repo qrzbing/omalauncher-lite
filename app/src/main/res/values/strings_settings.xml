@@ -73,4 +73,24 @@
     <string name="hall_of_fame_empty">no posts yet</string>
     <string name="hall_of_fame_offline">couldn\'t load the posts from X</string>
     <string name="hall_of_fame_intro">a curated list of community home screens and cool setups. want yours here? tag %1$s on X.</string>
+    <string name="settings_backup">backup &amp; restore</string>
+    <string name="settings_backup_subtitle">export or import layout, style, widgets and icons</string>
+    <string name="backup_title">backup &amp; restore</string>
+    <string name="backup_note">exports your layout, style, widgets, live tiles, custom icons and preferences as a zip file. downloadable caches, widget secrets and call history stay on the phone.</string>
+    <string name="backup_export">export backup</string>
+    <string name="backup_export_subtitle">save a zip archive of your current configuration</string>
+    <string name="backup_export_action">export</string>
+    <string name="backup_exporting">exporting…</string>
+    <string name="backup_exported">exported %1$d files</string>
+    <string name="backup_import">import backup</string>
+    <string name="backup_import_subtitle">restore configuration from a backup zip file</string>
+    <string name="backup_import_action">choose file</string>
+    <string name="backup_reading">reading backup…</string>
+    <string name="backup_restoring">restoring and restarting…</string>
+    <string name="backup_confirm_summary">version %1$s · %2$d files</string>
+    <string name="backup_confirm_warning">restoring replaces your current layout, style, widgets, custom icons and preferences, then restarts the launcher.</string>
+    <string name="backup_confirm_local_folders">local wallpaper folders need to be re-selected in style › auto wallpaper after restore.</string>
+    <string name="backup_cancel">cancel</string>
+    <string name="backup_restore_action">restore</string>
+    <string name="backup_failed">backup failed: %1$s</string>
 </resources>

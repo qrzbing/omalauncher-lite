@@ -73,4 +73,24 @@
     <string name="hall_of_fame_empty">noch keine posts</string>
     <string name="hall_of_fame_offline">die posts von X konnten nicht geladen werden</string>
     <string name="hall_of_fame_intro">eine handverlesene liste von home screens und coolen setups aus der community. willst du deins hier sehen? tagge %1$s auf X.</string>
+    <string name="settings_backup">sicherung &amp; wiederherstellung</string>
+    <string name="settings_backup_subtitle">layout, stil, widgets und icons exportieren oder importieren</string>
+    <string name="backup_title">sicherung &amp; wiederherstellung</string>
+    <string name="backup_note">exportiert dein layout, deinen stil, deine widgets, live-kacheln, eigenen icons und einstellungen als zip-datei. ladbare caches, widget-geheimnisse und die anrufliste bleiben auf dem smartphone.</string>
+    <string name="backup_export">sicherung exportieren</string>
+    <string name="backup_export_subtitle">speichere deine aktuelle konfiguration als zip-archiv</string>
+    <string name="backup_export_action">exportieren</string>
+    <string name="backup_exporting">exportiere…</string>
+    <string name="backup_exported">%1$d dateien exportiert</string>
+    <string name="backup_import">sicherung importieren</string>
+    <string name="backup_import_subtitle">stelle deine konfiguration aus einer zip-sicherung wieder her</string>
+    <string name="backup_import_action">datei wählen</string>
+    <string name="backup_reading">lese sicherung…</string>
+    <string name="backup_restoring">stelle wieder her und starte neu…</string>
+    <string name="backup_confirm_summary">version %1$s · %2$d dateien</string>
+    <string name="backup_confirm_warning">das wiederherstellen ersetzt dein aktuelles layout, deinen stil, deine widgets, eigenen icons und einstellungen und startet den launcher neu.</string>
+    <string name="backup_confirm_local_folders">lokale hintergrundbild-ordner musst du nach dem wiederherstellen unter stil › auto-hintergrund neu auswählen.</string>
+    <string name="backup_cancel">abbrechen</string>
+    <string name="backup_restore_action">wiederherstellen</string>
+    <string name="backup_failed">sicherung fehlgeschlagen: %1$s</string>
 </resources>

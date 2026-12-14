@@ -414,6 +414,14 @@ class WidgetEngine(
     @Suppress("unused")
     private var checkObserver: FileObserver? = null
 
+    fun stopForRestore() {
+        home.stopForRestore()
+        observer?.stopWatching()
+        observer = null
+        checkObserver?.stopWatching()
+        checkObserver = null
+    }
+
     fun start() {
         show(layout.screen, runtime.style.style[Style.VERTICAL_SCROLL])
         scope.launch {

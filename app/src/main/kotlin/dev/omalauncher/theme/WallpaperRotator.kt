@@ -276,6 +276,8 @@ class WallpaperRotator(
         lastRotatedAt = persisted.lastRotatedAt
     }
 
+    fun stopForRestore() = synced.stop()
+
     fun start() {
         synced.start { text ->
             val old = config

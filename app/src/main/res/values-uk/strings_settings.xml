@@ -75,4 +75,24 @@
     <string name="hall_of_fame_empty">поки немає дописів</string>
     <string name="hall_of_fame_offline">не вдалося завантажити дописи з X</string>
     <string name="hall_of_fame_intro">добірка домашніх екранів і крутих сетапів від спільноти. хочеш потрапити сюди? познач %1$s у X.</string>
+    <string name="settings_backup">резервна копія та відновлення</string>
+    <string name="settings_backup_subtitle">експорт і імпорт макета, стилю, віджетів та іконок</string>
+    <string name="backup_title">резервна копія та відновлення</string>
+    <string name="backup_note">експортує макет, стиль, віджети, живі плитки, власні іконки та налаштування в zip-файл. завантажувані кеші, секрети віджетів і журнал дзвінків залишаються на телефоні.</string>
+    <string name="backup_export">експортувати копію</string>
+    <string name="backup_export_subtitle">зберегти поточну конфігурацію в zip-архів</string>
+    <string name="backup_export_action">експорт</string>
+    <string name="backup_exporting">експорт…</string>
+    <string name="backup_exported">експортовано файлів: %1$d</string>
+    <string name="backup_import">імпортувати копію</string>
+    <string name="backup_import_subtitle">відновити конфігурацію з zip-архіву</string>
+    <string name="backup_import_action">вибрати файл</string>
+    <string name="backup_reading">читання копії…</string>
+    <string name="backup_restoring">відновлення та перезапуск…</string>
+    <string name="backup_confirm_summary">версія %1$s · файлів: %2$d</string>
+    <string name="backup_confirm_warning">відновлення замінить поточний макет, стиль, віджети, власні іконки та налаштування, після чого перезапустить лаунчер.</string>
+    <string name="backup_confirm_local_folders">локальні папки шпалер потрібно вибрати заново в розділі стиль › автошпалери після відновлення.</string>
+    <string name="backup_cancel">скасувати</string>
+    <string name="backup_restore_action">відновити</string>
+    <string name="backup_failed">помилка копії: %1$s</string>
 </resources>

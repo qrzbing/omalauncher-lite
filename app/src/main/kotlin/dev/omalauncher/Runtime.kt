@@ -1,6 +1,7 @@
 package dev.omalauncher
 
 import android.content.Context
+import android.net.Uri
 import androidx.core.content.edit
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -16,7 +17,11 @@ import dev.omalauncher.apps.AppOverrides
 import dev.omalauncher.apps.AppUsage
 import dev.omalauncher.apps.androidAppKey
 import dev.omalauncher.apps.androidShortcutKey
+import dev.omalauncher.storage.BackupSummary
+import dev.omalauncher.storage.ConfigBackup
+import dev.omalauncher.storage.ExportResult
 import dev.omalauncher.storage.LauncherData
+import dev.omalauncher.storage.RestoreResult
 import dev.omalauncher.theme.LauncherFont
 import dev.omalauncher.theme.Style
 import dev.omalauncher.theme.StyleStore
@@ -29,6 +34,7 @@ import dev.omalauncher.ui.decodeSvgIcon
 import dev.omalauncher.ui.home.Gestures
 import dev.omalauncher.ui.home.HomeInput
 import dev.omalauncher.ui.settings.SettingsPage
+import dev.omalauncher.upgrade.Policy
 import dev.omalauncher.upgrade.Provisioner
 import dev.omalauncher.widgets.LiveTileSettings
 import dev.omalauncher.widgets.Shortcut
@@ -228,6 +234,50 @@ class Runtime(private val context: Context) {
     }
     fun edit(path: String? = null) {
         InstantActivity.startInstantly(context, EditorActivity.intent(context, path))
+    }
+
+    suspend fun exportBackup(uri: Uri): ExportResult =
+        withContext(Dispatchers.IO) {
+            val out = context.contentResolver.openOutputStream(uri) ?: error("Couldn't open destination file")
+            out.use {
+                ConfigBackup.export(
+                    filesDir = context.filesDir,
+                    prefsProvider = { name -> context.getSharedPreferences(name, Context.MODE_PRIVATE) },
+                    output = it,
+                    versionName = BuildConfig.VERSION_NAME,
+                    packageName = context.packageName,
+                )
+            }
+        }
+
+    suspend fun inspectBackup(uri: Uri): BackupSummary =
+        withContext(Dispatchers.IO) {
+            val input = context.contentResolver.openInputStream(uri) ?: error("Couldn't open backup file")
+            input.use { ConfigBackup.inspect(it) }
+        }
+
+    suspend fun restoreBackup(uri: Uri): RestoreResult =
+        withContext(Dispatchers.IO) {
+            val input = context.contentResolver.openInputStream(uri) ?: error("Couldn't open backup file")
+            val seededKeys =
+                widgets.managed()
+                    .filter { it.policy == Policy.Seeded }
+                    .mapTo(HashSet()) { it.file.relativeTo(context.filesDir).path }
+            input.use {
+                ConfigBackup.restore(
+                    filesDir = context.filesDir,
+                    prefsProvider = { name -> context.getSharedPreferences(name, Context.MODE_PRIVATE) },
+                    input = it,
+                    seededKeys = seededKeys,
+                    beforeApply = { withContext(Dispatchers.Main) { stopForRestore() } },
+                )
+            }
+        }
+
+    private fun stopForRestore() {
+        style.stopForRestore()
+        wallpapers.stopForRestore()
+        widgets.stopForRestore()
     }
 
     companion object {

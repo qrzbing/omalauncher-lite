@@ -74,4 +74,24 @@
     <string name="hall_of_fame_empty">aucune publication pour l’instant</string>
     <string name="hall_of_fame_offline">impossible de charger les publications depuis X</string>
     <string name="hall_of_fame_intro">une sélection d’écrans d’accueil et de setups sympas de la communauté. tu veux voir le tien ici ? identifie %1$s sur X.</string>
+    <string name="settings_backup">sauvegarde et restauration</string>
+    <string name="settings_backup_subtitle">exporter ou importer disposition, style, widgets et icônes</string>
+    <string name="backup_title">sauvegarde et restauration</string>
+    <string name="backup_note">exporte ta disposition, ton style, tes widgets, vignettes dynamiques, icônes personnalisées et préférences en fichier zip. les caches téléchargeables, secrets des widgets et l\'historique d\'appels restent sur le téléphone.</string>
+    <string name="backup_export">exporter la sauvegarde</string>
+    <string name="backup_export_subtitle">enregistrer une archive zip de ta configuration actuelle</string>
+    <string name="backup_export_action">exporter</string>
+    <string name="backup_exporting">export en cours…</string>
+    <string name="backup_exported">%1$d fichiers exportés</string>
+    <string name="backup_import">importer une sauvegarde</string>
+    <string name="backup_import_subtitle">restaurer la configuration depuis une archive zip</string>
+    <string name="backup_import_action">choisir un fichier</string>
+    <string name="backup_reading">lecture de la sauvegarde…</string>
+    <string name="backup_restoring">restauration et redémarrage…</string>
+    <string name="backup_confirm_summary">version %1$s · %2$d fichiers</string>
+    <string name="backup_confirm_warning">la restauration remplace ta disposition, ton style, tes widgets, icônes personnalisées et préférences actuels, puis redémarre le lanceur.</string>
+    <string name="backup_confirm_local_folders">les dossiers locaux de fonds d\'écran devront être resélectionnés dans style › fond automatique après la restauration.</string>
+    <string name="backup_cancel">annuler</string>
+    <string name="backup_restore_action">restaurer</string>
+    <string name="backup_failed">échec de la sauvegarde : %1$s</string>
 </resources>

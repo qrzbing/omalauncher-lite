@@ -77,4 +77,24 @@
     <string name="hall_of_fame_empty">لا توجد منشورات بعد</string>
     <string name="hall_of_fame_offline">تعذّر تحميل المنشورات من X</string>
     <string name="hall_of_fame_intro">قائمة مختارة من الشاشات الرئيسية والإعدادات الرائعة من المجتمع. تريد أن تظهر شاشتك هنا؟ أشر إلى %1$s على X.</string>
+    <string name="settings_backup">النسخ الاحتياطي والاستعادة</string>
+    <string name="settings_backup_subtitle">تصدير أو استيراد التخطيط والمظهر والأدوات والأيقونات</string>
+    <string name="backup_title">النسخ الاحتياطي والاستعادة</string>
+    <string name="backup_note">يصدّر التخطيط والمظهر والأدوات والمربعات الحية والأيقونات المخصصة والتفضيلات في ملف zip. تبقى الذاكرة المؤقتة القابلة للتنزيل وأسرار الأدوات وسجل المكالمات على الهاتف.</string>
+    <string name="backup_export">تصدير نسخة احتياطية</string>
+    <string name="backup_export_subtitle">حفظ الإعدادات الحالية في أرشيف zip</string>
+    <string name="backup_export_action">تصدير</string>
+    <string name="backup_exporting">جارٍ التصدير…</string>
+    <string name="backup_exported">تم تصدير %1$d ملفًا</string>
+    <string name="backup_import">استيراد نسخة احتياطية</string>
+    <string name="backup_import_subtitle">استعادة الإعدادات من ملف zip احتياطي</string>
+    <string name="backup_import_action">اختر ملفًا</string>
+    <string name="backup_reading">جارٍ قراءة النسخة…</string>
+    <string name="backup_restoring">جارٍ الاستعادة وإعادة التشغيل…</string>
+    <string name="backup_confirm_summary">الإصدار %1$s · %2$d ملفًا</string>
+    <string name="backup_confirm_warning">تستبدل الاستعادة التخطيط والمظهر والأدوات والأيقونات المخصصة والتفضيلات الحالية، ثم تعيد تشغيل المشغّل.</string>
+    <string name="backup_confirm_local_folders">يجب إعادة اختيار مجلدات الخلفيات المحلية في المظهر › الخلفية التلقائية بعد الاستعادة.</string>
+    <string name="backup_cancel">إلغاء</string>
+    <string name="backup_restore_action">استعادة</string>
+    <string name="backup_failed">فشل النسخ الاحتياطي: %1$s</string>
 </resources>

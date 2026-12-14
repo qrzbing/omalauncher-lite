@@ -56,6 +56,8 @@ class StyleStore(
 
     fun managed(): List<Managed> = listOf(Managed.text(File(dir, DEFAULTS), Policy.Owned) { StyleFile.defaultsText() })
 
+    fun stopForRestore() = synced.stop()
+
     fun start() {
         synced.start { text ->
             val old = style
