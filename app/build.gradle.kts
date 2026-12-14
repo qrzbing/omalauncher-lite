@@ -21,8 +21,8 @@ android {
         minSdk = 29
         targetSdk = 37
         // Encodes <major><minor:2><patch:2><rev:2>, e.g. 1.19.0-s0 -> 1190000, 1.20.0-s0 -> 1200000.
-        versionCode = 1190000
-        versionName = "1.19.0-s0"
+        versionCode = 1190001
+        versionName = "1.19.0-s1"
     }
 
     buildFeatures { buildConfig = true }
