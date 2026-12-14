@@ -7,6 +7,7 @@ Dates are when the build was uploaded to Play.
 ## Unreleased
 
 - Settings › Backup & restore exports and imports the launcher's configuration (layout, style, widgets, live tile settings, custom icons/names, themes and preferences) as a validated ZIP archive via SAF.
+- Chinese weather widget (`15-china-weather.owl`): brighten secondary labels (feels-like, humidity, high/low and details metrics) on dark themes and let wide weather icons such as night fog size naturally without truncating to ellipsis.
 
 ## 1.19.0-s0 (versionCode 1190000) – 2026-12-14
 

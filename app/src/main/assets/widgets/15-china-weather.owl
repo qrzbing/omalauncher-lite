@@ -3,7 +3,7 @@ widget "china weather" {
   order: 7
   size: 3x3
   minSize: 2x2
-  meta { description: "Chinese weather from Xiaomi / CMA with GB AQI, alerts, 2-hour minutely rain and 7-day forecast; tap to open your weather app (Breezy Weather by default) and long-press Settings for city, location, app settings and full details"; version: "1.2"; license: "MIT"; category: "world"; owl: 27 }
+  meta { description: "Chinese weather from Xiaomi / CMA with GB AQI, alerts, 2-hour minutely rain and 7-day forecast; tap to open your weather app (Breezy Weather by default) and long-press Settings for city, location, app settings and full details"; version: "1.3"; license: "MIT"; category: "world"; owl: 27 }
 
   strings {
     en {
@@ -150,6 +150,7 @@ widget "china weather" {
   let nowMin = num(sub(nowHm, 0, 2), 12) * 60 + num(sub(nowHm, 3, 5), 0)
   let night = nowMin < srMin || nowMin >= ssMin
   let sky = contains(["0", "1"], rawCode) ? (night ? blue : yellow) : foreground
+  let subText = mix(foreground, muted, 0.25)
 
   // GB AQI.
   let aqiData = wx.aqi
@@ -211,11 +212,11 @@ widget "china weather" {
       padding: [10, 8]
       border: 1
       borderColor: alpha(muted, 0.3)
-      Text { text: glyph; font: icon; fontSize: 22; color: tint; width: 28; align: center }
+      Text { text: glyph; font: icon; fontSize: 22; color: tint; width: 32; align: center }
       Column {
         gap: 0
         weight: 1
-        Text { text: label; style: label; color: muted; maxLines: 1 }
+        Text { text: label; style: label; color: subText; maxLines: 1 }
         Text { text: value; style: body; maxLines: 1 }
       }
     }
@@ -251,15 +252,15 @@ widget "china weather" {
       Row {
         gap: 6
         align: bottom
-        Text { text: weatherIcon(iconCode, night); font: icon; fontSize: 32; color: sky; width: 26; padding: [0, 0, 0, 3] }
-        Text { text: "${tempNow}°"; fontSize: 28; color: cyan; width: 64; maxLines: 1 }
+        Text { text: weatherIcon(iconCode, night); font: icon; fontSize: 32; color: sky; padding: [0, 0, 0, 2] }
+        Text { text: "${tempNow}°"; fontSize: 28; color: cyan; maxLines: 1 }
         if !narrow {
           Column {
             gap: 0
             weight: 1
             Text { text: desc; style: small; align: end; maxLines: 1 }
             if len(days) > 0 {
-              Text { text: "↑${days[0].hi}° ↓${days[0].lo}°"; style: small; color: muted; align: end; maxLines: 1; padding: [0, 0, 0, 5] }
+              Text { text: "↑${days[0].hi}° ↓${days[0].lo}°"; fontSize: 12; color: subText; align: end; maxLines: 1; padding: [0, 0, 0, 4] }
             }
           }
         }
@@ -268,8 +269,9 @@ widget "china weather" {
         text: rainSoon && rainDesc != null ? rainDesc
           : hasFeels ? "${str.feels} ${feels}° · ${str.humidity} ${humidity}%"
           : "${str.humidity} ${humidity}%"
-        style: small
-        color: rainSoon ? cyan : muted
+        fontSize: 12
+        color: rainSoon ? cyan : subText
+        padding: [0, 2, 0, 0]
         maxLines: 1
       }
       if !low && len(days) > 1 {
@@ -284,7 +286,7 @@ widget "china weather" {
               gap: 0
               weight: 1
               align: center
-              Text { text: d.date != "" ? lower(fmtTime(parseTime(d.date), "EEE")) : ""; style: label; color: muted; align: center; maxLines: 1 }
+              Text { text: d.date != "" ? lower(fmtTime(parseTime(d.date), "EEE")) : ""; style: label; color: subText; align: center; maxLines: 1 }
               Text { text: weatherIcon(d.code, false); font: icon; fontSize: 18; align: center }
               Text { text: "${d.hi}° ${d.lo}°"; style: small; align: center; maxLines: 1 }
             }
@@ -296,13 +298,13 @@ widget "china weather" {
               Row {
                 gap: 4
                 align: center
-                Text { text: ""; font: icon; fontSize: 14; color: yellow; width: 18 }
+                Text { text: ""; font: icon; fontSize: 14; color: yellow; width: 20 }
                 Text { text: sun[0]; style: small; maxLines: 1; weight: 1 }
               }
               Row {
                 gap: 4
                 align: center
-                Text { text: ""; font: icon; fontSize: 14; color: orange; width: 18 }
+                Text { text: ""; font: icon; fontSize: 14; color: orange; width: 20 }
                 Text { text: sun[1]; style: small; maxLines: 1; weight: 1 }
               }
             }
@@ -423,7 +425,7 @@ widget "china weather" {
         Row {
           gap: 16
           align: center
-          Text { text: weatherIcon(iconCode, night); font: icon; fontSize: 64; color: sky; width: 80; align: center }
+          Text { text: weatherIcon(iconCode, night); font: icon; fontSize: 64; color: sky }
           Column {
             gap: 0
             weight: 1
@@ -434,7 +436,7 @@ widget "china weather" {
         Text {
           text: "${hasFeels ? "${str.feels} ${feels}° · " : ""}${len(days) > 0 ? "↑${days[0].hi}° ↓${days[0].lo}°" : ""}${placeAff != null ? " · ${placeName}, ${placeAff}" : " · ${placeName}"}"
           style: small
-          color: muted
+          color: subText
         }
         // Alerts.
         if len(alerts) > 0 {
@@ -471,12 +473,12 @@ widget "china weather" {
             }
             Flow {
               gap: 10
-              if aqiData.pm25 != null && aqiData.pm25 != "" { Text { text: "PM2.5 ${aqiData.pm25} μg/m³"; style: small; color: muted } }
-              if aqiData.pm10 != null && aqiData.pm10 != "" { Text { text: "PM10 ${aqiData.pm10} μg/m³"; style: small; color: muted } }
-              if aqiData.o3 != null && aqiData.o3 != "" { Text { text: "O₃ ${aqiData.o3}"; style: small; color: muted } }
-              if aqiData.no2 != null && aqiData.no2 != "" { Text { text: "NO₂ ${aqiData.no2}"; style: small; color: muted } }
-              if aqiData.so2 != null && aqiData.so2 != "" { Text { text: "SO₂ ${aqiData.so2}"; style: small; color: muted } }
-              if aqiData.co != null && aqiData.co != "" { Text { text: "CO ${aqiData.co}"; style: small; color: muted } }
+              if aqiData.pm25 != null && aqiData.pm25 != "" { Text { text: "PM2.5 ${aqiData.pm25} μg/m³"; style: small; color: subText } }
+              if aqiData.pm10 != null && aqiData.pm10 != "" { Text { text: "PM10 ${aqiData.pm10} μg/m³"; style: small; color: subText } }
+              if aqiData.o3 != null && aqiData.o3 != "" { Text { text: "O₃ ${aqiData.o3}"; style: small; color: subText } }
+              if aqiData.no2 != null && aqiData.no2 != "" { Text { text: "NO₂ ${aqiData.no2}"; style: small; color: subText } }
+              if aqiData.so2 != null && aqiData.so2 != "" { Text { text: "SO₂ ${aqiData.so2}"; style: small; color: subText } }
+              if aqiData.co != null && aqiData.co != "" { Text { text: "CO ${aqiData.co}"; style: small; color: subText } }
             }
           }
         }
@@ -584,9 +586,9 @@ widget "china weather" {
                 width: 78
                 maxLines: 1
               }
-              Text { text: weatherIcon(d.code, false); font: icon; fontSize: 20; width: 24; align: center }
-              Text { text: "${d.rain}%"; style: small; color: d.rain >= 30 ? blue : muted; width: 34; align: end; maxLines: 1 }
-              Text { text: "${lo}°"; style: small; color: muted; width: 34; align: end; maxLines: 1 }
+              Text { text: weatherIcon(d.code, false); font: icon; fontSize: 20; width: 28; align: center }
+              Text { text: "${d.rain}%"; style: small; color: d.rain >= 30 ? blue : subText; width: 34; align: end; maxLines: 1 }
+              Text { text: "${lo}°"; style: small; color: subText; width: 34; align: end; maxLines: 1 }
               Canvas {
                 height: 6
                 weight: 1

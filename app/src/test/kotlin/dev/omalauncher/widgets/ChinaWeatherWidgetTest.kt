@@ -122,6 +122,7 @@ class ChinaWeatherWidgetTest {
     private fun runWidget(
         location: Value,
         apps: List<Value>,
+        setup: (WidgetInstance, (String) -> Int) -> Unit = { _, _ -> },
         body: suspend (WidgetInstance, (String) -> Int, List<String>, List<String>, List<Boolean>, List<String>) -> Unit,
     ) = runBlocking {
         val program = Compiler.compile(widgetFile.readText())
@@ -172,6 +173,8 @@ class ChinaWeatherWidgetTest {
         val w = WidgetInstance(program, services, { errors += it }, onScreen = { screens += it })
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val slot = { name: String -> program.globals.indexOfFirst { it.name == name } }
+        setup(w, slot)
+        Snapshot.sendApplyNotifications()
         scope.launch {
             while (isActive) {
                 Snapshot.sendApplyNotifications()
@@ -222,8 +225,11 @@ class ChinaWeatherWidgetTest {
 
     @Test fun searchesTypedCityAndFallsBackToScreenWhenTargetAppIsNotInstalled() {
         val noFix = Obj(mapOf("granted" to Bool(false), "available" to Bool(false)))
-        runWidget(noFix, emptyList()) { w, slot, urls, actions, screens, errors ->
-            w.write(slot("city"), Str("南京"))
+        runWidget(
+            noFix,
+            emptyList(),
+            setup = { w, slot -> w.write(slot("city"), Str("南京")) },
+        ) { w, slot, urls, actions, screens, errors ->
             val deadline = System.currentTimeMillis() + 3000
             while (w.read(slot("ready")) != Bool(true) && System.currentTimeMillis() < deadline) delay(20)
 
@@ -245,9 +251,11 @@ class ChinaWeatherWidgetTest {
                 appEntry("org.breezyweather", "Breezy Weather"),
                 appEntry("com.example.weather", "My Weather"),
             ),
+            setup = { w, slot ->
+                w.write(slot("city"), Str("weathercn:101190101"))
+                w.write(slot("appPkg"), Str("com.example.weather"))
+            },
         ) { w, slot, urls, actions, screens, errors ->
-            w.write(slot("city"), Str("weathercn:101190101"))
-            w.write(slot("appPkg"), Str("com.example.weather"))
             val deadline = System.currentTimeMillis() + 3000
             while (w.read(slot("ready")) != Bool(true) && System.currentTimeMillis() < deadline) delay(20)
 
